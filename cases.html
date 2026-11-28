@@ -3,10 +3,7 @@
 <head>
   <meta charset="utf-8">
   <script>(function(){var k="apexAutoLang",q=new URLSearchParams(location.search).get("lang")||"",s=localStorage.getItem(k)||"",raw=(q||s).toLowerCase(),l=raw.startsWith("ro")||raw.startsWith("mo")?"ro":raw.startsWith("en")?"en":"ru";if(l!=="ru")document.documentElement.classList.add("i18n-pending");})();</script>
-  <!-- ЧЕРНОВИК: страница не в навигации и не в sitemap, закрыта от индексации (noindex).
-       Формат кейса согласовывается с Федором; после получения реальных данных:
-       1) заменить пример реальными кейсами, 2) убрать noindex, 3) добавить в sitemap/nav/blog. -->
-  <meta name="robots" content="noindex, nofollow">
+  <meta name="robots" content="index, follow">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Кейсы: реальные машины под ключ — Apex Auto</title>
   <meta name="description" content="Реальные сделки Apex Auto: лот, все расходы, итог под ключ и фото выдачи. Полная математика каждой машины.">
@@ -63,7 +60,19 @@
       font-size: 14px; color: #1a7f45; font-weight: 600; }
     .caseQuoteV1 { margin: 18px 0 0; padding: 14px 18px; background: var(--field); border-radius: 12px; font-size: 14px; line-height: 1.6; color: var(--ink-2); font-style: italic; }
     .caseQuoteV1 b { display: block; margin-top: 8px; font-style: normal; color: var(--ink); font-size: 13.5px; }
-    .draftNoteV1 { margin-top: 24px; padding: 14px 18px; background: #fff3cd; border: 1px solid #ffc107; border-radius: 12px; font-size: 14px; color: #7a5b00; }
+    .caseThumbsV1 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; padding: 4px; }
+    .caseThumbsV1 button { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: #e8ebf0; cursor: pointer; position: relative; aspect-ratio: 4 / 3; }
+    .caseThumbsV1 button[aria-current="true"] { border-color: var(--red); }
+    .caseThumbsV1 img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .casePhotoCapV1 { position: absolute; left: 12px; bottom: 12px; padding: 5px 11px; border-radius: 999px; background: rgba(15,18,24,.78); color: #fff; font-size: 12.5px; font-weight: 700; }
+    .casePhotoStageV1 { position: relative; min-height: 260px; background: #e8ebf0; }
+    .casePhotoStageV1 .casePhotoMainV1 { position: absolute; inset: 0; }
+    .caseIncludeV1 { margin: 16px 0 0; padding: 14px 16px; background: var(--field); border-radius: 12px; font-size: 14px; color: var(--ink-2); }
+    .caseIncludeV1 b { display: block; margin-bottom: 6px; color: var(--ink); }
+    .caseIncludeV1 ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+    .caseNoteV1 { margin: 14px 0 0; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+    .caseChipsV1 { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 16px; }
+    .caseChipsV1 span { padding: 4px 10px; border-radius: 999px; background: var(--field); font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
     @media (max-width: 860px){ .caseGridV1 { grid-template-columns: 1fr; } .casePhotosV1 { min-height: 240px; } }
   </style>
   <script src="/img-fallback.js?v=v4" defer></script>
@@ -135,7 +144,7 @@
         <button class="navDropBtnV420" type="button">Полезное <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="2 3.5 5 6.5 8 3.5"/></svg></button>
         <div class="navDropMenuV420">
           <a href="/blog">Блог</a>
-          <a href="/cases" rel="nofollow">Кейсы</a>
+          <a href="/cases">Кейсы</a>
           <a href="/guide">Гид по покупке</a>
           <a href="/customs">Растаможка</a>
           <a href="/auction-fees">Сборы аукционов</a>
@@ -158,47 +167,50 @@
       <span class="sectionKicker">Кейсы Apex Auto</span>
       <div class="casesHeadV1">
         <h1>Реальные машины: лот, все расходы, итог под ключ</h1>
-        <p>Каждый кейс — настоящая сделка с полной математикой: сколько стоил лот, все сборы и логистика, растаможка, наша комиссия и итоговая цена. С фото выдачи и отзывом клиента. Так выглядит прозрачность на практике.</p>
+        <p>Каждый кейс — настоящая сделка с полной математикой: сколько стоил лот, все сборы и логистика, растаможка, наша комиссия и итоговая цена. С фото с аукциона, со склада в США и из Кишинёва. Так выглядит прозрачность на практике.</p>
       </div>
 
-      <div class="draftNoteV1">⚠️ ЧЕРНОВИК ФОРМАТА — пример ниже заполнен условными данными для согласования вида страницы. Перед публикацией будет заменён реальными сделками.</div>
-
-      <!-- ================== ШАБЛОН КЕЙСА (копировать для каждой сделки) ================== -->
       <article class="caseCardV1">
         <div class="caseGridV1">
           <div class="casePhotosV1">
-            <img class="casePhotoMainV1" src="" alt="Фото: [Марка Модель] после выдачи в Кишинёве" data-fb-bg="#e8ebf0">
-            <div class="casePhotoRowV1">
-              <img src="" alt="Фото лота на аукционе (до)">
-              <img src="" alt="Фото после ремонта">
-              <img src="" alt="Фото выдачи клиенту">
+            <div class="casePhotoStageV1">
+              <img class="casePhotoMainV1" id="casePhotoMainV1" src="/assets/cases/gle350/1-chisinau.webp" alt="2020 Mercedes-Benz GLE 350 4MATIC в Кишинёве после растаможки" width="1400" height="1050" fetchpriority="high">
+              <span class="casePhotoCapV1" id="casePhotoCapV1">В Кишинёве</span>
+            </div>
+            <div class="caseThumbsV1" role="group" aria-label="Фото машины">
+              <button type="button" data-src="/assets/cases/gle350/1-chisinau.webp" data-cap="В Кишинёве" data-alt="2020 Mercedes-Benz GLE 350 4MATIC в Кишинёве после растаможки" aria-current="true"><img src="/assets/cases/gle350/1-chisinau.webp" alt="В Кишинёве" loading="lazy"></button>
+              <button type="button" data-src="/assets/cases/gle350/5-auction.webp" data-cap="На аукционе" data-alt="Mercedes-Benz GLE 350 на аукционе в США"><img src="/assets/cases/gle350/5-auction.webp" alt="На аукционе" loading="lazy"></button>
+              <button type="button" data-src="/assets/cases/gle350/2-warehouse-usa.webp" data-cap="На складе в США" data-alt="Mercedes-Benz GLE 350 на складе в США"><img src="/assets/cases/gle350/2-warehouse-usa.webp" alt="На складе в США" loading="lazy"></button>
+              <button type="button" data-src="/assets/cases/gle350/4-interior-auction.webp" data-cap="Салон на аукционе" data-alt="Салон Mercedes-Benz GLE 350 на аукционе в США"><img src="/assets/cases/gle350/4-interior-auction.webp" alt="Салон на аукционе" loading="lazy"></button>
+              <button type="button" data-src="/assets/cases/gle350/3-interior-warehouse.webp" data-cap="Салон на складе" data-alt="Салон Mercedes-Benz GLE 350 на складе в США"><img src="/assets/cases/gle350/3-interior-warehouse.webp" alt="Салон на складе" loading="lazy"></button>
             </div>
           </div>
           <div class="caseBodyV1">
-            <span class="caseTagV1">Пример · Copart · [месяц год]</span>
-            <h2>[2021 Toyota RAV4 XLE AWD]</h2>
-            <div class="caseMetaV1">[Лот #00000000 · передний удар, Run&Drive · пробег 00 000 миль]</div>
+            <span class="caseTagV1">Аукцион США · дилерский автомобиль</span>
+            <h2>2020 Mercedes-Benz GLE 350 4MATIC</h2>
+            <div class="caseChipsV1"><span>54 000 миль</span><span>2 владельца</span><span>Без ДТП</span><span>Дилерский автомобиль</span></div>
             <table class="caseTableV1">
               <tbody>
-                <tr><td>Цена лота (ставка)</td><td>$[0 000]</td></tr>
-                <tr><td>Сборы аукциона</td><td>$[000]</td></tr>
-                <tr><td>Доставка до порта + фрахт + автовоз</td><td>$[0 000]</td></tr>
-                <tr><td>Документы, страховка</td><td>$[000]</td></tr>
-                <tr><td>Растаможка в Молдове</td><td>$[0 000]</td></tr>
-                <tr><td>Комиссия Apex Auto</td><td>$300</td></tr>
-                <tr><td>Ремонт в Кишинёве</td><td>$[0 000]</td></tr>
-                <tr class="total"><td>Итого под ключ</td><td>$[00 000]</td></tr>
+                <tr><td>Ставка на аукционе</td><td>$22 500</td></tr>
+                <tr><td>Все остальные расходы</td><td>$6 500</td></tr>
+                <tr class="total"><td>Итого под ключ в Кишинёве (растаможена)</td><td>$29 000</td></tr>
               </tbody>
             </table>
-            <div class="caseSaveV1">Аналог на рынке Молдовы: $[00 000] → экономия клиента ≈ $[0 000]</div>
-            <blockquote class="caseQuoteV1">
-              «[Цитата из отзыва клиента об этой сделке]»
-              <b>[Имя] · <a href="https://www.google.com/maps/place/Apex+Auto+Import/data=!4m2!3m1!1s0x0:0xb6f889dce405372a" target="_blank" rel="noopener" style="color:var(--red);">отзыв в Google</a></b>
-            </blockquote>
+            <div class="caseIncludeV1">
+              <b>Что входит в «все остальные расходы»</b>
+              <ul>
+                <li>Комиссия аукциона</li>
+                <li>Банковский платёж</li>
+                <li>Доставка от аукциона до Кишинёва</li>
+                <li>Страховка</li>
+                <li>Комиссия Apex Auto</li>
+                <li>Таможенные платежи</li>
+              </ul>
+            </div>
+            <p class="caseNoteV1">После получения клиенту осталось поставить машину на номера (примерно $300), заменить масло и фильтры — и она готова к ежедневной эксплуатации.</p>
           </div>
         </div>
       </article>
-      <!-- ================== /ШАБЛОН ================== -->
 
     </section>
   </main>
@@ -215,7 +227,8 @@
       </div>
     </div>
   </footer>
-  <script src="i18n.js?v=multilang-v654" defer></script>
+  <script src="i18n.js?v=multilang-v656" defer></script>
+<script src="/cases.js?v=v1" defer></script>
 <script src="/analytics.js?v=2" defer></script>
 <script src="/cookie-consent.js?v=1" defer></script>
 <script src="/site-nav.js?v=v10" defer></script>
