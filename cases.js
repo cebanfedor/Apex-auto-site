@@ -32,11 +32,11 @@
     self.show = function(i){
       self.cur = (i + thumbs.length) % thumbs.length;
       var b = thumbs[self.cur];
-      main.src = b.dataset.src; main.alt = b.dataset.alt || "";
+      main.src = b.dataset.src; main.__i18nAlt = undefined; main.alt = b.dataset.alt || "";
       if(cap) cap.textContent = b.dataset.cap || "";
       thumbs.forEach(function(x){ x.removeAttribute("aria-current"); });
       b.setAttribute("aria-current", "true");
-      if(isOpen() && active === self){ lbImg.src = b.dataset.src; lbImg.alt = b.dataset.alt || ""; lbCount.textContent = (self.cur + 1) + " / " + thumbs.length; }
+      if(isOpen() && active === self){ lbImg.src = b.dataset.src; lbImg.__i18nAlt = undefined; lbImg.alt = b.dataset.alt || ""; lbCount.textContent = (self.cur + 1) + " / " + thumbs.length; }
     };
     function open(){
       if(!lb) build();
