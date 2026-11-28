@@ -45,8 +45,25 @@
       self.show(self.cur);
       lb.querySelector(".lbCloseV1").focus();
     }
+    // стрелки «назад / вперёд» прямо на фото
+    function arrow(cls, label, ch, step){
+      var a = document.createElement("button");
+      a.type = "button"; a.className = "caseNavV1 " + cls; a.setAttribute("aria-label", label);
+      a.innerHTML = "<span>" + ch + "</span>";
+      a.addEventListener("click", function(e){ e.stopPropagation(); self.show(self.cur + step); });
+      stage.appendChild(a);
+    }
+    if(thumbs.length > 1){ arrow("isPrevV1", "Назад", "&#8249;", -1); arrow("isNextV1", "Вперёд", "&#8250;", 1); }
+    // свайп по фото на телефоне
+    var sx = null, swiped = false;
+    stage.addEventListener("touchstart", function(e){ sx = e.touches[0].clientX; swiped = false; }, {passive:true});
+    stage.addEventListener("touchend", function(e){
+      if(sx == null) return;
+      var dx = e.changedTouches[0].clientX - sx; sx = null;
+      if(Math.abs(dx) > 40){ swiped = true; self.show(self.cur + (dx < 0 ? 1 : -1)); }
+    });
     thumbs.forEach(function(b, i){ b.addEventListener("click", function(){ self.show(i); }); });
-    stage.addEventListener("click", open);
+    stage.addEventListener("click", function(){ if(swiped){ swiped = false; return; } open(); });
     if(zoom) zoom.addEventListener("click", function(e){ e.stopPropagation(); open(); });
   }
   document.querySelectorAll(".caseCardV1").forEach(init);
