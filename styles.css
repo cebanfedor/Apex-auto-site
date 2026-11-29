@@ -2827,3 +2827,13 @@ main.transitPendingV1 #transitListWrapV1 { min-height: 100vh; }
 /* 29.11.2026: кнопка «Всё простыми словами» в «Как мы работаем» вылезала за карточку на телефоне (nowrap + flex:none) */
 .procHeadV1 .homeLotsAllV1 { max-width: 100%; box-sizing: border-box; white-space: normal; text-align: left; justify-content: space-between; line-height: 1.25; }
 @media (max-width: 640px) { .procHeadV1 .homeLotsAllV1 { align-self: stretch !important; width: 100%; padding: 12px 16px; font-size: 14.5px; } }
+
+/* 29.11.2026: кнопки под отзывами — компактно и минималистично (Федор: «три кнопки на всю страницу») */
+.reviewsCtaRowV430 { gap: 10px; margin-top: 26px; }
+.reviewsCtaRowV430 .reviewsCtaV305, .reviewsCtaRowV430 .reviewsCtaGhostV430 { margin-top: 0; }
+.reviewsCtaRowV430 .reviewsCtaGhostV430 { box-shadow: none; }
+@media (max-width: 640px) {
+  .reviewsCtaRowV430 { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; gap: 8px; max-width: 420px; margin: 22px auto 0; }
+  .reviewsCtaRowV430 .reviewsCtaV305 { grid-column: 1 / -1; justify-content: center; height: 46px; padding: 0 18px; font-size: 14.5px; box-shadow: none; }
+  .reviewsCtaRowV430 .reviewsCtaGhostV430 { justify-content: center; text-align: center; height: auto; min-height: 42px; padding: 8px 10px; font-size: 13px; line-height: 1.25; border-radius: 11px; }
+}
