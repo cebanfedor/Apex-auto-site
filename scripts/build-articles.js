@@ -188,7 +188,7 @@ function page(slug, lang) {
     if (b.t === "p") return `<p>${inline(b.x, lang)}</p>`;
     if (b.t === "ul") return `<ul>${b.x.map((i) => `<li>${inline(i, lang)}</li>`).join("")}</ul>`;
     if (b.t === "ol") return `<ol>${b.x.map((i) => `<li>${inline(i, lang)}</li>`).join("")}</ol>`;
-    if (b.t === "table") return `<div class="guideTable"><table><thead><tr>${b.head.map((h) => `<th>${inline(h, lang)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c, i) => `<td>${i === 0 ? `<strong>${inline(c, lang)}</strong>` : inline(c, lang)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    if (b.t === "table") return `<div class="guideTable${b.stack ? " isStackV1" : ""}"><table><thead><tr>${b.head.map((h) => `<th>${inline(h, lang)}</th>`).join("")}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c, i) => `<td${b.stack ? ` data-label="${attr(b.head[i] || "")}"` : ""}>${i === 0 ? `<strong>${inline(c, lang)}</strong>` : inline(c, lang)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
     throw new Error("тип блока " + b.t);
   }).join("\n          ");
   const faq = A.faq.map((f) => `<div class="guideFaqItem"><dt>${inline(f.q, lang)}</dt><dd>${inline(f.a, lang)}</dd></div>`).join("\n            ");

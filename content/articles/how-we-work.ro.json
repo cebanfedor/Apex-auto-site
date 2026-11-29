@@ -2,7 +2,7 @@
  "slug": "how-we-work",
  "group": "guides",
  "date": "2026-11-30",
- "readMin": 6,
+ "readMin": 8,
  "meta": {
   "title": "Cum lucrăm: pe înțelesul tuturor, pentru cei care cumpără prima dată o mașină din străinătate | Apex Auto",
   "description": "Ce vi se cere, cum decurge cumpărarea unei mașini din SUA, Canada sau Coreea, când și cum plătiți, ce verificăm și ce primiți la final. Fără costuri ascunse.",
@@ -27,7 +27,8 @@
   "**De la dumneavoastră se cere puțin:** actul de identitate, avans de 10% la semnarea contractului și bună dispoziție. Restul e treaba noastră.",
   "**Plătiți oficial și în tranșe:** totul prin bancă, pe bază de factură. Mai întâi avansul, apoi plata lotului, iar abia peste 2–3 luni — livrarea și vama.",
   "**Sarcina noastră este cea mai bună variantă în bugetul dumneavoastră** și economie maximă. Plătiți doar pentru ce există de fapt: fiecare cheltuială este confirmată cu documente.",
-  "**Primiți mașina vămuită** la Chișinău, cu acte. Dacă e nevoie, vă ajutăm cu înmatricularea."
+  "**Primiți mașina vămuită** la Chișinău, cu acte. Dacă e nevoie, vă ajutăm cu înmatricularea.",
+  "**Lotul câștigat se plătește întotdeauna:** renunțarea după cumpărare costă bani (penalitatea licitației și cheltuielile noastre), de aceea discutăm fiecare lot cu dumneavoastră din timp."
  ],
  "blocks": [
   {
@@ -94,7 +95,8 @@
      "Ridicați mașina vămuită cu setul complet de acte. Dacă e nevoie, vă ajutăm cu înmatricularea.",
      "Calculul final pe bază de documente"
     ]
-   ]
+   ],
+   "stack": true
   },
   {
    "t": "h2",
@@ -175,9 +177,116 @@
    "t": "ul",
    "x": [
     "**Mașinile de la licitații se vând «așa cum sunt».** Licitația nu oferă garanții pentru defecte ascunse, de aceea prețurile sunt sub cele de piață. Verificăm tot ce se poate verifica și vorbim despre riscuri, dar nu se vede totul.",
-    "**Lotul câștigat trebuie plătit.** Dacă renunțați după cumpărare, licitația percepe o penalitate: Copart — 10% din valoarea lotului (minimum 600 USD), IAAI — 15% (minimum 1000 USD); la Manheim nu se poate renunța la un lot câștigat. De aceea discutăm din timp fiecare lot cu dumneavoastră.",
+    "**Lotul câștigat trebuie plătit.** Renunțarea după cumpărare costă bani: sumele și ordinea — în secțiunea de mai jos.",
     "**Există cheltuieli pe care nimeni nu le controlează:** depozitarea la platformă sau în port, staționarea containerului, întârzieri din cauza vremii, modificarea tarifelor sau a taxelor. Ele se achită doar cu confirmare documentară și cu explicația provenienței lor.",
     "**Termenele sunt orientative:** din SUA și Canada — 45–120 de zile de la plata lotului, din Europa — 15–30 de zile. Despre întârzieri și motivele lor vă informăm."
+   ]
+  },
+  {
+   "t": "h2",
+   "x": "Ce se întâmplă dacă ați cumpărat mașina și ați renunțat la ea"
+  },
+  {
+   "t": "p",
+   "x": "Aceasta este cea mai importantă regulă și merită înțeleasă înainte de semnarea contractului. Lotul câștigat la licitație se plătește întotdeauna: din momentul câștigării (sau al apăsării «Buy Now») la însărcinarea dumneavoastră, obligația de plată devine necondiționată. Așa funcționează regulile licitațiilor, în fața cărora răspundem cu contul și depozitele noastre."
+  },
+  {
+   "t": "table",
+   "head": [
+    "Situația",
+    "Ce se întâmplă",
+    "Cine și cât plătește"
+   ],
+   "rows": [
+    [
+     "V-ați răzgândit înainte de începerea licitației",
+     "Contractul pentru această comandă se încheie",
+     "Nu plătiți nimic; avansul se returnează integral în 10 zile bancare"
+    ],
+    [
+     "Am pierdut lotul",
+     "Căutăm următoarea variantă",
+     "Nimic. Dacă în 4 luni mașina nu e cumpărată, aveți dreptul să cereți returnarea avansului"
+    ],
+    [
+     "Am câștigat, dar nu s-a plătit la timp",
+     "Licitația calculează penalități și taxe pentru plata întârziată, apoi poate scoate lotul din nou la vânzare",
+     "Dumneavoastră returnați penalitățile și taxele licitației; avansul nu se returnează"
+    ],
+    [
+     "Am câștigat și ați renunțat",
+     "Licitația scoate lotul din nou la vânzare și calculează o penalitate",
+     "Dumneavoastră returnați penalitatea licitației și cheltuielile noastre confirmate prin documente; avansul nu se returnează și se include în aceste sume"
+    ],
+    [
+     "Mașina e cumpărată și plătită, dar nu o ridicați",
+     "După anunțul de pregătire aveți 10 zile calendaristice, apoi mașina se depozitează",
+     "Depozitarea o plătiți dumneavoastră; mașina și actele rămân la noi până la plata integrală"
+    ]
+   ],
+   "stack": true
+  },
+  {
+   "t": "h2",
+   "x": "Cât costă renunțarea la lot"
+  },
+  {
+   "t": "p",
+   "x": "Penalitatea o calculează licitația însăși, iar mărimea ei depinde de platformă. Sumele din tabel sunt un exemplu după regulile din contractul nostru."
+  },
+  {
+   "t": "table",
+   "head": [
+    "Platforma",
+    "Penalitate pentru renunțare",
+    "Lot $4 000",
+    "Lot $10 000"
+   ],
+   "rows": [
+    [
+     "Copart",
+     "10% din valoarea lotului, minimum 600 USD",
+     "600 USD",
+     "1 000 USD"
+    ],
+    [
+     "IAAI",
+     "15% din valoarea lotului, minimum 1000 USD",
+     "1 000 USD",
+     "1 500 USD"
+    ],
+    [
+     "Manheim",
+     "Nu se poate renunța la un lot câștigat",
+     "Lotul trebuie plătit integral",
+     "Lotul trebuie plătit integral"
+    ]
+   ],
+   "stack": true
+  },
+  {
+   "t": "p",
+   "x": "La licitațiile europene, termenele de plată, penalitățile și taxele le stabilește platforma, iar dumneavoastră le returnați în același mod. La penalitate se adaugă cheltuielile noastre confirmate prin documente."
+  },
+  {
+   "t": "h2",
+   "x": "De ce regulile sunt atât de stricte"
+  },
+  {
+   "t": "p",
+   "x": "Pentru plata lotului câștigat licitația oferă un timp limitat (9 zile calendaristice, inclusiv ziua cumpărării), iar renunțarea îi aduce prejudicii ei și vânzătorului. De aceea este sancționat cel care a licitat: în cazul nostru, contul și depozitul pe care le achităm ca să participăm la licitații pentru dumneavoastră. Cerem plata în 2 zile bancare, ca să reușim să plătim la timp."
+  },
+  {
+   "t": "h2",
+   "x": "Cum evitați penalitatea"
+  },
+  {
+   "t": "ul",
+   "x": [
+    "**Discutăm fiecare lot înainte de licitație** și stabilim oferta maximă pe care sunteți gata s-o plătiți.",
+    "**Licităm doar pentru ce sunteți gata să cumpărați.** «Să încercăm» sau «să punem pentru orice eventualitate» nu se poate: dacă lotul e câștigat, trebuie plătit.",
+    "**Verificați bugetul din timp:** pentru plata lotului și a taxei veți avea 2 zile bancare, pentru livrare și vamă — încă 2–3 luni.",
+    "**Dacă aveți îndoieli, spuneți înainte de ofertă.** Revedem lotul împreună, amânăm licitația sau găsim altă variantă: până la începerea licitației renunțarea nu costă nimic."
    ]
   },
   {
@@ -208,6 +317,10 @@
    "a": "Continuăm să căutăm și să participăm la licitații până când mașina este cumpărată. Dacă în 4 luni nu a fost cumpărată, aveți dreptul să cereți returnarea integrală a avansului."
   },
   {
+   "q": "Ce se întâmplă dacă cumpăr mașina și renunț la ea?",
+   "a": "Lotul câștigat trebuie plătit. Dacă renunțați, licitația percepe o penalitate (Copart: 10% din valoarea lotului, minimum 600 USD; IAAI: 15%, minimum 1000 USD; la Manheim nu se poate renunța), iar dumneavoastră returnați și cheltuielile noastre confirmate. Avansul în acest caz nu se returnează. Renunțarea înainte de începerea licitației nu costă nimic."
+  },
+  {
    "q": "Puteți garanta că mașina nu are defecte ascunse?",
    "a": "Nimeni nu poate garanta asta complet: mașinile de la licitații se vând «așa cum sunt». Dar verificăm istoricul și starea după toate datele disponibile, vorbim despre riscuri și descurajăm variantele proaste."
   },
@@ -222,6 +335,10 @@
   {
    "q": "Există costuri ascunse?",
    "a": "Nu. Prețul la cheie îl arătăm înainte de ofertă, iar după cumpărare confirmăm fiecare cheltuială cu documente. Eventualele cheltuieli suplimentare, de exemplu depozitarea sau staționarea containerului, se achită doar cu confirmare documentară."
+  },
+  {
+   "q": "Cine plătește penalitatea pentru renunțarea la lot?",
+   "a": "Clientul, la însărcinarea căruia a fost cumpărat lotul: penalitatea o calculează licitația, iar dumneavoastră o returnați."
   }
  ],
  "cta": {

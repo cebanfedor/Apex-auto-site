@@ -94,3 +94,16 @@
   .guideBody h2 { font-size: 19px; }
   .guidePriceBox { padding: 20px; }
 }
+
+/* Таблицы-«карточки» на телефоне (30.11.2026): .guideTable.isStackV1 — строка превращается в карточку, подпись столбца берётся из data-label */
+@media (max-width: 640px) {
+  .guideTable.isStackV1 { overflow: visible; border: 0; background: none; }
+  .guideTable.isStackV1 table, .guideTable.isStackV1 tbody, .guideTable.isStackV1 tr, .guideTable.isStackV1 td { display: block; width: 100%; min-width: 0; }
+  .guideTable.isStackV1 thead { display: none; }
+  .guideTable.isStackV1 tr { margin: 0 0 12px; padding: 4px 14px; border: 1px solid #e3e7ee; border-radius: 14px; background: #fff; }
+  .guideTable.isStackV1 td { padding: 10px 0; border: 0; border-bottom: 1px dashed #e3e7ee; font-size: 14.5px; line-height: 1.5; }
+  .guideTable.isStackV1 td:last-child { border-bottom: 0; }
+  .guideTable.isStackV1 td::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #6b7484; }
+  .guideTable.isStackV1 td:first-child { font-size: 15.5px; }
+  .guideTable.isStackV1 td:first-child::before { display: none; }
+}

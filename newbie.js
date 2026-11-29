@@ -26,6 +26,7 @@
         ["Почему на аукционах дешевле?", "Там продают машины страховые компании и дилеры, в том числе после аварий и аренды. Цены ниже рыночных, потому что машины продаются «как есть», без гарантий. Мы проверяем историю и говорим о рисках.", "cost"],
         ["А если у машины скрытые дефекты?", "Мы проверяем историю каждого лота (ДТП, обслуживание), сообщаем обо всём найденном, а если лот плохой, а вам он нравится, отговариваем. Но аукцион продаёт «как есть», видно не всё, поэтому решение всегда за вами.", "lot"],
         ["Что если лот проиграли?", "Ищем дальше и участвуем в торгах, пока не купим. Если за 4 месяца автомобиль не куплен, вы вправе потребовать полный возврат аванса.", "how"],
+        ["А если купили машину и отказались?", "Выигранный лот оплачивается всегда: аукцион берёт штраф за отказ (Copart 10% от стоимости лота, не менее 600 USD; IAAI 15%, не менее 1000 USD; на Manheim отказаться нельзя), плюс вы возмещаете наши подтверждённые расходы, а аванс не возвращается. Поэтому каждый лот мы обсуждаем заранее, а до начала торгов отказ ничего не стоит.", "how"],
         ["Сколько ждать машину?", "Из США и Канады обычно 45–120 дней с оплаты лота, из Европы 15–30 дней. По номеру контейнера можно следить онлайн.", "track"],
         ["Что я получу в итоге?", "Растаможенный автомобиль в Кишинёве и полный пакет документов. При необходимости поможем поставить на учёт.", "how"],
         ["Что значат непонятные слова?", "Salvage: страховой лот, машина с повреждениями. Run & Drive: на торгах заводилась и ехала. Buy Now: можно купить сразу по фиксированной цене. Timed: онлайн-торги, которые заканчиваются по таймеру. Титул: документ на машину из страны покупки.", "lot"]
@@ -47,6 +48,7 @@
         ["De ce e mai ieftin la licitații?", "Acolo vând mașini companiile de asigurări și dealerii, inclusiv după accidente sau închiriere. Prețurile sunt sub cele de piață, deoarece mașinile se vând «așa cum sunt», fără garanții. Noi verificăm istoricul și vorbim despre riscuri.", "cost"],
         ["Și dacă mașina are defecte ascunse?", "Verificăm istoricul fiecărui lot (accidente, service), vă spunem tot ce găsim, iar dacă lotul e prost și vi-l doriți, vă descurajăm. Dar licitația vinde «așa cum este», nu se vede totul, de aceea decizia e mereu a dumneavoastră.", "lot"],
         ["Ce se întâmplă dacă pierdem lotul?", "Căutăm mai departe și participăm la licitații până cumpărăm. Dacă în 4 luni mașina nu e cumpărată, aveți dreptul să cereți returnarea integrală a avansului.", "how"],
+        ["Și dacă am cumpărat mașina și renunț?", "Lotul câștigat se plătește întotdeauna: licitația percepe o penalitate pentru renunțare (Copart 10% din valoarea lotului, minimum 600 USD; IAAI 15%, minimum 1000 USD; la Manheim nu se poate renunța), plus returnați cheltuielile noastre confirmate, iar avansul nu se returnează. De aceea discutăm fiecare lot din timp, iar până la începerea licitației renunțarea nu costă nimic.", "how"],
         ["Cât aștept mașina?", "Din SUA și Canada de obicei 45–120 de zile de la plata lotului, din Europa 15–30 de zile. După numărul containerului puteți urmări online.", "track"],
         ["Ce primesc la final?", "Mașina vămuită la Chișinău și setul complet de acte. Dacă e nevoie, vă ajutăm cu înmatricularea.", "how"],
         ["Ce înseamnă cuvintele neclare?", "Salvage: lot de asigurări, mașină cu daune. Run & Drive: la licitație pornea și circula. Buy Now: se poate cumpăra imediat la preț fix. Timed: licitație online care se încheie la un cronometru. Titlul: documentul mașinii din țara de cumpărare.", "lot"]
@@ -68,6 +70,7 @@
         ["Why is it cheaper at auctions?", "Insurance companies and dealers sell cars there, including after accidents or rental. Prices are below market because cars are sold “as is”, with no warranty. We check the history and tell you about the risks.", "cost"],
         ["What if the car has hidden defects?", "We check the history of every lot (accidents, servicing), tell you everything we find and, if a lot is bad and you like it, we talk you out of it. But auctions sell “as is” and not everything is visible, so the decision is always yours.", "lot"],
         ["What if we lose the lot?", "We keep searching and bidding until we buy. If the car has not been bought within 4 months, you have the right to demand a full refund of the advance.", "how"],
+        ["What if I buy the car and back out?", "A won lot is always paid for: the auction charges a penalty for backing out (Copart 10% of the lot price, at least 600 USD; IAAI 15%, at least 1000 USD; at Manheim you cannot back out), plus you reimburse our documented costs, and the advance is not refunded. That is why we discuss every lot in advance, and before bidding starts backing out costs nothing.", "how"],
         ["How long is the wait?", "From the USA and Canada usually 45–120 days from paying for the lot, from Europe 15–30 days. With the container number you can track it online.", "track"],
         ["What do I get at the end?", "A customs-cleared car in Chisinau and the full set of documents. If needed, we help with registration.", "how"],
         ["What do the confusing words mean?", "Salvage: an insurance lot, a car with damage. Run & Drive: it started and drove at the auction. Buy Now: you can buy right away at a fixed price. Timed: online bidding that ends on a timer. Title: the car's document from the country of purchase.", "lot"]
@@ -78,7 +81,10 @@
 
   function lang(){
     var l = window.APEX_LANG;
-    if(!l){ try{ l = new URLSearchParams(location.search).get("lang") || localStorage.getItem("apexAutoLang") || ""; }catch(_){ l = ""; } }
+    if(!l){ try{ l = new URLSearchParams(location.search).get("lang") || ""; }catch(_){ l = ""; } }
+    // Страницы /en/…, /ro/… и ro-*.html уже на своём языке (<html lang>) — он важнее сохранённого выбора
+    if(!l){ var hl = String(document.documentElement.lang || "").toLowerCase(); if(hl === "en" || hl === "ro") l = hl; }
+    if(!l){ try{ l = localStorage.getItem("apexAutoLang") || ""; }catch(_){ l = ""; } }
     l = String(l || "").toLowerCase();
     return l.indexOf("ro") === 0 || l.indexOf("mo") === 0 ? "ro" : l.indexOf("en") === 0 ? "en" : "ru";
   }

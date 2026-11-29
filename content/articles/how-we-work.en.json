@@ -2,7 +2,7 @@
  "slug": "how-we-work",
  "group": "guides",
  "date": "2026-11-30",
- "readMin": 6,
+ "readMin": 8,
  "meta": {
   "title": "How we work in plain words: for people buying a car abroad for the first time | Apex Auto",
   "description": "What we need from you, how buying a car from the USA, Canada or Korea works, when and how you pay, what we check and what you get at the end. No hidden fees.",
@@ -27,7 +27,8 @@
   "**We need very little from you:** an ID card, a 10% advance when you sign the contract and a good mood. The rest is our job.",
   "**You pay officially and in parts:** everything through the bank on an invoice. First the advance, then the lot, and only 2–3 months later delivery and customs.",
   "**Our goal is the best option within your budget** and maximum savings. You pay only for what actually exists: every cost is confirmed with documents.",
-  "**You receive a customs-cleared car** in Chisinau with documents. If needed, we help with registration."
+  "**You receive a customs-cleared car** in Chisinau with documents. If needed, we help with registration.",
+  "**A won lot is always paid for:** backing out after the purchase costs money (the auction penalty and our costs), which is why we discuss every lot with you in advance."
  ],
  "blocks": [
   {
@@ -94,7 +95,8 @@
      "You pick up the customs-cleared car with the full set of documents. If needed, we help with registration.",
      "The final settlement based on documents"
     ]
-   ]
+   ],
+   "stack": true
   },
   {
    "t": "h2",
@@ -175,9 +177,116 @@
    "t": "ul",
    "x": [
     "**Cars at auctions are sold “as is”.** The auction gives no warranty on hidden defects, which is why prices are below market. We check everything that can be checked and tell you about the risks, but not everything is visible.",
-    "**A won lot must be paid for.** If you back out after the purchase, the auction charges a penalty: Copart — 10% of the lot price (at least 600 USD), IAAI — 15% (at least 1000 USD); at Manheim you cannot back out of a won lot. That is why we discuss every lot with you in advance.",
+    "**A won lot must be paid for.** Backing out after the purchase costs money: the amounts and the process are in the section below.",
     "**Some costs nobody controls:** storage at the yard or in the port, container demurrage, weather delays, changes in carrier rates or taxes. They are paid only with documentary proof and an explanation of where they came from.",
     "**Timelines are approximate:** from the USA and Canada — 45–120 days from paying for the lot, from Europe — 15–30 days. We tell you about delays and their reasons."
+   ]
+  },
+  {
+   "t": "h2",
+   "x": "What happens if you buy a car and then back out"
+  },
+  {
+   "t": "p",
+   "x": "This is the most important rule, and it is worth understanding before you sign the contract. A lot won at an auction is always paid for: from the moment of the win (or pressing “Buy Now”) on your instruction, the obligation to pay becomes unconditional. That is how auction rules work, and we answer to the auctions with our account and deposits."
+  },
+  {
+   "t": "table",
+   "head": [
+    "Situation",
+    "What happens",
+    "Who pays and how much"
+   ],
+   "rows": [
+    [
+     "You change your mind before bidding starts",
+     "The contract for this order ends",
+     "You pay nothing; the advance is refunded in full within 10 banking days"
+    ],
+    [
+     "We lose the lot",
+     "We look for the next option",
+     "Nothing. If the car has not been bought within 4 months, you have the right to demand a refund of the advance"
+    ],
+    [
+     "We win but the lot is not paid on time",
+     "The auction charges a late-payment penalty and fees, and may then put the lot up again",
+     "You reimburse the auction's penalty and fees; the advance is not refunded"
+    ],
+    [
+     "We win and you back out",
+     "The auction puts the lot up again and charges a penalty",
+     "You reimburse the auction's penalty and our documented costs for the deal; the advance is not refunded and is counted towards these amounts"
+    ],
+    [
+     "The car is bought and paid for, but you do not collect it",
+     "After the ready notice you have 10 calendar days, then the car goes into storage",
+     "You pay for storage; the car and its documents stay with us until full payment"
+    ]
+   ],
+   "stack": true
+  },
+  {
+   "t": "h2",
+   "x": "How much backing out of a lot costs"
+  },
+  {
+   "t": "p",
+   "x": "The penalty is charged by the auction itself and depends on the platform. The amounts in the table are an example based on the rules in our contract."
+  },
+  {
+   "t": "table",
+   "head": [
+    "Platform",
+    "Penalty for backing out",
+    "$4,000 lot",
+    "$10,000 lot"
+   ],
+   "rows": [
+    [
+     "Copart",
+     "10% of the lot price, at least 600 USD",
+     "600 USD",
+     "1,000 USD"
+    ],
+    [
+     "IAAI",
+     "15% of the lot price, at least 1000 USD",
+     "1,000 USD",
+     "1,500 USD"
+    ],
+    [
+     "Manheim",
+     "You cannot back out of a won lot",
+     "The lot must be paid in full",
+     "The lot must be paid in full"
+    ]
+   ],
+   "stack": true
+  },
+  {
+   "t": "p",
+   "x": "At European auctions the payment terms, penalties and fees are set by the platform, and you reimburse them in the same way. Our documented costs for the deal are added to the penalty."
+  },
+  {
+   "t": "h2",
+   "x": "Why the rules are so strict"
+  },
+  {
+   "t": "p",
+   "x": "The auction gives limited time to pay for a won lot (9 calendar days including the day of purchase), and backing out harms it and the seller. So the one who bid is penalised: in our case, our account and the deposit we pay to take part in auctions for you. We ask for payment within 2 banking days so that we can pay on time."
+  },
+  {
+   "t": "h2",
+   "x": "How to avoid a penalty"
+  },
+  {
+   "t": "ul",
+   "x": [
+    "**We discuss every lot before bidding** and agree the maximum bid you are ready to pay.",
+    "**We bid only on what you are ready to buy.** “Trying” or “bidding just in case” is not possible: if the lot is won, it has to be paid for.",
+    "**Check your budget in advance:** you will have 2 banking days to pay for the lot and the fee, and a further 2–3 months for delivery and customs.",
+    "**If you have doubts, say so before the bid.** We will review the lot together, postpone bidding or find another option: before bidding starts, backing out costs nothing."
    ]
   },
   {
@@ -208,6 +317,10 @@
    "a": "We keep searching and bidding until the car is bought. If it has not been bought within 4 months, you have the right to demand a full refund of the advance."
   },
   {
+   "q": "What happens if I buy a car and back out?",
+   "a": "A won lot must be paid for. If you back out, the auction charges a penalty (Copart: 10% of the lot price, at least 600 USD; IAAI: 15%, at least 1000 USD; at Manheim you cannot back out), and you also reimburse our documented costs. The advance is not refunded in this case. Backing out before bidding starts costs nothing."
+  },
+  {
    "q": "Can you guarantee the car has no hidden defects?",
    "a": "Nobody can fully guarantee that: auction cars are sold “as is”. But we check the history and condition using all available data, tell you about the risks and talk you out of bad options."
   },
@@ -222,6 +335,10 @@
   {
    "q": "Are there hidden fees?",
    "a": "No. We show the turnkey price before the bid, and after the purchase we confirm every cost with documents. Possible extra costs, such as storage or container demurrage, are paid only with documentary proof."
+  },
+  {
+   "q": "Who pays the penalty for backing out of a lot?",
+   "a": "The client on whose instruction the lot was bought: the penalty is charged by the auction and you reimburse it."
   }
  ],
  "cta": {
