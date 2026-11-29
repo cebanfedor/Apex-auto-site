@@ -92,9 +92,10 @@
     .caseCompareV1 { display: grid; gap: 4px; }
     .caseCompareV1 b { color: #0f5a31; }
     .caseSaveBigV1 { font-size: 17px; font-weight: 800; color: #0f5a31; }
+    @media (max-width: 420px) { .caseSaveBigV1 { font-size: 15.5px; } .caseCompareV1 { padding: 12px 13px; } }
     @media (max-width: 640px){ .caseLbV1 .lbPrevV1 { left: 8px; } .caseLbV1 .lbNextV1 { right: 8px; } }
     .caseSubV1 { padding-top: 18px; margin-top: 18px; border-top: 1px solid var(--line); }
-    .caseSubV1:first-of-type { padding-top: 0; margin-top: 0; border-top: 0; }
+    .caseSubV1:first-of-type { padding-top: 0; margin-top: 16px; border-top: 0; }
     .caseSubV1 h3 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); margin: 0 0 10px; }
     /* overflow:hidden у карточки делал её скролл-контейнером — sticky считался внутри неё и давал пустую полосу сверху; clip скругляет углы без этого */
     .caseCardV1.isDuoV1 { overflow: clip; }
