@@ -1823,6 +1823,21 @@ details > summary::-webkit-details-marker { display: none; }
 .transitCtaTgV1:hover { background: rgba(255, 255, 255, .16); color: #fff; }
 .transitCtaMainV1:focus-visible, .transitCtaTgV1:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .transitCtaV1.isWideV1 .transitCtaBtnsV1 { margin-left: auto; }
+
+/* «Авто в пути» на главной (30.11.2026): широкая плитка подбора — аккуратнее, с пунктами и крупными кнопками */
+.transitCtaV1.isWideV1 { position: relative; overflow: hidden; padding: 36px 44px; gap: 40px;
+  background: radial-gradient(70% 120% at 100% 0%, rgba(237, 0, 18, .34), transparent 62%), radial-gradient(60% 90% at 0% 100%, rgba(255, 255, 255, .06), transparent 60%), var(--ink); }
+.transitCtaV1.isWideV1::after { content: ""; position: absolute; right: -60px; bottom: -80px; width: 280px; height: 280px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .08); box-shadow: 0 0 0 36px rgba(255, 255, 255, .025), 0 0 0 72px rgba(255, 255, 255, .02); pointer-events: none; }
+.transitCtaV1.isWideV1 .transitCtaTextV1 { gap: 12px; max-width: 560px; }
+.transitCtaV1.isWideV1 h3 { font-size: 30px; letter-spacing: -0.02em; }
+.transitCtaV1.isWideV1 p { font-size: 15px; max-width: 46ch; }
+.transitCtaPointsV1 { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.transitCtaPointsV1 li { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px 7px 10px; border-radius: 999px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); font-size: 13px; font-weight: 600; color: #fff; }
+.transitCtaPointsV1 li::before { content: ""; width: 15px; height: 15px; border-radius: 50%; flex: none; background: var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.2 8.4l2.4 2.4 5-5.2' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat; }
+.transitCtaV1.isWideV1 .transitCtaBtnsV1 { position: relative; z-index: 1; min-width: 250px; margin-left: auto; }
+.transitCtaV1.isWideV1 .transitCtaBtnsV1 a { min-height: 52px; font-size: 16px; }
+@media (max-width: 1180px) { .transitCtaV1.isWideV1 { flex-direction: column; align-items: flex-start; padding: 28px 28px; gap: 22px; } .transitCtaV1.isWideV1 .transitCtaBtnsV1 { margin-left: 0; width: 100%; flex-direction: row; flex-wrap: wrap; } .transitCtaV1.isWideV1 .transitCtaBtnsV1 a { flex: 1 1 200px; } }
+@media (max-width: 760px) { .transitCtaPointsV1 li { font-size: 12.5px; } .transitCtaV1:not(.isWideV1) .transitCtaPointsV1 { display: none; } }
 /* Лид-форма: видимые подписи полей (плейсхолдер исчезает при вводе — на телефоне терялся контекст) */
 .miniFieldV1 { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .miniFieldV1 > span { font-size: 12.5px; font-weight: 700; color: var(--ink-2); }

@@ -90,6 +90,9 @@ function esc(s){
         + '<span class="transitCtaKickerV1">' + esc(T("Подбор под ваш бюджет")) + '</span>'
         + '<h3>' + esc(T("Не нашли подходящее авто?")) + '</h3>'
         + '<p>' + esc(T("Подберём машину на аукционах США, Канады и Кореи: проверим историю по VIN и посчитаем цену под ключ до ставки.")) + '</p>'
+      + (span >= 2 ? '<ul class="transitCtaPointsV1">'
+        + ['История по VIN', 'Цена под ключ до ставки', 'Доставка и растаможка'].map(function(t){ return '<li>' + esc(T(t)) + '</li>'; }).join('')
+        + '</ul>' : '')
       + '</div>'
       + '<div class="transitCtaBtnsV1">'
         + '<a class="transitCtaMainV1" href="#selection">' + esc(T("Подобрать авто")) + '</a>'
