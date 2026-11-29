@@ -347,12 +347,17 @@ function patchBlog(file, lang) {
   else s = s.replace('      <div class="blogSubV1">', () => block + '      <div class="blogSubV1">');
   if (!s.includes(".blogTabsV1")) s = s.replace("    .blogCardV1 { display: flex;", () => BLOG_CSS + "    .blogCardV1 { display: flex;");
   // блок «Покупка и доставка» — сразу после блока «Запчасти и ремонт»
-  s = s.replace(/<!-- guides:start -->[\s\S]*?<!-- guides:end -->\n\n/, "");
+  s = s.replace(/[ \t]*<!-- guides:start -->[\s\S]*?<!-- guides:end -->\n\n/, "");
   const gb = guidesBlock(lang);
-  if (gb) s = s.replace("<!-- parts:end -->\n\n", () => "<!-- parts:end -->\n\n      " + gb);
+  // 30.11.2026: порядок блоков блога — Покупка и доставка → Растаможка и проверка (#basics) → Примеры (#examples) → Запчасти и ремонт.
+  // «Покупка и доставка» ставим перед #basics (если он есть), иначе — сразу после «Запчасти и ремонт» (прежнее поведение).
+  if (gb) {
+    if (s.includes('<section class="blogSecV1" id="basics">')) s = s.replace('<section class="blogSecV1" id="basics">', () => gb.replace(/^<!-- guides:start -->\n/, "<!-- guides:start -->\n").replace(/\n$/, "\n      ") + '<section class="blogSecV1" id="basics">');
+    else s = s.replace("<!-- parts:end -->\n\n", () => "<!-- parts:end -->\n\n      " + gb);
+  }
   const tabs = (lang === "ru"
-    ? '<a href="#all">Все статьи</a><a href="#guides">Покупка и доставка</a><a href="#parts">Запчасти и ремонт</a>'
-    : '<a href="#all">Toate articolele</a><a href="#guides">Cumpărare și livrare</a><a href="#parts">Piese și reparații</a>');
+    ? '<a href="#guides">Покупка и доставка</a><a href="#basics">Растаможка и проверка</a><a href="#examples">Примеры и сравнения</a><a href="#parts">Запчасти и ремонт</a>'
+    : '<a href="#guides">Cumpărare și livrare</a><a href="#basics">Vămuire și verificare</a><a href="#examples">Exemple și comparații</a><a href="#parts">Piese și reparații</a>');
   if (!s.includes('class="blogTabsV1"')) {
     s = s.replace('      <div class="blogGridV1">', () => `      <nav class="blogTabsV1" aria-label="${lang === "ru" ? "Разделы блога" : "Secțiuni"}">${tabs}</nav>\n\n      <div class="blogGridV1" id="all">`);
   } else {
