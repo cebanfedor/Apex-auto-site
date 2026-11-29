@@ -26,6 +26,7 @@
       ".apiBadgeV1Dot.l1{background:#eab308}.apiBadgeV1Dot.l2{background:#f97316}.apiBadgeV1Dot.l3,.apiBadgeV1Dot.blk{background:#ef4444}";
     document.head.appendChild(st);
     document.body.appendChild(el);
+    try{ if(!/^\/admin/.test(location.pathname)) document.body.classList.add("hasAdminBadgeV1"); }catch(_){}
   }
   function fmt(n){ return Math.round(n).toLocaleString("ru-RU").replace(/ /g, " "); }
   function paint(d){

@@ -7,7 +7,7 @@ const {isAuthenticated} = require("../server/auth");
 const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pingdom|uptime|monitor|curl\/|wget|python|axios|node-fetch|go-http|vercel|GTmetrix|Chrome-Lighthouse/i;
 const EVENTS = new Set(["fav_add", "save_search", "alert_search", "alert_lot", "alert_connected", "lead_open", "calc_use",
   // 27.11.2026 (воронка заявок): lead_sent:<откуда> · calc_result · contact_click:<tg|wa|phone|email> · calc_share:<tg|copy> · wizard_start · wizard_done · hero_cta:<calc|catalog|transit|match>
-  "lead_sent", "calc_result", "contact_click", "calc_share", "wizard_start", "wizard_done", "hero_cta"]);
+  "newbie_open", "newbie_q", "newbie_click", "lead_sent", "calc_result", "contact_click", "calc_share", "wizard_start", "wizard_done", "hero_cta"]);
 // событие = база из белого списка + необязательный суффикс (латиница/цифры/_ до 20 знаков)
 function cleanEvent(e){
   if(typeof e !== "string") return null;

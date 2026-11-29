@@ -286,10 +286,16 @@
     idle(function(){ paint(); });
   }
   if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+  // Кнопка «Я новичок» (FAQ простыми словами) — на всех публичных страницах.
+  try{
+    if(!/^\/(admin|api|invoice)(\/|$)/.test(location.pathname)){
+      var nw = document.createElement("script"); nw.src = "/newbie.js?v=v1"; nw.defer = true; document.head.appendChild(nw);
+    }
+  }catch(_){}
   // Плашка расхода auctionsapi — только в браузере, где был вход админа (флаг ставит админка и страница лота).
   try{
     if(localStorage.getItem("apexAdminV1") === "1" && !/^\/admin/.test(location.pathname)){
-      var abs = document.createElement("script"); abs.src = "/admin-badge.js?v=v1"; abs.defer = true; document.head.appendChild(abs);
+      var abs = document.createElement("script"); abs.src = "/admin-badge.js?v=v2"; abs.defer = true; document.head.appendChild(abs);
     }
   }catch(_){}
 })();
