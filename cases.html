@@ -93,6 +93,10 @@
     .caseCompareV1 b { color: #0f5a31; }
     .caseSaveBigV1 { font-size: 17px; font-weight: 800; color: #0f5a31; }
     @media (max-width: 640px){ .caseLbV1 .lbPrevV1 { left: 8px; } .caseLbV1 .lbNextV1 { right: 8px; } }
+    .caseSubV1 { padding-top: 18px; margin-top: 18px; border-top: 1px solid var(--line); }
+    .caseSubV1:first-of-type { padding-top: 0; margin-top: 0; border-top: 0; }
+    .caseSubV1 h3 { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); margin: 0 0 10px; }
+    @media (min-width: 861px) { .caseCardV1.isDuoV1 .casePhotosV1 { position: sticky; top: 96px; } }
     @media (max-width: 860px){ .caseGridV1 { grid-template-columns: 1fr; } }
   </style>
   <script src="/img-fallback.js?v=v4" defer></script>
@@ -344,40 +348,66 @@
         </div>
       </article>
 
-      <article class="caseCardV1">
+      <article class="caseCardV1 isDuoV1">
         <div class="caseGridV1">
           <div class="casePhotosV1">
             <div class="casePhotoStageV1">
-              <img class="casePhotoMainV1" src="/assets/cases/x5/1-chisinau.webp?v=1" alt="2022 BMW X5 45e в Кишинёве после доставки" width="1200" height="1200" loading="lazy">
+              <img class="casePhotoMainV1" src="/assets/cases/x5/1-chisinau.webp?v=1" alt="BMW X5 45e и Porsche Cayenne E-Hybrid S в Кишинёве после доставки" width="1200" height="1200" loading="lazy">
               <span class="casePhotoCapV1">В Кишинёве</span>
               <button type="button" class="caseZoomV1" aria-label="Открыть фото"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
             </div>
             <div class="caseThumbsV1" role="group" aria-label="Фото машины">
-              <button type="button" data-src="/assets/cases/x5/1-chisinau.webp?v=1" data-cap="В Кишинёве" data-alt="2022 BMW X5 45e в Кишинёве после доставки" aria-current="true"><img src="/assets/cases/x5/1-chisinau.webp?v=1" alt="В Кишинёве" loading="lazy"></button>
-              <button type="button" data-src="/assets/cases/x5/2-lot-front-carriers.webp?v=1" data-cap="На площадке в США" data-alt="BMW X5 45e на площадке в США, вид спереди"><img src="/assets/cases/x5/2-lot-front-carriers.webp?v=1" alt="На площадке в США" loading="lazy"></button>
-              <button type="button" data-src="/assets/cases/x5/3-lot-front.webp?v=1" data-cap="На площадке в США" data-alt="BMW X5 45e на площадке в США, вид спереди справа"><img src="/assets/cases/x5/3-lot-front.webp?v=1" alt="На площадке в США" loading="lazy"></button>
-              <button type="button" data-src="/assets/cases/x5/4-rear.webp?v=1" data-cap="Вид сзади" data-alt="BMW X5 45e, вид сзади"><img src="/assets/cases/x5/4-rear.webp?v=1" alt="Вид сзади" loading="lazy"></button>
-              <button type="button" data-src="/assets/cases/x5/5-interior.webp?v=1" data-cap="Салон" data-alt="Салон BMW X5 45e"><img src="/assets/cases/x5/5-interior.webp?v=1" alt="Салон" loading="lazy"></button>
+              <button type="button" data-src="/assets/cases/x5/1-chisinau.webp?v=1" data-cap="В Кишинёве" data-alt="BMW X5 45e и Porsche Cayenne E-Hybrid S в Кишинёве после доставки" aria-current="true"><img src="/assets/cases/x5/1-chisinau.webp?v=1" alt="BMW X5 45e и Porsche Cayenne E-Hybrid S в Кишинёве после доставки" loading="lazy"></button>
+              <button type="button" data-src="/assets/cases/x5/2-lot-front-carriers.webp?v=1" data-cap="BMW X5 · На площадке в США" data-alt="BMW X5 45e на площадке в США, вид спереди"><img src="/assets/cases/x5/2-lot-front-carriers.webp?v=1" alt="BMW X5 45e на площадке в США, вид спереди" loading="lazy"></button>
+              <button type="button" data-src="/assets/cases/x5/3-lot-front.webp?v=1" data-cap="BMW X5 · На площадке в США" data-alt="BMW X5 45e на площадке в США, вид спереди справа"><img src="/assets/cases/x5/3-lot-front.webp?v=1" alt="BMW X5 45e на площадке в США, вид спереди справа" loading="lazy"></button>
+              <button type="button" data-src="/assets/cases/x5/4-rear.webp?v=1" data-cap="BMW X5 · Вид сзади" data-alt="BMW X5 45e, вид сзади"><img src="/assets/cases/x5/4-rear.webp?v=1" alt="BMW X5 45e, вид сзади" loading="lazy"></button>
+              <button type="button" data-src="/assets/cases/x5/5-interior.webp?v=1" data-cap="BMW X5 · Салон" data-alt="Салон BMW X5 45e"><img src="/assets/cases/x5/5-interior.webp?v=1" alt="Салон BMW X5 45e" loading="lazy"></button>
+              <button type="button" data-src="/assets/cases/cayenne/2-lot-front.webp?v=1" data-cap="Cayenne · На площадке в США" data-alt="Porsche Cayenne E-Hybrid S на площадке в США, вид спереди"><img src="/assets/cases/cayenne/2-lot-front.webp?v=1" alt="Porsche Cayenne E-Hybrid S на площадке в США, вид спереди" loading="lazy"></button>
+              <button type="button" data-src="/assets/cases/cayenne/3-lot-rear.webp?v=1" data-cap="Cayenne · Вид сзади" data-alt="Porsche Cayenne E-Hybrid S на площадке в США, вид сзади"><img src="/assets/cases/cayenne/3-lot-rear.webp?v=1" alt="Porsche Cayenne E-Hybrid S на площадке в США, вид сзади" loading="lazy"></button>
+              <button type="button" data-src="/assets/cases/cayenne/4-rear.webp?v=1" data-cap="Cayenne · Вид сзади" data-alt="Porsche Cayenne E-Hybrid S, вид сзади"><img src="/assets/cases/cayenne/4-rear.webp?v=1" alt="Porsche Cayenne E-Hybrid S, вид сзади" loading="lazy"></button>
+              <button type="button" data-src="/assets/cases/cayenne/5-warehouse.webp?v=1" data-cap="Cayenne · На складе в США" data-alt="Porsche Cayenne E-Hybrid S на складе в США"><img src="/assets/cases/cayenne/5-warehouse.webp?v=1" alt="Porsche Cayenne E-Hybrid S на складе в США" loading="lazy"></button>
             </div>
           </div>
           <div class="caseBodyV1">
-            <span class="caseTagV1">Аукцион Manheim · дилерский автомобиль</span>
-            <h2>2022 BMW X5 45e</h2>
-            <div class="caseChipsV1"><span>2022 год</span><span>58 000 миль</span><span>Plug-in гибрид</span><span>Дилерский автомобиль</span></div>
-            <table class="caseTableV1">
-              <tbody>
-                <tr><td>Ставка на аукционе</td><td>$33 800</td></tr>
-                <tr><td>Все остальные расходы</td><td>$8 750</td></tr>
-                <tr class="total"><td>Итого под ключ в Кишинёве (растаможена)</td><td>$42 550</td></tr>
-              </tbody>
-            </table>
-            <div class="caseCompareV1">
-              <div><b>Аналогичные машины в Кишинёве стоят от 45 000 €</b></div>
-              <div>Эта X5 обошлась клиенту в $42 550 под ключ (около 38 800 €).</div>
-              <div class="caseSaveBigV1">Экономия — более 6 000 €</div>
-            </div>
+            <span class="caseTagV1">Две машины · США</span>
+            <h2>BMW X5 45e и Porsche Cayenne E-Hybrid S</h2>
+            <section class="caseSubV1">
+              <h3>2022 BMW X5 45e</h3>
+              <div class="caseChipsV1"><span>2022 год</span><span>58 000 миль</span><span>Plug-in гибрид</span><span>Дилерский автомобиль Manheim</span></div>
+              <table class="caseTableV1">
+                <tbody>
+                  <tr><td>Ставка на аукционе</td><td>$33 800</td></tr>
+                  <tr><td>Все остальные расходы</td><td>$8 750</td></tr>
+                  <tr class="total"><td>Итого под ключ в Кишинёве (растаможена)</td><td>$42 550</td></tr>
+                </tbody>
+              </table>
+              <div class="caseCompareV1">
+                <div><b>Аналогичные машины в Кишинёве стоят от 45 000 €</b></div>
+                <div>Эта X5 обошлась клиенту в $42 550 под ключ (около 38 800 €).</div>
+                <div class="caseSaveBigV1">Экономия — более 6 000 €</div>
+              </div>
+              <p class="caseNoteV1">Автомобиль не требует вложений.</p>
+            </section>
+            <section class="caseSubV1">
+              <h3>2019 Porsche Cayenne E-Hybrid S</h3>
+              <div class="caseChipsV1"><span>2019 год</span><span>40 000 миль</span><span>Plug-in гибрид</span><span>Требуется ремонт</span></div>
+              <table class="caseTableV1">
+                <tbody>
+                  <tr><td>Ставка на аукционе</td><td>$22 900</td></tr>
+                  <tr><td>Все остальные расходы</td><td>$9 500</td></tr>
+                  <tr class="total"><td>Итого под ключ в Кишинёве (растаможена)</td><td>$32 400</td></tr>
+                </tbody>
+              </table>
+              <div class="caseCompareV1">
+                <div><b>Аналогичные машины в Молдове стоят от 40 000 €</b></div>
+                <div>Этот Cayenne обошёлся клиенту в $32 400 под ключ (около 29 600 €).</div>
+                <div class="caseSaveBigV1">Экономия — более 10 000 €</div>
+              </div>
+              <p class="caseNoteV1">Дальше клиенту остаётся ремонт и постановка на учёт (в итоговую цену они не входят).</p>
+              <p class="caseNoteV1"><a href="/vin/WP1AE2AYXKDA50579" style="color:var(--red);font-weight:700;">История этой машины по VIN WP1AE2AYXKDA50579 →</a></p>
+            </section>
             <div class="caseIncludeV1">
-              <b>Что входит в «все остальные расходы»</b>
+              <b>Что входит в «все остальные расходы» (в обеих машинах)</b>
               <ul>
                 <li>Комиссия аукциона</li>
                 <li>Банковский платёж</li>
@@ -387,56 +417,6 @@
                 <li>Таможенные платежи</li>
               </ul>
             </div>
-            <p class="caseNoteV1">Автомобиль не требует вложений.</p>
-          </div>
-        </div>
-      </article>
-
-      <article class="caseCardV1">
-        <div class="caseGridV1">
-          <div class="casePhotosV1">
-            <div class="casePhotoStageV1">
-              <img class="casePhotoMainV1" src="/assets/cases/cayenne/1-chisinau.webp?v=1" alt="2019 Porsche Cayenne E-Hybrid S в Кишинёве после доставки" width="1200" height="1200" loading="lazy">
-              <span class="casePhotoCapV1">В Кишинёве</span>
-              <button type="button" class="caseZoomV1" aria-label="Открыть фото"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button>
-            </div>
-            <div class="caseThumbsV1" role="group" aria-label="Фото машины">
-              <button type="button" data-src="/assets/cases/cayenne/1-chisinau.webp?v=1" data-cap="В Кишинёве" data-alt="2019 Porsche Cayenne E-Hybrid S в Кишинёве после доставки" aria-current="true"><img src="/assets/cases/cayenne/1-chisinau.webp?v=1" alt="В Кишинёве" loading="lazy"></button>
-              <button type="button" data-src="/assets/cases/cayenne/2-lot-front.webp?v=1" data-cap="На площадке в США" data-alt="Porsche Cayenne E-Hybrid S на площадке в США, вид спереди"><img src="/assets/cases/cayenne/2-lot-front.webp?v=1" alt="На площадке в США" loading="lazy"></button>
-              <button type="button" data-src="/assets/cases/cayenne/3-lot-rear.webp?v=1" data-cap="Вид сзади" data-alt="Porsche Cayenne E-Hybrid S на площадке в США, вид сзади"><img src="/assets/cases/cayenne/3-lot-rear.webp?v=1" alt="Вид сзади" loading="lazy"></button>
-              <button type="button" data-src="/assets/cases/cayenne/4-rear.webp?v=1" data-cap="Вид сзади" data-alt="Porsche Cayenne E-Hybrid S, вид сзади"><img src="/assets/cases/cayenne/4-rear.webp?v=1" alt="Вид сзади" loading="lazy"></button>
-              <button type="button" data-src="/assets/cases/cayenne/5-warehouse.webp?v=1" data-cap="На складе в США" data-alt="Porsche Cayenne E-Hybrid S на складе в США"><img src="/assets/cases/cayenne/5-warehouse.webp?v=1" alt="На складе в США" loading="lazy"></button>
-            </div>
-          </div>
-          <div class="caseBodyV1">
-            <span class="caseTagV1">Аукцион США · требуется ремонт</span>
-            <h2>2019 Porsche Cayenne E-Hybrid S</h2>
-            <div class="caseChipsV1"><span>2019 год</span><span>40 000 миль</span><span>Plug-in гибрид</span><span>Требуется ремонт</span></div>
-            <table class="caseTableV1">
-              <tbody>
-                <tr><td>Ставка на аукционе</td><td>$22 900</td></tr>
-                <tr><td>Все остальные расходы</td><td>$9 500</td></tr>
-                <tr class="total"><td>Итого под ключ в Кишинёве (растаможена)</td><td>$32 400</td></tr>
-              </tbody>
-            </table>
-            <div class="caseCompareV1">
-              <div><b>Аналогичные машины в Молдове стоят от 40 000 €</b></div>
-              <div>Этот Cayenne обошёлся клиенту в $32 400 под ключ (около 29 600 €).</div>
-              <div class="caseSaveBigV1">Экономия — более 10 000 €</div>
-            </div>
-            <div class="caseIncludeV1">
-              <b>Что входит в «все остальные расходы»</b>
-              <ul>
-                <li>Комиссия аукциона</li>
-                <li>Банковский платёж</li>
-                <li>Доставка от аукциона до Кишинёва</li>
-                <li>Страховка</li>
-                <li>Комиссия Apex Auto</li>
-                <li>Таможенные платежи</li>
-              </ul>
-            </div>
-            <p class="caseNoteV1">Дальше клиенту остаётся ремонт и постановка на учёт (в итоговую цену они не входят).</p>
-            <p class="caseNoteV1"><a href="/vin/WP1AE2AYXKDA50579" style="color:var(--red);font-weight:700;">История этой машины по VIN WP1AE2AYXKDA50579 →</a></p>
           </div>
         </div>
       </article>
@@ -456,7 +436,7 @@
       </div>
     </div>
   </footer>
-  <script src="i18n.js?v=multilang-v666" defer></script>
+  <script src="i18n.js?v=multilang-v667" defer></script>
 <script src="/cases.js?v=v6" defer></script>
 <script src="/analytics.js?v=2" defer></script>
 <script src="/cookie-consent.js?v=1" defer></script>
