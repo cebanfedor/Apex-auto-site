@@ -2823,3 +2823,7 @@ main.transitPendingV1 #transitListWrapV1 { min-height: 100vh; }
 .calcAdvV1 > summary::before { content:"▸"; font-size:11px; transition:transform .15s; }
 .calcAdvV1[open] > summary::before { transform:rotate(90deg); }
 .calcAdvV1 .ratesTopV375 { padding-top:6px; }
+
+/* 29.11.2026: кнопка «Всё простыми словами» в «Как мы работаем» вылезала за карточку на телефоне (nowrap + flex:none) */
+.procHeadV1 .homeLotsAllV1 { max-width: 100%; box-sizing: border-box; white-space: normal; text-align: left; justify-content: space-between; line-height: 1.25; }
+@media (max-width: 640px) { .procHeadV1 .homeLotsAllV1 { align-self: stretch !important; width: 100%; padding: 12px 16px; font-size: 14.5px; } }
