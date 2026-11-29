@@ -1,0 +1,240 @@
+{
+ "slug": "how-we-work",
+ "group": "guides",
+ "date": "2026-11-30",
+ "readMin": 6,
+ "meta": {
+  "title": "How we work in plain words: for people buying a car abroad for the first time | Apex Auto",
+  "description": "What we need from you, how buying a car from the USA, Canada or Korea works, when and how you pay, what we check and what you get at the end. No hidden fees.",
+  "ogTitle": "How we work in plain words",
+  "ogDesc": "What we need from you, how the purchase goes, when you pay and what you get at the end."
+ },
+ "tag": "Start here",
+ "kicker": "Buying & delivery · Start here",
+ "h1": "How we work in plain words",
+ "lead": "If you are buying a car abroad for the first time, it is perfectly normal not to understand auctions, fees and customs. That is exactly why we exist. Here is the whole path from the first message to the keys, in plain words: what we need from you, when and how much you pay, what we do ourselves and what is worth knowing up front.",
+ "card": {
+  "tag": "Start here",
+  "title": "How we work in plain words",
+  "text": "What we need from you, how the purchase goes, when you pay and what you get at the end. For people doing this for the first time."
+ },
+ "og": {
+  "k": "START HERE",
+  "h": "How we work",
+  "s": "In plain words, from the first message to the keys"
+ },
+ "summary": [
+  "**We need very little from you:** an ID card, a 10% advance when you sign the contract and a good mood. The rest is our job.",
+  "**You pay officially and in parts:** everything through the bank on an invoice. First the advance, then the lot, and only 2–3 months later delivery and customs.",
+  "**Our goal is the best option within your budget** and maximum savings. You pay only for what actually exists: every cost is confirmed with documents.",
+  "**You receive a customs-cleared car** in Chisinau with documents. If needed, we help with registration."
+ ],
+ "blocks": [
+  {
+   "t": "h2",
+   "x": "What we need from you"
+  },
+  {
+   "t": "ul",
+   "x": [
+    "**An ID card:** the contract is drawn up from it.",
+    "**A 10% advance:** paid when you sign the contract; it marks the start of work. After the lot is paid, at your choice it is either refunded or counted towards the price of the car or delivery.",
+    "**Budget and wishes:** which make, which year, what matters to you in a car.",
+    "**A good mood.** Seriously: buying a car should be a pleasant process."
+   ]
+  },
+  {
+   "t": "p",
+   "x": "Nothing else is needed: you do not have to travel to the USA, deal with customs or look for carriers."
+  },
+  {
+   "t": "h2",
+   "x": "How the work goes, step by step"
+  },
+  {
+   "t": "table",
+   "head": [
+    "Step",
+    "What happens",
+    "What you pay"
+   ],
+   "rows": [
+    [
+     "1. Getting to know you and the budget",
+     "We discuss what you need and how much you are ready to spend turnkey in Chisinau. We give you a price guide.",
+     "Nothing"
+    ],
+    [
+     "2. Contract and advance",
+     "We sign the contract and the terms of work. You pay a 10% advance, the start of cooperation.",
+     "10% advance"
+    ],
+    [
+     "3. Choosing the car",
+     "We look for options at auctions, check the history of every lot (accidents, servicing) and show the pros and cons. We choose together.",
+     "Nothing"
+    ],
+    [
+     "4. Bidding",
+     "We bid at the auction within the agreed amount. If we lose a lot, we look for the next one until we buy.",
+     "Nothing"
+    ],
+    [
+     "5. Paying for the lot",
+     "After a win you have 2 banking days to pay for the lot and the auction fee: that is how auction rules work.",
+     "The lot and the auction fee"
+    ],
+    [
+     "6. Delivery and customs",
+     "We arrange transport (port, sea, Europe, road delivery) and customs clearance. You get the container number and can track it online.",
+     "3–10 days before arrival, usually 2–3 months after purchase"
+    ],
+    [
+     "7. Handover in Chisinau",
+     "You pick up the customs-cleared car with the full set of documents. If needed, we help with registration.",
+     "The final settlement based on documents"
+    ]
+   ]
+  },
+  {
+   "t": "h2",
+   "x": "How we choose the car"
+  },
+  {
+   "t": "p",
+   "x": "We choose the car together with you: we find options for your budget and honestly tell you what we think. But the final decision is always yours."
+  },
+  {
+   "t": "ul",
+   "x": [
+    "**We check the history of every lot:** accidents, servicing, previous sales by VIN.",
+    "**We look at damage and hidden risks** and tell you everything we found.",
+    "**If a lot is bad and you like it, we talk you out of it.** What matters to us is that you get a good car, not just any car.",
+    "**We buy nothing without your consent** and never exceed the agreed bid."
+   ]
+  },
+  {
+   "t": "p",
+   "x": "More about how to read a lot card in the article [[How to read a lot card|lot-card-guide]]."
+  },
+  {
+   "t": "h2",
+   "x": "If we lose the lot"
+  },
+  {
+   "t": "p",
+   "x": "That is normal: at an auction the highest bid wins, and we do not go over your limit. We keep searching and bidding until the car is bought. If the car has still not been bought after 4 months, you have the right to demand a full refund of the advance, with no penalties or deductions."
+  },
+  {
+   "t": "h2",
+   "x": "How payment works"
+  },
+  {
+   "t": "p",
+   "x": "All payments are made officially, through the bank, on an invoice from our accounting department. Cash handed over in person is not part of the process."
+  },
+  {
+   "t": "ul",
+   "x": [
+    "**10% advance:** when you sign the contract.",
+    "**The lot and the auction fee:** within 2 banking days after the win.",
+    "**Delivery and customs:** 3–10 days before the car arrives in Moldova, usually 2–3 months after purchase.",
+    "**Exchange rate:** an invoice is valid on the day it is issued, at the bank's rate for that day."
+   ]
+  },
+  {
+   "t": "p",
+   "x": "The payment-processing fee, 1% of the amount (at least 50 USD or 50 EUR), is stated in the contract and included in the invoice."
+  },
+  {
+   "t": "h2",
+   "x": "Transparency: what you pay for"
+  },
+  {
+   "t": "p",
+   "x": "Our principle is simple: you pay only for what actually exists, with no hidden fees. We show the turnkey price before you bid, and after the purchase we confirm every cost with documents."
+  },
+  {
+   "t": "ul",
+   "x": [
+    "**Turnkey price before the bid:** you know in advance what the car will cost in Chisinau (lot, fees, delivery, insurance, customs, our commission). An example calculation is in the article [[How much does it cost to import a car|import-cost]].",
+    "**Transport insurance is included:** every car is insured during transport (1% of the lot price, at least 100 USD).",
+    "**The final settlement is based on documents:** once we receive all documents we calculate the actual cost and confirm every figure with invoices. Any overpayment is returned within 10 banking days.",
+    "**Status at every stage:** we tell you the auction result on the day it ends, and the car's progress at every key stage. With the container number you can track it yourself on the [[tracking page|tracking]]."
+   ]
+  },
+  {
+   "t": "h2",
+   "x": "What is important to know up front"
+  },
+  {
+   "t": "p",
+   "x": "We believe in honesty, so we talk about this before the contract is signed."
+  },
+  {
+   "t": "ul",
+   "x": [
+    "**Cars at auctions are sold “as is”.** The auction gives no warranty on hidden defects, which is why prices are below market. We check everything that can be checked and tell you about the risks, but not everything is visible.",
+    "**A won lot must be paid for.** If you back out after the purchase, the auction charges a penalty: Copart — 10% of the lot price (at least 600 USD), IAAI — 15% (at least 1000 USD); at Manheim you cannot back out of a won lot. That is why we discuss every lot with you in advance.",
+    "**Some costs nobody controls:** storage at the yard or in the port, container demurrage, weather delays, changes in carrier rates or taxes. They are paid only with documentary proof and an explanation of where they came from.",
+    "**Timelines are approximate:** from the USA and Canada — 45–120 days from paying for the lot, from Europe — 15–30 days. We tell you about delays and their reasons."
+   ]
+  },
+  {
+   "t": "h2",
+   "x": "What you get at the end"
+  },
+  {
+   "t": "ul",
+   "x": [
+    "Exactly the car that was bought under your contract (identified by VIN).",
+    "A customs-cleared car in Chisinau and the full set of documents: sales contract, tax invoice, documents for registration, keys (if available).",
+    "Help with registration, if you need it.",
+    "**The main guarantee:** if, through our fault, the car you paid for is not bought or handed over to you, we return all the money you paid."
+   ]
+  }
+ ],
+ "faq": [
+  {
+   "q": "Do I have to travel to the USA or deal with customs?",
+   "a": "No. You choose the car together with us and pay the invoices. We arrange delivery and customs ourselves, and you pick up a ready car in Chisinau."
+  },
+  {
+   "q": "How much do I have to pay at the very start?",
+   "a": "A 10% advance when you sign the contract. After the lot is paid, at your choice it is either refunded or counted towards the price of the car or delivery."
+  },
+  {
+   "q": "What happens if you do not win the lot?",
+   "a": "We keep searching and bidding until the car is bought. If it has not been bought within 4 months, you have the right to demand a full refund of the advance."
+  },
+  {
+   "q": "Can you guarantee the car has no hidden defects?",
+   "a": "Nobody can fully guarantee that: auction cars are sold “as is”. But we check the history and condition using all available data, tell you about the risks and talk you out of bad options."
+  },
+  {
+   "q": "How will I know where my car is?",
+   "a": "We tell you about every key stage, and with the container number you can follow the shipment online."
+  },
+  {
+   "q": "When do I pay for delivery and customs?",
+   "a": "3–10 days before the car arrives in Moldova, usually 2–3 months after purchase."
+  },
+  {
+   "q": "Are there hidden fees?",
+   "a": "No. We show the turnkey price before the bid, and after the purchase we confirm every cost with documents. Possible extra costs, such as storage or container demurrage, are paid only with documentary proof."
+  }
+ ],
+ "cta": {
+  "h": "Want to know if a car from abroad is right for you?",
+  "p": "Write to us: no obligations, we will tell you what a car would cost for your budget and how everything goes.",
+  "b1": "Write on Telegram",
+  "b2": "How much does it cost to import a car",
+  "b2slug": "import-cost"
+ },
+ "related": [
+  "delivery-stages",
+  "import-cost",
+  "deal-documents",
+  "lot-card-guide"
+ ]
+}

@@ -40,13 +40,14 @@ const PAGES = {
   "delivery-stages":     { ru: "/delivery-stages", ro: "/ro/etape-livrare", en: "/en/delivery-stages" },
   "korea-cars":          { ru: "/korea-cars", ro: "/ro/masini-din-coreea", en: "/en/cars-from-korea" },
   "canada-cars":         { ru: "/canada-cars", ro: "/ro/masini-din-canada", en: "/en/cars-from-canada" },
+  "how-we-work":         { ru: "/how-we-work", ro: "/ro/cum-lucram", en: "/en/how-we-work" },
   "deal-documents":      { ru: "/deal-documents", ro: "/ro/acte-si-contract", en: "/en/deal-documents" },
   damages:               { ru: "/damages", ro: "/ro/daune-auto", en: "/damages?lang=en", old: true },
   customs:               { ru: "/customs", ro: "/ro/vamuirea-auto", en: "/customs?lang=en", old: true },
   "vin-check":           { ru: "/vin-check", ro: "/ro/verificare-vin", en: "/vin-check?lang=en", old: true },
   blog:                  { ru: "/blog", ro: "/ro/blog", en: "/blog?lang=en", old: true }
 };
-const ORDER = ["repair-guide", "body-panels", "rear-quarter", "frame-rails", "engine-transmission", "airbag", "painting", "car-electronics", "suspension", "car-interior", "import-cost", "copart-vs-iaai", "lot-card-guide", "title-types", "resale-check", "delivery-stages", "korea-cars", "canada-cars", "deal-documents"];
+const ORDER = ["repair-guide", "body-panels", "rear-quarter", "frame-rails", "engine-transmission", "airbag", "painting", "car-electronics", "suspension", "car-interior", "how-we-work", "import-cost", "copart-vs-iaai", "lot-card-guide", "title-types", "resale-check", "delivery-stages", "korea-cars", "canada-cars", "deal-documents"];
 const fileOf = (slug, lang) => lang === "ru" ? `${slug}.html` : `${lang}-${PAGES[slug][lang].split("/").pop()}.html`;
 const urlOf = (slug, lang) => SITE + PAGES[slug][lang];
 const hrefOf = (slug, lang) => PAGES[slug][lang];

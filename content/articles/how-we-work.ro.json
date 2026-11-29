@@ -1,0 +1,240 @@
+{
+ "slug": "how-we-work",
+ "group": "guides",
+ "date": "2026-11-30",
+ "readMin": 6,
+ "meta": {
+  "title": "Cum lucrăm: pe înțelesul tuturor, pentru cei care cumpără prima dată o mașină din străinătate | Apex Auto",
+  "description": "Ce vi se cere, cum decurge cumpărarea unei mașini din SUA, Canada sau Coreea, când și cum plătiți, ce verificăm și ce primiți la final. Fără costuri ascunse.",
+  "ogTitle": "Cum lucrăm: pe înțelesul tuturor",
+  "ogDesc": "Ce vi se cere, cum decurge cumpărarea, când plătiți și ce primiți la final."
+ },
+ "tag": "Începeți de aici",
+ "kicker": "Cumpărare și livrare · Începeți de aici",
+ "h1": "Cum lucrăm: pe înțelesul tuturor",
+ "lead": "Dacă cumpărați prima dată o mașină din străinătate, e normal să nu înțelegeți licitațiile, taxele și vama. Tocmai de aceea existăm. Aici este tot drumul, de la primul mesaj până la chei, pe înțelesul tuturor: ce vi se cere, când și cât plătiți, ce facem noi și ce merită să știți din start.",
+ "card": {
+  "tag": "Începeți de aici",
+  "title": "Cum lucrăm: pe înțelesul tuturor",
+  "text": "Ce vi se cere, cum decurge cumpărarea, când plătiți și ce primiți la final. Pentru cei care fac acest lucru prima dată."
+ },
+ "og": {
+  "k": "ÎNCEPEȚI DE AICI",
+  "h": "Cum lucrăm",
+  "s": "Pe înțelesul tuturor, de la primul mesaj până la chei"
+ },
+ "summary": [
+  "**De la dumneavoastră se cere puțin:** actul de identitate, avans de 10% la semnarea contractului și bună dispoziție. Restul e treaba noastră.",
+  "**Plătiți oficial și în tranșe:** totul prin bancă, pe bază de factură. Mai întâi avansul, apoi plata lotului, iar abia peste 2–3 luni — livrarea și vama.",
+  "**Sarcina noastră este cea mai bună variantă în bugetul dumneavoastră** și economie maximă. Plătiți doar pentru ce există de fapt: fiecare cheltuială este confirmată cu documente.",
+  "**Primiți mașina vămuită** la Chișinău, cu acte. Dacă e nevoie, vă ajutăm cu înmatricularea."
+ ],
+ "blocks": [
+  {
+   "t": "h2",
+   "x": "Ce vi se cere"
+  },
+  {
+   "t": "ul",
+   "x": [
+    "**Actul de identitate:** pe baza lui se întocmește contractul.",
+    "**Avans 10%:** se achită la semnarea contractului și marchează începutul lucrului. După plata lotului, la alegerea dumneavoastră, se returnează sau se include în prețul mașinii ori al livrării.",
+    "**Buget și dorințe:** ce marcă, ce an, ce contează pentru dumneavoastră.",
+    "**Bună dispoziție.** Serios: cumpărarea unei mașini trebuie să fie un proces plăcut."
+   ]
+  },
+  {
+   "t": "p",
+   "x": "Nu se cere nimic altceva: nu trebuie să mergeți în SUA, să vă ocupați de vamă sau să căutați transportatori."
+  },
+  {
+   "t": "h2",
+   "x": "Cum decurge lucrul, pas cu pas"
+  },
+  {
+   "t": "table",
+   "head": [
+    "Pasul",
+    "Ce se întâmplă",
+    "Ce plătiți"
+   ],
+   "rows": [
+    [
+     "1. Cunoaștere și buget",
+     "Discutăm ce vă trebuie și cât sunteți dispus să cheltuiți «la cheie» la Chișinău. Vă dăm un reper de preț.",
+     "Nimic"
+    ],
+    [
+     "2. Contract și avans",
+     "Semnăm contractul și condițiile de lucru. Achitați avansul de 10%, începutul colaborării.",
+     "Avans 10%"
+    ],
+    [
+     "3. Alegerea mașinii",
+     "Căutăm variante la licitații, verificăm istoricul fiecărui lot (accidente, service), arătăm avantajele și dezavantajele. Alegem împreună.",
+     "Nimic"
+    ],
+    [
+     "4. Licitația",
+     "Participăm la licitație în limita sumei stabilite. Dacă am pierdut un lot, căutăm următorul până cumpărăm.",
+     "Nimic"
+    ],
+    [
+     "5. Plata lotului",
+     "După câștigare aveți 2 zile bancare pentru plata lotului și a taxei de licitație: așa sunt regulile licitațiilor.",
+     "Lotul și taxa de licitație"
+    ],
+    [
+     "6. Livrare și vamă",
+     "Organizăm transportul (port, mare, Europa, livrare terestră) și vămuirea. Primiți numărul containerului și urmăriți online.",
+     "Cu 3–10 zile înainte de sosire, de obicei peste 2–3 luni de la cumpărare"
+    ],
+    [
+     "7. Predare la Chișinău",
+     "Ridicați mașina vămuită cu setul complet de acte. Dacă e nevoie, vă ajutăm cu înmatricularea.",
+     "Calculul final pe bază de documente"
+    ]
+   ]
+  },
+  {
+   "t": "h2",
+   "x": "Cum alegem mașina"
+  },
+  {
+   "t": "p",
+   "x": "Mașina o alegem împreună cu dumneavoastră: căutăm variante pe buget și spunem sincer ce părere avem. Dar decizia finală este întotdeauna a dumneavoastră."
+  },
+  {
+   "t": "ul",
+   "x": [
+    "**Verificăm istoricul fiecărui lot:** accidente, service, vânzări anterioare după VIN.",
+    "**Ne uităm la daune și riscuri ascunse** și vă spunem tot ce am găsit.",
+    "**Dacă lotul e prost, iar dumneavoastră îl doriți, vă descurajăm.** Ne interesează să primiți o mașină bună, nu doar orice mașină.",
+    "**Nu cumpărăm nimic fără acordul dumneavoastră** și nu depășim oferta stabilită."
+   ]
+  },
+  {
+   "t": "p",
+   "x": "Mai multe despre cum se citește fișa unui lot — în articolul [[Cum citești fișa lotului|lot-card-guide]]."
+  },
+  {
+   "t": "h2",
+   "x": "Dacă am pierdut lotul"
+  },
+  {
+   "t": "p",
+   "x": "E normal: la licitație câștigă cel care oferă mai mult, iar noi nu depășim limita dumneavoastră. Continuăm să căutăm și să participăm la licitații până când mașina este cumpărată. Dacă în 4 luni mașina nu a fost cumpărată, aveți dreptul să cereți returnarea integrală a avansului, fără penalități și rețineri."
+  },
+  {
+   "t": "h2",
+   "x": "Cum se plătește"
+  },
+  {
+   "t": "p",
+   "x": "Toate plățile se fac oficial, prin bancă, pe baza facturii contabilității noastre. Plata «din mână în mână» nu este prevăzută."
+  },
+  {
+   "t": "ul",
+   "x": [
+    "**Avans 10%:** la semnarea contractului.",
+    "**Lotul și taxa de licitație:** în termen de 2 zile bancare după câștigare.",
+    "**Livrarea și vama:** cu 3–10 zile înainte de sosirea mașinii în Moldova, de obicei peste 2–3 luni de la cumpărare.",
+    "**Cursul:** factura este valabilă în ziua emiterii, la cursul băncii din acea zi."
+   ]
+  },
+  {
+   "t": "p",
+   "x": "Comisionul pentru efectuarea plății — 1% din sumă (minimum 50 USD sau 50 EUR) — este indicat în contract și se include în factură."
+  },
+  {
+   "t": "h2",
+   "x": "Transparență: pentru ce plătiți"
+  },
+  {
+   "t": "p",
+   "x": "Principiul nostru este simplu: plătiți doar pentru ce există de fapt, fără costuri ascunse. Prețul la cheie îl arătăm înainte de ofertă, iar după cumpărare confirmăm fiecare cheltuială cu documente."
+  },
+  {
+   "t": "ul",
+   "x": [
+    "**Preț la cheie înainte de ofertă:** știți din timp cât va costa mașina la Chișinău (lot, taxe, livrare, asigurare, vamă, comisionul nostru). Un exemplu de calcul — în articolul [[Cât costă să aduci o mașină|import-cost]].",
+    "**Asigurarea transportului este inclusă:** fiecare mașină este asigurată pe durata transportului (1% din valoarea lotului, minimum 100 USD).",
+    "**Calcul final pe bază de documente:** după primirea tuturor actelor calculăm costul de achiziție și confirmăm fiecare cifră cu facturi. Plata în plus o returnăm în 10 zile bancare.",
+    "**Statut la fiecare etapă:** vă anunțăm rezultatul licitației în ziua încheierii ei, iar mișcarea mașinii — la etapele-cheie. După numărul containerului puteți urmări singur pe [[pagina de urmărire|tracking]]."
+   ]
+  },
+  {
+   "t": "h2",
+   "x": "Ce e important să știți din start"
+  },
+  {
+   "t": "p",
+   "x": "Suntem pentru sinceritate, de aceea vorbim despre asta înainte de semnarea contractului."
+  },
+  {
+   "t": "ul",
+   "x": [
+    "**Mașinile de la licitații se vând «așa cum sunt».** Licitația nu oferă garanții pentru defecte ascunse, de aceea prețurile sunt sub cele de piață. Verificăm tot ce se poate verifica și vorbim despre riscuri, dar nu se vede totul.",
+    "**Lotul câștigat trebuie plătit.** Dacă renunțați după cumpărare, licitația percepe o penalitate: Copart — 10% din valoarea lotului (minimum 600 USD), IAAI — 15% (minimum 1000 USD); la Manheim nu se poate renunța la un lot câștigat. De aceea discutăm din timp fiecare lot cu dumneavoastră.",
+    "**Există cheltuieli pe care nimeni nu le controlează:** depozitarea la platformă sau în port, staționarea containerului, întârzieri din cauza vremii, modificarea tarifelor sau a taxelor. Ele se achită doar cu confirmare documentară și cu explicația provenienței lor.",
+    "**Termenele sunt orientative:** din SUA și Canada — 45–120 de zile de la plata lotului, din Europa — 15–30 de zile. Despre întârzieri și motivele lor vă informăm."
+   ]
+  },
+  {
+   "t": "h2",
+   "x": "Ce primiți la final"
+  },
+  {
+   "t": "ul",
+   "x": [
+    "Exact mașina cumpărată conform contractului dumneavoastră (identificare după VIN).",
+    "Mașina vămuită la Chișinău și setul complet de acte: contract de vânzare-cumpărare, factură fiscală, documente pentru înmatriculare, chei (dacă există).",
+    "Ajutor cu înmatricularea, dacă este nevoie.",
+    "**Garanția principală:** dacă din vina noastră mașina achitată nu va fi cumpărată sau predată, vă returnăm toți banii achitați."
+   ]
+  }
+ ],
+ "faq": [
+  {
+   "q": "Trebuie să merg în SUA sau să mă ocup de vamă?",
+   "a": "Nu. Alegeți mașina împreună cu noi și achitați facturile. Livrarea și vama le organizăm noi, iar dumneavoastră ridicați mașina gata la Chișinău."
+  },
+  {
+   "q": "Cât trebuie să plătesc chiar de la început?",
+   "a": "Avans de 10% la semnarea contractului. După plata lotului, la alegerea dumneavoastră, se returnează sau se include în prețul mașinii ori al livrării."
+  },
+  {
+   "q": "Ce se întâmplă dacă nu câștigați lotul?",
+   "a": "Continuăm să căutăm și să participăm la licitații până când mașina este cumpărată. Dacă în 4 luni nu a fost cumpărată, aveți dreptul să cereți returnarea integrală a avansului."
+  },
+  {
+   "q": "Puteți garanta că mașina nu are defecte ascunse?",
+   "a": "Nimeni nu poate garanta asta complet: mașinile de la licitații se vând «așa cum sunt». Dar verificăm istoricul și starea după toate datele disponibile, vorbim despre riscuri și descurajăm variantele proaste."
+  },
+  {
+   "q": "Cum aflu unde este mașina mea?",
+   "a": "Vă anunțăm la fiecare etapă-cheie, iar după numărul containerului puteți urmări transportul online."
+  },
+  {
+   "q": "Când plătesc livrarea și vama?",
+   "a": "Cu 3–10 zile înainte de sosirea mașinii în Moldova, de obicei peste 2–3 luni de la cumpărare."
+  },
+  {
+   "q": "Există costuri ascunse?",
+   "a": "Nu. Prețul la cheie îl arătăm înainte de ofertă, iar după cumpărare confirmăm fiecare cheltuială cu documente. Eventualele cheltuieli suplimentare, de exemplu depozitarea sau staționarea containerului, se achită doar cu confirmare documentară."
+  }
+ ],
+ "cta": {
+  "h": "Vreți să înțelegeți dacă o mașină din străinătate vi se potrivește?",
+  "p": "Scrieți-ne: fără obligații, vă spunem cât ar costa o mașină pe bugetul dumneavoastră și cum decurge totul.",
+  "b1": "Scrie pe Telegram",
+  "b2": "Cât costă să aduci o mașină",
+  "b2slug": "import-cost"
+ },
+ "related": [
+  "delivery-stages",
+  "import-cost",
+  "deal-documents",
+  "lot-card-guide"
+ ]
+}
