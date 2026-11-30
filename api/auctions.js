@@ -5997,28 +5997,38 @@ async function purgeFakeLots(deadline){
 }
 
 // Разовая дочистка: строки с country=null получают страну по провинции/штату (см. lotCountry). Порциями из enginefill (cron */3).
+// v3 (30.11.2026): у части лотов IAAI Канада state_code пуст, провинция только в тексте локации («oshawa, ontario») — читаем и его.
+// Курсор (sale_date, id): строки, страну которых определить нельзя, остаются как есть и не зацикливают выборку.
 async function fixNullCountries(deadline){
   if(!sbUp()) return {skipped:"db down"};
-  const meta = await syncSbFetch(`/alert_meta?k=eq.country_fix_v2&select=v`).catch(() => null);
+  const meta = await syncSbFetch(`/alert_meta?k=eq.country_fix_v3&select=v`).catch(() => null);
   const mv = Array.isArray(meta) && meta[0] && meta[0].v ? meta[0].v : {};
   if(mv.done) return {done:true};
   if(mv.retryAt && Date.parse(mv.retryAt) > Date.now()) return {wait:true};
-  const save = v => syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify({k:"country_fix_v2", v, updated_at:new Date().toISOString()})}).catch(() => {});
-  let fixed = 0;
-  // Только лоты с датой торгов впереди: диапазон по sale_date идёт по индексу (запрос без индекса по country на 8 ГБ уходил в таймаут).
-  const from = encodeURIComponent(new Date(Date.now() - 2 * 3600e3).toISOString());
+  const save = v => syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify({k:"country_fix_v3", v, updated_at:new Date().toISOString()})}).catch(() => {});
+  let cd = mv.cd || new Date(Date.now() - 2 * 3600e3).toISOString(), cid = mv.cid || "", fixed = Number(mv.fixed) || 0;
   while(Date.now() < deadline){
-    const rows = await syncSbFetch(`/api_lots?select=id,state_code&sale_date=gte.${from}&country=is.null&state_code=not.is.null&archived=eq.false&order=sale_date.asc&limit=300`).catch(() => null);
-    if(!Array.isArray(rows)){ await save({retryAt:new Date(Date.now() + 10 * 60e3).toISOString(), fixed:fixed + (mv.fixed || 0)}); return {fixed, error:"read failed"}; }
-    if(!rows.length){ await save({done:true, at:new Date().toISOString(), fixed:fixed + (mv.fixed || 0)}); return {fixed, done:true}; }
+    const after = cid ? `&or=(sale_date.gt.${encodeURIComponent(cd)},and(sale_date.eq.${encodeURIComponent(cd)},id.gt.${encodeURIComponent(cid)}))` : `&sale_date=gte.${encodeURIComponent(cd)}`;
+    const rows = await syncSbFetch(`/api_lots?select=id,state_code,sale_date,loc:payload->>location&country=is.null&archived=eq.false${after}&order=sale_date.asc,id.asc&limit=300`).catch(() => null);
+    if(!Array.isArray(rows)){ await save({cd, cid, fixed, retryAt:new Date(Date.now() + 10 * 60e3).toISOString()}); return {fixed, error:"read failed"}; }
+    if(!rows.length){ await save({done:true, at:new Date().toISOString(), fixed}); return {fixed, done:true}; }
     const ca = [], us = [];
-    for(const r of rows) (countryByState(r.state_code) === "ca" ? ca : us).push(encodeURIComponent(r.id));
+    for(const r of rows){
+      cd = r.sale_date; cid = r.id;
+      let c = countryByState(r.state_code);
+      if(!c){
+        const tail = String(r.loc || "").split(",").pop().toLowerCase().trim();
+        if(tail && CA_REGION_CODES.has(tail)) c = "ca";
+      }
+      if(c) (c === "ca" ? ca : us).push(encodeURIComponent(r.id));
+    }
     for(const [code, ids] of [["ca", ca], ["us", us]]){
       for(let i = 0; i < ids.length && Date.now() < deadline + 5000; i += 50){
         await syncSbFetch(`/api_lots?id=in.(${ids.slice(i, i + 50).join(",")})`, {method:"PATCH", headers:{prefer:"return=minimal"}, body:JSON.stringify({country:code})}).catch(() => {});
       }
     }
-    fixed += rows.length;
+    fixed += ca.length + us.length;
+    await save({cd, cid, fixed});
   }
   return {fixed};
 }
