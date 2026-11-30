@@ -690,7 +690,7 @@ function saleStatusInfo(lot, item, auction){
   // Теперь hasTimedStartBid/looksTimed доверяем ТОЛЬКО когда у лота есть сама дата торгов.
   const feedSaleDate = lot?.sale_date || item?.sale_date;
   const hasFeedSaleDate = Number.isFinite(Date.parse(feedSaleDate || ""));
-  const timed = lot?.is_timed_auction === true || item?.is_timed_auction === true
+  const timed = lot?.is_timed_auction === true || item?.is_timed_auction === true || lot?._timedActive === true
     || /timed/.test(auctionType) || /timed/.test(saleTypeText)
     || (auction === "iaai" && hasFeedSaleDate && (hasTimedStartBid || looksTimed(feedSaleDate)));
   let key = "", label = "";
@@ -833,6 +833,29 @@ function normalizeLot(source, fallbackAuction = "copart"){
   // плоская запись (как отдаёт /archived-lots): поля лота лежат в самом item, а item.lot — просто номер лота (строка/число), не объект
   let lot = unwrapFeedValues(lots[0] || (item?.lot && typeof item.lot === "object" ? item.lot : item));
   unwrapFeedValues(item);
+  // 30.11.2026 (Федор: новый формат Copart/IAAI): sale_date = дата ОСНОВНОГО аукциона, timed_sale_date = дата/время окончания Timed-аукциона
+  // (null, если нет). Раньше у Timed-лота фид клал в sale_date «следующий слот», из-за чего проданные на Timed лоты висели активными с будущей датой.
+  // Эффективная дата = ближайшее будущее событие; Timed уже закончился, а основной аукцион впереди — показываем основной; продан на Timed — дата Timed.
+  let timedEndIso = "";
+  {
+    const tTs = Date.parse(String(lot?.timed_sale_date || item?.timed_sale_date || ""));
+    if(Number.isFinite(tTs)){
+      timedEndIso = new Date(tTs).toISOString();
+      const mTs = Date.parse(String(lot?.sale_date || lot?.auction_date || ""));
+      const sv = lot?.status != null ? lot.status : item?.status;
+      const stId = sv && typeof sv === "object" ? Number(sv.id) : Number(sv);
+      const soldLike = stId === 6 || /^sold$/i.test(String(sv && typeof sv === "object" ? sv.name : sv || ""));
+      const now = Date.now();
+      let eff = tTs;
+      if(Number.isFinite(mTs)){
+        if(soldLike && tTs <= now) eff = tTs;
+        else if(tTs > now) eff = mTs > now ? Math.min(tTs, mTs) : tTs;
+        else eff = mTs > now ? mTs : Math.max(tTs, mTs);
+      }
+      const effIso = new Date(eff).toISOString();
+      lot = {...lot, sale_date:effIso, _timedActive:eff === tTs};
+    }
+  }
   const auction = normalizeAuction(item?.auction || lot?.auction || item?.domain || lot?.domain || fallbackAuction);
   let make = safeName(item?.manufacturer || item?.make || item?.brand);
   let model = safeName(item?.model);
@@ -1133,6 +1156,7 @@ function normalizeLot(source, fallbackAuction = "copart"){
     buyNow:bnSale ? 0 : buyNow,
     soldByBuyNow:!!bnSale,
     soldOnTimed:!!timedSold,
+    ...(timedEndIso ? {timedEnd:timedEndIso} : {}),
     odometer,
     odometerKm:odometerKmVal,
     // Для Канады текст — в км (как на Copart), чтобы клиент не считал дважды.
@@ -4779,7 +4803,7 @@ function syncRowFromItem(item, {archived = false, preferDomain = 0} = {}){
   }
   const num = v => { const n = Number(v); return Number.isFinite(n) ? Math.round(n) : null; };
   const enumId = v => (v && typeof v === "object" && v.id != null) ? Number(v.id) : (typeof v === "number" ? v : null);
-  const saleDateRaw = normalized.soldByBuyNow ? normalized.auctionDate : (lot?.sale_date || lot?.auction_date || null);
+  const saleDateRaw = (normalized.soldByBuyNow || normalized.timedEnd) ? normalized.auctionDate : (lot?.sale_date || lot?.auction_date || null);
   const saleDate = saleDateRaw && !Number.isNaN(new Date(saleDateRaw).getTime()) ? new Date(saleDateRaw).toISOString() : null;
   const statusId = normalized.statusId != null ? normalized.statusId : enumId(lot?.status);
   // Лот с будущей датой торгов и не проданный — НИКОГДА не архивный, даже если
