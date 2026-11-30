@@ -4661,6 +4661,7 @@ const SYNC_PER_PAGE = 1000;
 const SYNC_PAGES_PER_RUN = 8;
 const SYNC_LOCK_MINUTES = 3;
 const SYNC_RUN_BUDGET_MS = 45000;
+const UP_HOURS = 120;   // горизонт «ближайших торгов» для обхода (было 72 ч; 30.11.2026 — у IAAI Канады лоты на 3–5 дней вперёд не попадали в базу)
 
 function syncSb(){
   const url = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
@@ -4719,6 +4720,7 @@ async function syncSetState(v){
 }
 
 // Свой фетч с таймаутом 30с: страницы по 1000 лотов тяжелее обычных запросов.
+function fakeBy(l){ const rd = l && l.domain; const id = rd && typeof rd === "object" ? Number(rd.id) : null; const nm = String((rd && rd.name) || rd || "").toLowerCase(); return (id === 12 || nm.includes("encar")) ? "enc" : (id != null && id !== 1 && id !== 3) ? "DROP" : "ok"; }
 async function syncApiFetch(url, timeoutMs){
   if(!apiUp()) throw apiLimitedError();
   noteApiCall(url);
@@ -5151,13 +5153,23 @@ function keepArchivedRow(r){
   return !!r.archived || (!!r.sale_date && Date.parse(r.sale_date) > Date.now());
 }
 
-async function syncImportPage(pathBase, page, extraParams = {}, rowOpts = {}, deadline, upsertOpts = {}){
+// 30.11.2026: страницу можно запросить у фида заранее (syncPrefetch) — пока пишем предыдущую, следующие уже в пути. Круг «ближайших торгов»
+// делал 2–3 страницы за тик (каждая ~10 с ожидания фида), полный круг шёл 5–8 ч, канадский хвост IAAI (стр. 49+) обновлялся реже всех.
+function syncPagePath(pathBase, page, extraParams = {}){
+  return `${AUCTIONS_API_BASE}${pathBase}?${new URLSearchParams({per_page:String(SYNC_PER_PAGE), page:String(page), simple_paginate:"1", prices_history:"1", ...extraParams})}`;
+}
+function syncPrefetch(pathBase, page, extraParams, timeoutMs){
+  const pr = syncApiFetch(syncPagePath(pathBase, page, extraParams), timeoutMs);
+  pr.catch(() => {});   // не «unhandled»: ошибку увидит тот, кто дождётся страницы
+  return pr;
+}
+async function syncImportPage(pathBase, page, extraParams = {}, rowOpts = {}, deadline, upsertOpts = {}, prefetched = null){
   const p = new URLSearchParams({per_page:String(SYNC_PER_PAGE), page:String(page), simple_paginate:"1", prices_history:"1", ...extraParams});
   const tA = Date.now();
   // Ожидание фида — не дольше остатка бюджета прогона: зависший запрос (30с) вместе с записью выходил за лимит функции 60с,
   // прогон убивался, а курсор обхода не сохранялся → обход вставал на месте (23.09: «ближайшие торги» стояли на странице 22).
   const feedTimeout = deadline ? Math.max(4000, Math.min(30000, deadline - Date.now() - 3000)) : 30000;
-  const payload = await syncApiFetch(`${AUCTIONS_API_BASE}${pathBase}?${p}`, feedTimeout);
+  const payload = prefetched ? await prefetched : await syncApiFetch(`${AUCTIONS_API_BASE}${pathBase}?${p}`, feedTimeout);
   const items = findItems(payload) || [];
   let rows = items.map(it => syncRowFromItem(it, {...rowOpts, preferDomain:Number(extraParams.domain_id) || 0})).filter(Boolean);
   // 07.11.2026 (руководство по синку: запись /archived-lots = лота источника уже нет, независимо от статуса). Раньше НЕпроданные
@@ -5314,9 +5326,15 @@ async function handleSyncLots(response){
         const up = state.upcoming || (state.upcoming = {di:0, page:1, cycles:0});
         result.upSteps = [];
         result.stage = "upcoming";
+        const upPre = new Map();   // "домен:страница" → обещание ответа фида (опережающая загрузка: 2 страницы вперёд)
+        const upParams = di => ({next_hours_auction:String(UP_HOURS), domain_id:SYNC_DOMAINS[di]});
+        const upAhead = (di, from) => { for(let k = 1; k <= 2; k++){ const key = `${di}:${from + k}`; if(!upPre.has(key) && Date.now() - started < UP_BUDGET_MS - 8000) upPre.set(key, syncPrefetch("/cars", from + k, upParams(di), Math.max(6000, Math.min(25000, started + UP_BUDGET_MS + 6000 - Date.now())))); } };
         while(Date.now() - started < UP_BUDGET_MS && up.di < SYNC_DOMAINS.length && Date.now() - started >= 0){
           const t0 = stepT();
-          const got = await syncImportPage("/cars", up.page, {next_hours_auction:"72", domain_id:SYNC_DOMAINS[up.di]}, {}, started + UP_BUDGET_MS);
+          const pk = `${up.di}:${up.page}`;
+          const pre = upPre.get(pk) || null; upPre.delete(pk);
+          upAhead(up.di, up.page);
+          const got = await syncImportPage("/cars", up.page, upParams(up.di), {}, started + UP_BUDGET_MS, {}, pre);
           result.imported += Math.max(0, syncImportPage.lastWritten - syncImportPage.lastUnchanged);
           result.upSteps.push(`up d${SYNC_DOMAINS[up.di]} p${up.page}: ${got} (same ${syncImportPage.lastUnchanged}) in ${stepT() - t0}ms`);
           if(got && !syncImportPage.lastComplete) break;          // не дописали страницу — повторим её
@@ -5342,7 +5360,9 @@ async function handleSyncLots(response){
       const sw = state.sweep || (state.sweep = {});
       const hourUtc = new Date().getUTCHours();
       const dbHealthy = sbUp() && !(state.last_run && state.last_run.ok === false);
-      const sweepStale = sw.active && sw.started_at && Date.now() - new Date(sw.started_at).getTime() > 26 * 3600e3;   // застрял в purge >26ч — обход нужен всё равно
+      // 30.11.2026: перезапуск «застрявшего» обхода — только если он завис в purge; обход (crawl) идёт несколько ночей подряд и продолжается с места остановки
+      // (раньше через 26 ч сбрасывался на 1-ю страницу и ни разу не добирался до конца: done_at стоял на 25.11).
+      const sweepStale = sw.active && sw.stage !== "crawl" && sw.started_at && Date.now() - new Date(sw.started_at).getTime() > 26 * 3600e3;   // застрял в purge >26ч — обход нужен всё равно
       if(dbHealthy && (!sw.active || sweepStale) && !state.arch_backfilling && (!sw.done_at || sweepStale || Date.now() - new Date(sw.done_at).getTime() > SWEEP_EVERY_MS) && (hourUtc <= 4 || !sw.done_at || sweepStale)){
         state.sweep = {active:true, started_at:new Date().toISOString(), di:0, page:1, imported:0, stage:"crawl", deleted:sw.deleted || 0, done_at:sw.done_at || null, purge_cursor:sw.purge_cursor || null};
       }
@@ -5371,8 +5391,13 @@ async function handleSyncLots(response){
       if(sweep.active && sweep.stage === "crawl" && nightNow){
         const sweepT0 = Date.now();
         const sweepDeadline = Math.min(sweepT0 + SWEEP_BUDGET_MS, started + FUNC_HARD_DEADLINE_MS);
+        const swPre = new Map();
+        const swAhead = (di, from) => { for(let k = 1; k <= 2; k++){ const key = `${di}:${from + k}`; if(!swPre.has(key) && Date.now() < sweepDeadline - 6000) swPre.set(key, syncPrefetch("/cars", from + k, {domain_id:SYNC_DOMAINS[di]}, Math.max(6000, Math.min(25000, sweepDeadline + 4000 - Date.now())))); } };
         while(Date.now() < sweepDeadline && sweep.di < SYNC_DOMAINS.length){
-          const got = await syncImportPage("/cars", sweep.page, {domain_id:SYNC_DOMAINS[sweep.di]}, {}, sweepDeadline, {force:true});
+          const swKey = `${sweep.di}:${sweep.page}`;
+          const swPage = swPre.get(swKey) || null; swPre.delete(swKey);
+          swAhead(sweep.di, sweep.page);
+          const got = await syncImportPage("/cars", sweep.page, {domain_id:SYNC_DOMAINS[sweep.di]}, {}, sweepDeadline, {force:true}, swPage);
           if(got && !syncImportPage.lastComplete) break;   // не успели записать страницу — повторим её в следующем вызове
           sweep.imported += got;
           if(got === 0){ sweep.di += 1; sweep.page = 1; } else { sweep.page += 1; }
@@ -6058,8 +6083,37 @@ async function fixNullCountries(deadline){
 }
 
 // Дочистка марок: строки без make_id получают марку/модель по названию (см. deriveMakeModel). Курсор по id, порциями из enginefill.
+// Приоритетный проход: канадские лоты (их мало, ~600) без make_id — каждый тик, независимо от общего курсора (30.11.2026:
+// общий курсор идёт по дате и упирался в тысячи грузовиков/погрузчиков без марки, до IAAI Канады не доходил).
+async function fixCanadaMakes(deadline){
+  const from = encodeURIComponent(new Date(Date.now() - 2 * 3600e3).toISOString());
+  const rows = await syncSbFetch(`/api_lots?select=id,title,year&country=eq.ca&make_id=is.null&archived=eq.false&sale_date=gte.${from}&order=sale_date.asc&limit=400`).catch(() => null);
+  if(!Array.isArray(rows)) return {error:"read failed"};
+  const groups = new Map();
+  for(const r of rows){
+    let d = null; try{ d = deriveMakeModel(r.title, r.year); }catch(_){}
+    if(!d) continue;
+    const k = `${d.makeId}:${d.modelId || ""}`;
+    if(!groups.has(k)) groups.set(k, {patch:{make_id:d.makeId, model_id:d.modelId}, ids:[]});
+    groups.get(k).ids.push(encodeURIComponent(r.id));
+  }
+  let fixed = 0;
+  for(const g of groups.values()){
+    for(let i = 0; i < g.ids.length && Date.now() < deadline; i += 50){
+      await syncSbFetch(`/api_lots?id=in.(${g.ids.slice(i, i + 50).join(",")})`, {method:"PATCH", headers:{prefer:"return=minimal"}, body:JSON.stringify(g.patch)}).catch(() => {});
+      fixed += Math.min(50, g.ids.length - i);
+    }
+  }
+  return {seen:rows.length, fixed};
+}
+
 async function fixMissingMakes(deadline){
   if(!sbUp()) return {skipped:"db down"};
+  let ca = null; try{ ca = await fixCanadaMakes(Date.now() + 6000); }catch(e){ ca = {error:String(e.message || e).slice(0, 80)}; }
+  const rest = await fixMissingMakesCursor(deadline);
+  return {...rest, ca};
+}
+async function fixMissingMakesCursor(deadline){
   const meta = await syncSbFetch(`/alert_meta?k=eq.make_fix_v2&select=v`).catch(() => null);
   const mv = Array.isArray(meta) && meta[0] && meta[0].v ? meta[0].v : {};
   if(mv.done) return {done:true};
@@ -7019,7 +7073,7 @@ const handlerInner = async function handler(request, response){
   // lotQualityScore / окна выборки доходят до людей с опозданием. Поднимать при
   // изменении этой логики.
   const SEARCH_CACHE_VER = "38";   // 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
-  const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g58" : "";   // g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
+  const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g59" : "";   // g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
   const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + GEN_CACHE_SALT;
   if(freshMode && Date.now() - (freshStamp.get(key) || 0) < FRESH_MIN_MS) freshMode = false;
   const cached = getCached(key);
@@ -7332,13 +7386,19 @@ const handlerInner = async function handler(request, response){
         const from = Math.max(1, Number(query.get("from") || 1) || 1), n = Math.min(6, Math.max(1, Number(query.get("n") || 4) || 4));
         const rep = {domain:dom, hours, pages:[], timed:0, seen:0, byType:{}};
         for(let pg = from; pg < from + n; pg++){
-          const p = new URLSearchParams({per_page:"1000", page:String(pg), simple_paginate:"1", prices_history:"0", next_hours_auction:hours, domain_id:dom});
+          const p = new URLSearchParams({per_page:query.get("pp") === "sync" ? String(SYNC_PER_PAGE) : "1000", page:String(pg), simple_paginate:"1", prices_history:query.get("ph") === "1" ? "1" : "0", next_hours_auction:hours, domain_id:dom});
           const data = await fetchJson(`${AUCTIONS_API_BASE}/cars?${p}`).catch(e => ({error:String(e.message || e).slice(0, 80)}));
           const its = findItems(data) || [];
           let t = 0;
-          for(const it of its){ const l = (it.lots || [])[0] || it; const isT = l.is_timed_auction === true || it.is_timed_auction === true; if(isT) t++; const ty = (l.auction_type && l.auction_type.name) || String(l.auction_type || "?"); rep.byType[ty] = (rep.byType[ty] || 0) + 1; }
+          for(const it of its){ const l = (it.lots || [])[0] || it; const isT = l.is_timed_auction === true || it.is_timed_auction === true; if(isT) t++;
+            // 30.11.2026: сколько лотов фида — канадские (валюта CAD / страна ca) и есть ли искомый лот (find=<номер>)
+            const iso = String((l.location && l.location.country && l.location.country.iso) || "").toLowerCase();
+            if(iso === "ca" || String(l.currency || "").toUpperCase() === "CAD"){ rep.ca = (rep.ca || 0) + 1; }
+            if(iso) rep.iso = rep.iso || {}, rep.iso[iso] = (rep.iso[iso] || 0) + 1;
+            { const rd = l.domain || it.domain; const did = rd && typeof rd === "object" ? rd.id : rd; const k = `${iso || "?"}:${did}:${fakeBy(l)}`; rep.dom = rep.dom || {}; rep.dom[k] = (rep.dom[k] || 0) + 1; }
+            const fnd = String(query.get("find") || ""); if(fnd && String(l.lot || "").toLowerCase() === fnd.toLowerCase()) rep.found = {pg, lot:l.lot, sale_date:l.sale_date, currency:l.currency, iso}; const ty = (l.auction_type && l.auction_type.name) || String(l.auction_type || "?"); rep.byType[ty] = (rep.byType[ty] || 0) + 1; }
           rep.pages.push({pg, n:its.length, timed:t}); rep.timed += t; rep.seen += its.length;
-          if(its.length < 1000) break;
+          if(its.length < (query.get("pp") === "sync" ? SYNC_PER_PAGE : 1000)) break;
         }
         sendJson(response, 200, {ok:true, ...rep}, {"cache-control":"no-store"});
         return;
