@@ -43,7 +43,7 @@
   <link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/onest-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=v587">
+  <link rel="stylesheet" href="styles.css?v=v588">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -561,8 +561,10 @@
   <script src="home-hero.js?v=hh-v13" defer></script>
 
   <style>
-    .homeCasesV1 { padding: 44px 0 8px; }
-    .homeCasesGridV1 { display: grid; grid-template-columns: repeat(auto-fit, minmax(248px, 1fr)); gap: 16px; margin-top: 18px; }
+    .homeCasesV1 { padding: 20px 0 36px; }
+    .homeCasesGridV1 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+    @media (max-width: 1599px) { .homeCasesGridV1 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 760px) { .homeCasesGridV1 { grid-template-columns: none; } }
     .homeCaseV1 { display: flex; flex-direction: column; background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; text-decoration: none; color: inherit; box-shadow: var(--shadow-sm); transition: transform .18s, box-shadow .18s; }
     .homeCaseV1:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(15,18,24,.12); }
     .homeCaseImgV1 { display: block; aspect-ratio: 1 / 1; background: #e8ebf0; overflow: hidden; }
@@ -575,7 +577,7 @@
     .homeCaseRowV1.isTotalV1 { padding-top: 7px; border-top: 1px solid var(--line); font-weight: 700; color: var(--ink); }
     .homeCaseSaveV1 { margin-top: 3px; padding: 7px 10px; border-radius: 10px; background: #f0faf4; border: 1px solid #cdeeda; color: #17663a; font-size: 13px; font-weight: 800; }
     @media (max-width: 760px) {
-      .homeCasesV1 { padding: 30px 0 4px; }
+      .homeCasesV1 { padding: 16px 0 24px; }
       .homeCasesGridV1 { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 14px -16px 0; padding: 2px 16px 12px; -webkit-overflow-scrolling: touch; }
       .homeCaseV1 { flex: 0 0 min(76vw, 280px); scroll-snap-align: start; }
     }

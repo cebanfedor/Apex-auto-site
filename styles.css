@@ -2837,3 +2837,23 @@ main.transitPendingV1 #transitListWrapV1 { min-height: 100vh; }
   .reviewsCtaRowV430 .reviewsCtaV305 { grid-column: 1 / -1; justify-content: center; height: 46px; padding: 0 18px; font-size: 14.5px; box-shadow: none; }
   .reviewsCtaRowV430 .reviewsCtaGhostV430 { justify-content: center; text-align: center; height: auto; min-height: 42px; padding: 8px 10px; font-size: 13px; line-height: 1.25; border-radius: 11px; }
 }
+
+/* ---- Единый вертикальный ритм (30.11.2026, Федор: «слишком большие пробелы между блоками») ---- */
+.siteFooter { margin-top: 40px; }
+.apexSeoV431 { padding: 32px 0 36px; }
+.aboutStoryWrapV344 { padding-bottom: 36px; }
+.contactsPageV110 { padding-bottom: 36px; }
+.customsPageV420 { padding-bottom: 40px; }
+.trackPageV401 { padding-bottom: 36px; }
+
+.calcInfoPlainV52 { margin-top: 28px; margin-bottom: 28px; }
+
+.seaDeliveryV305 { margin-top: 36px; margin-bottom: 24px; }
+@media (max-width: 640px) {
+  .siteFooter { margin-top: 28px; }
+  .calcInfoPlainV52 { margin-top: 20px; margin-bottom: 20px; }
+  .seaDeliveryV305 { margin-top: 24px; margin-bottom: 16px; }
+  .apexSeoV431 { padding: 24px 0 28px; }
+}
+body .guideMain { padding-bottom: 40px; }
+.aboutHeroV344 { margin-bottom: 36px; }
