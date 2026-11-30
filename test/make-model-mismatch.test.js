@@ -30,8 +30,10 @@ test("normalizeLot: 02.10.2026, IAAI 40081510 — фид путает manufactur
   const lot = normalizeLot(item, "iaai");
   assert.equal(lot.title, "2015 Toyota Rav4 Le");
   assert.equal(lot.vin, "2T3BFREV0FW337191");
-  assert.equal(lot.makeId, null);
-  assert.equal(lot.modelId, null);
+  // 30.11.2026: вместо null теперь марка/модель из title по справочнику — но НЕ чужие id (Tesla/Model Y)
+  assert.notEqual(lot.makeId, 187);
+  assert.notEqual(lot.modelId, 3119);
+  assert.equal(lot.make, "Toyota");
 });
 
 test("normalizeLot: обычный согласованный лот — makeId/modelId сохраняются", () => {

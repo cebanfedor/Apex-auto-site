@@ -831,7 +831,7 @@ function normalizeLot(source, fallbackAuction = "copart"){
   orderLots(item);
   const lots = Array.isArray(item?.lots) ? item.lots : [];
   // плоская запись (как отдаёт /archived-lots): поля лота лежат в самом item, а item.lot — просто номер лота (строка/число), не объект
-  const lot = unwrapFeedValues(lots[0] || (item?.lot && typeof item.lot === "object" ? item.lot : item));
+  let lot = unwrapFeedValues(lots[0] || (item?.lot && typeof item.lot === "object" ? item.lot : item));
   unwrapFeedValues(item);
   const auction = normalizeAuction(item?.auction || lot?.auction || item?.domain || lot?.domain || fallbackAuction);
   let make = safeName(item?.manufacturer || item?.make || item?.brand);
@@ -845,6 +845,39 @@ function normalizeLot(source, fallbackAuction = "copart"){
   // For IAAI: external_id is the stock number used in the URL (lot.lot is the internal API id).
   const iaaiExternalId = auction === "iaai" ? String(lot?.external_id || lotNumber).replace(/~.*/, "") : "";
   const title = powertrain.cleanTitle(item?.title || [year, make, model].filter(Boolean).join(" ") || "Автомобиль");
+  // 30.11.2026 (Федор, IAAI 40096913 — «2024 Hyundai Elantra» в превью, а на странице BMW i5 M60 «продан за 1 050 CAD 15.09.2024»):
+  // IAAI переиспользует номер лота (stock #) под другую машину, а фид у такой записи обновляет title/VIN/фото/линию, но оставляет
+  // от СТАРОЙ машины (1) manufacturer/model/generation и (2) данные продажи (sale_date, status sold, bid). На странице лота
+  // получались «Hyundai/Elantra» в крошках и превью и «Продано 1 050 CAD» у живой BMW i5 (ACV 86 884 CAD, торги реально 30.11.2026).
+  // (1) Марку/модель берём из title по справочнику, чужие id (марка/модель/поколение/двигатель) сбрасываем.
+  // (2) Продажу считаем чужой только при совокупности: марка в title не совпала с manufacturer, продажа старше 14 дней и цена
+  //     < 4% оценки авто (ACV) — у обычного проданного лота такого сочетания нет. Тогда дату/статус/ставки/раунды лота обнуляем:
+  //     честнее «дата аукциона не назначена», чем «продано» чужой ценой. Реальную дату торгов фид в этом случае не отдаёт.
+  const mmBad = titleMakeMismatch(title, item?.manufacturer?.name || make);
+  let mmFix = null;
+  if(mmBad){
+    try{ mmFix = deriveMakeModel(title, year); }catch(_){ mmFix = null; }
+    if(mmFix && mmFix.make && !titleMakeMismatch(title, mmFix.make)){
+      make = mmFix.make;
+      // справочник моделей может не знать новую модель (i5) — тогда модель = хвост названия после года и марки
+      model = mmFix.model || String(title).replace(new RegExp(`^\\s*${year}\\s+`), "").slice(make.length).trim();
+    }
+    else mmFix = null;
+  }
+  let staleSale = "";
+  if(mmBad){
+    const rs = lot?.status ?? item?.status;
+    const rsId = typeof rs === "number" ? rs : (typeof rs === "string" && /^\d+$/.test(rs) ? Number(rs) : (rs && rs.id != null ? Number(rs.id) : null));
+    const soldish = rsId === 6 || /sold/i.test(safeName(rs));
+    const sdTs0 = Date.parse(lot?.sale_date || lot?.auction_date || "");
+    const paid0 = safeNumber(lot?.final_bid || lot?.finalBid || lot?.winning_bid || lot?.sale_price || lot?.bid);
+    const acv0 = safeNumber(lot?.actual_cash_value || lot?.estimated_retail_value || item?.estimated_retail_value);
+    if(soldish && Number.isFinite(sdTs0) && sdTs0 < Date.now() - 14 * 864e5 && acv0 > 5000 && paid0 > 0 && paid0 < acv0 * 0.04){
+      staleSale = new Date(sdTs0).toISOString();
+      lot = {...lot, sale_date:"", auction_date:"", status:{id:3, name:"sale"}, bid:0, current_bid:0, final_bid:0, winning_bid:0, sale_price:0,
+        bid_updated_at:"", final_bid_updated_at:"", prices:[], timed_start_bid:0};
+    }
+  }
   const yard = yardFix(lot);
   const location = yard ? [safeName(lot?.location?.city), yard.name].filter(Boolean).join(", ") : (locationLabel(lot?.location) || safeName(lot?.branch || lot?.selling_branch) || locationLabel(item?.location));
   // Служебный код фида «Ao» (id 84257) — не повреждение, а мусор справочника: скрываем (Федор 07.11.2026).
@@ -1074,7 +1107,7 @@ function normalizeLot(source, fallbackAuction = "copart"){
     if(!(best > 0 && best >= reserve)) return null;  // закрывающая ставка достигла резерва → продан
     return {bid:best, date:new Date(saleTsN).toISOString()};
   })();
-  const makeModelTrusted = !titleMakeMismatch(title, item?.manufacturer?.name || make);
+  const makeModelTrusted = !mmBad;
   const derivedMM = (!item?.manufacturer?.id && !make) ? (() => { try{ return deriveMakeModel(title, year); }catch(_){ return null; } })() : null;
 
   return {
@@ -1084,10 +1117,11 @@ function normalizeLot(source, fallbackAuction = "copart"){
     year,
     make:make || (derivedMM ? derivedMM.make : ""),
     model:model || (derivedMM ? derivedMM.model : ""),
-    makeId:makeModelTrusted ? (item?.manufacturer && item.manufacturer.id) || (derivedMM ? derivedMM.makeId : null) || null : null,
-    modelId:makeModelTrusted ? (item?.model && item.model.id) || (derivedMM ? derivedMM.modelId : null) || null : null,
-    generationId:(item?.generation && item.generation.id) || null,
-    engineId:(item?.engine && item.engine.id) || null,
+    makeId:makeModelTrusted ? (item?.manufacturer && item.manufacturer.id) || (derivedMM ? derivedMM.makeId : null) || null : (mmFix ? mmFix.makeId : null),
+    modelId:makeModelTrusted ? (item?.model && item.model.id) || (derivedMM ? derivedMM.modelId : null) || null : (mmFix ? mmFix.modelId : null),
+    generationId:makeModelTrusted ? ((item?.generation && item.generation.id) || null) : null,
+    engineId:makeModelTrusted ? ((item?.engine && item.engine.id) || null) : null,
+    ...(staleSale ? {saleStale:staleSale} : {}),
     vin:item?.vin || lot?.vin || "",
     lot:lotNumber,
     url:auctionUrl(auction, iaaiExternalId || lotNumber, isCanadaLot),
@@ -2045,6 +2079,11 @@ async function attachVinHistory(lot){
         entries.push({bid:pb, buyNow:0, date:new Date(pd).toISOString(), status:pst, lot:lotNo, auction:dom, current:cur, timed:bnRound ? false : ptimed, ...(bnRound ? {bn:true} : {})});
       }
     }
+    // Чужая продажа под переиспользованным номером лота (см. staleSale в normalizeLot): раунд этого же номера с той же датой — не наш.
+    if(lot.saleStale){
+      const sd = String(lot.saleStale).slice(0, 10), ln = String(lot.lot || "");
+      for(let i = entries.length - 1; i >= 0; i--) if(String(entries[i].lot || "") === ln && String(entries[i].date || "").slice(0, 10) === sd) entries.splice(i, 1);
+    }
     try{ Object.defineProperty(lot, "_vinOk", {value:true, enumerable:false, configurable:true}); }catch(_){}   // запрос к фиду прошёл (отличаем «VIN не найден» от сбоя)
     lot.vinChecked = true;   // клиент: история по VIN проверена (иначе — не утверждаем «единственная продажа»)
     if(!lotsArr.length) return lot;   // VIN не найден — оставляем как есть
@@ -2996,6 +3035,18 @@ function sanitizeStoredLot(l){
     const noAo = v => /^ao$/i.test(String(v || "").trim()) ? "" : v;
     l = {...l, primaryDamage:noAo(l.primaryDamage), secondaryDamage:noAo(l.secondaryDamage),
          damage:String(l.damage || "").split(/\s+\/\s+/).filter(x => x && !/^ao$/i.test(x.trim())).join(" / ")};
+  }
+  // Переиспользованный номер лота IAAI (30.11.2026, 40096913): в строке базы марка/модель и продажа — от старой машины (см. staleSale в normalizeLot).
+  if(l && l.title && l.make && titleMakeMismatch(l.title, l.make)){
+    let fx = null; try{ fx = deriveMakeModel(l.title, l.year); }catch(_){ fx = null; }
+    if(fx && fx.make && !titleMakeMismatch(l.title, fx.make)){
+      const rest = String(l.title).replace(new RegExp(`^\\s*${Number(l.year) || 0}\\s+`), "").slice(fx.make.length).trim();
+      l = {...l, make:fx.make, model:fx.model || rest, makeId:fx.makeId, modelId:fx.modelId, generationId:null, engineId:null};
+      const sdT = Date.parse(l.auctionDate || ""), fb = Number(l.finalBid) || 0, acv = Number(l.estimatedRetailValue) || 0;
+      if((l.statusId === 6 || /^sold$/i.test(String(l.lotStatus || ""))) && Number.isFinite(sdT) && sdT < Date.now() - 14 * 864e5 && acv > 5000 && fb > 0 && fb < acv * 0.04){
+        l = {...l, statusId:3, lotStatus:"sale", statusName:"sale", finalBid:0, currentBid:0, auctionDate:"", priceHistory:[], saleStale:new Date(sdT).toISOString()};
+      }
+    }
   }
   // строка помечена проданной, но финала нет → это непроданный раунд, лот жив
   if(l && l.statusId === 6 && !(Number(l.finalBid) > 0)) l = {...l, statusId:3, lotStatus:"sale", statusName:"sale"};
@@ -6934,7 +6985,7 @@ const handlerInner = async function handler(request, response){
   // lotQualityScore / окна выборки доходят до людей с опозданием. Поднимать при
   // изменении этой логики.
   const SEARCH_CACHE_VER = "38";   // 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
-  const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g57" : "";   // g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
+  const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g58" : "";   // g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
   const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + GEN_CACHE_SALT;
   if(freshMode && Date.now() - (freshStamp.get(key) || 0) < FRESH_MIN_MS) freshMode = false;
   const cached = getCached(key);
