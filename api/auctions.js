@@ -4637,6 +4637,7 @@ const SYNC_PER_PAGE = 1000;
 const SYNC_PAGES_PER_RUN = 8;
 const SYNC_LOCK_MINUTES = 3;
 const SYNC_RUN_BUDGET_MS = 45000;
+const UP_HOURS = 120;   // горизонт «ближайших торгов» для обхода (было 72 ч; 30.11.2026 — у IAAI Канады лоты на 3–5 дней вперёд не попадали в базу)
 
 function syncSb(){
   const url = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
@@ -5128,13 +5129,23 @@ function keepArchivedRow(r){
   return !!r.archived || (!!r.sale_date && Date.parse(r.sale_date) > Date.now());
 }
 
-async function syncImportPage(pathBase, page, extraParams = {}, rowOpts = {}, deadline, upsertOpts = {}){
+// 30.11.2026: страницу можно запросить у фида заранее (syncPrefetch) — пока пишем предыдущую, следующие уже в пути. Круг «ближайших торгов»
+// делал 2–3 страницы за тик (каждая ~10 с ожидания фида), полный круг шёл 5–8 ч, канадский хвост IAAI (стр. 49+) обновлялся реже всех.
+function syncPagePath(pathBase, page, extraParams = {}){
+  return `${AUCTIONS_API_BASE}${pathBase}?${new URLSearchParams({per_page:String(SYNC_PER_PAGE), page:String(page), simple_paginate:"1", prices_history:"1", ...extraParams})}`;
+}
+function syncPrefetch(pathBase, page, extraParams, timeoutMs){
+  const pr = syncApiFetch(syncPagePath(pathBase, page, extraParams), timeoutMs);
+  pr.catch(() => {});   // не «unhandled»: ошибку увидит тот, кто дождётся страницы
+  return pr;
+}
+async function syncImportPage(pathBase, page, extraParams = {}, rowOpts = {}, deadline, upsertOpts = {}, prefetched = null){
   const p = new URLSearchParams({per_page:String(SYNC_PER_PAGE), page:String(page), simple_paginate:"1", prices_history:"1", ...extraParams});
   const tA = Date.now();
   // Ожидание фида — не дольше остатка бюджета прогона: зависший запрос (30с) вместе с записью выходил за лимит функции 60с,
   // прогон убивался, а курсор обхода не сохранялся → обход вставал на месте (23.09: «ближайшие торги» стояли на странице 22).
   const feedTimeout = deadline ? Math.max(4000, Math.min(30000, deadline - Date.now() - 3000)) : 30000;
-  const payload = await syncApiFetch(`${AUCTIONS_API_BASE}${pathBase}?${p}`, feedTimeout);
+  const payload = prefetched ? await prefetched : await syncApiFetch(`${AUCTIONS_API_BASE}${pathBase}?${p}`, feedTimeout);
   const items = findItems(payload) || [];
   let rows = items.map(it => syncRowFromItem(it, {...rowOpts, preferDomain:Number(extraParams.domain_id) || 0})).filter(Boolean);
   // 07.11.2026 (руководство по синку: запись /archived-lots = лота источника уже нет, независимо от статуса). Раньше НЕпроданные
@@ -5291,9 +5302,15 @@ async function handleSyncLots(response){
         const up = state.upcoming || (state.upcoming = {di:0, page:1, cycles:0});
         result.upSteps = [];
         result.stage = "upcoming";
+        const upPre = new Map();   // "домен:страница" → обещание ответа фида (опережающая загрузка: 2 страницы вперёд)
+        const upParams = di => ({next_hours_auction:String(UP_HOURS), domain_id:SYNC_DOMAINS[di]});
+        const upAhead = (di, from) => { for(let k = 1; k <= 2; k++){ const key = `${di}:${from + k}`; if(!upPre.has(key) && Date.now() - started < UP_BUDGET_MS - 8000) upPre.set(key, syncPrefetch("/cars", from + k, upParams(di), Math.max(6000, Math.min(25000, started + UP_BUDGET_MS + 6000 - Date.now())))); } };
         while(Date.now() - started < UP_BUDGET_MS && up.di < SYNC_DOMAINS.length && Date.now() - started >= 0){
           const t0 = stepT();
-          const got = await syncImportPage("/cars", up.page, {next_hours_auction:"72", domain_id:SYNC_DOMAINS[up.di]}, {}, started + UP_BUDGET_MS);
+          const pk = `${up.di}:${up.page}`;
+          const pre = upPre.get(pk) || null; upPre.delete(pk);
+          upAhead(up.di, up.page);
+          const got = await syncImportPage("/cars", up.page, upParams(up.di), {}, started + UP_BUDGET_MS, {}, pre);
           result.imported += Math.max(0, syncImportPage.lastWritten - syncImportPage.lastUnchanged);
           result.upSteps.push(`up d${SYNC_DOMAINS[up.di]} p${up.page}: ${got} (same ${syncImportPage.lastUnchanged}) in ${stepT() - t0}ms`);
           if(got && !syncImportPage.lastComplete) break;          // не дописали страницу — повторим её
@@ -5319,7 +5336,9 @@ async function handleSyncLots(response){
       const sw = state.sweep || (state.sweep = {});
       const hourUtc = new Date().getUTCHours();
       const dbHealthy = sbUp() && !(state.last_run && state.last_run.ok === false);
-      const sweepStale = sw.active && sw.started_at && Date.now() - new Date(sw.started_at).getTime() > 26 * 3600e3;   // застрял в purge >26ч — обход нужен всё равно
+      // 30.11.2026: перезапуск «застрявшего» обхода — только если он завис в purge; обход (crawl) идёт несколько ночей подряд и продолжается с места остановки
+      // (раньше через 26 ч сбрасывался на 1-ю страницу и ни разу не добирался до конца: done_at стоял на 25.11).
+      const sweepStale = sw.active && sw.stage !== "crawl" && sw.started_at && Date.now() - new Date(sw.started_at).getTime() > 26 * 3600e3;   // застрял в purge >26ч — обход нужен всё равно
       if(dbHealthy && (!sw.active || sweepStale) && !state.arch_backfilling && (!sw.done_at || sweepStale || Date.now() - new Date(sw.done_at).getTime() > SWEEP_EVERY_MS) && (hourUtc <= 4 || !sw.done_at || sweepStale)){
         state.sweep = {active:true, started_at:new Date().toISOString(), di:0, page:1, imported:0, stage:"crawl", deleted:sw.deleted || 0, done_at:sw.done_at || null, purge_cursor:sw.purge_cursor || null};
       }
@@ -5348,8 +5367,13 @@ async function handleSyncLots(response){
       if(sweep.active && sweep.stage === "crawl" && nightNow){
         const sweepT0 = Date.now();
         const sweepDeadline = Math.min(sweepT0 + SWEEP_BUDGET_MS, started + FUNC_HARD_DEADLINE_MS);
+        const swPre = new Map();
+        const swAhead = (di, from) => { for(let k = 1; k <= 2; k++){ const key = `${di}:${from + k}`; if(!swPre.has(key) && Date.now() < sweepDeadline - 6000) swPre.set(key, syncPrefetch("/cars", from + k, {domain_id:SYNC_DOMAINS[di]}, Math.max(6000, Math.min(25000, sweepDeadline + 4000 - Date.now())))); } };
         while(Date.now() < sweepDeadline && sweep.di < SYNC_DOMAINS.length){
-          const got = await syncImportPage("/cars", sweep.page, {domain_id:SYNC_DOMAINS[sweep.di]}, {}, sweepDeadline, {force:true});
+          const swKey = `${sweep.di}:${sweep.page}`;
+          const swPage = swPre.get(swKey) || null; swPre.delete(swKey);
+          swAhead(sweep.di, sweep.page);
+          const got = await syncImportPage("/cars", sweep.page, {domain_id:SYNC_DOMAINS[sweep.di]}, {}, sweepDeadline, {force:true}, swPage);
           if(got && !syncImportPage.lastComplete) break;   // не успели записать страницу — повторим её в следующем вызове
           sweep.imported += got;
           if(got === 0){ sweep.di += 1; sweep.page = 1; } else { sweep.page += 1; }
