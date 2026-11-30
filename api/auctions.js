@@ -6034,8 +6034,37 @@ async function fixNullCountries(deadline){
 }
 
 // Дочистка марок: строки без make_id получают марку/модель по названию (см. deriveMakeModel). Курсор по id, порциями из enginefill.
+// Приоритетный проход: канадские лоты (их мало, ~600) без make_id — каждый тик, независимо от общего курсора (30.11.2026:
+// общий курсор идёт по дате и упирался в тысячи грузовиков/погрузчиков без марки, до IAAI Канады не доходил).
+async function fixCanadaMakes(deadline){
+  const from = encodeURIComponent(new Date(Date.now() - 2 * 3600e3).toISOString());
+  const rows = await syncSbFetch(`/api_lots?select=id,title,year&country=eq.ca&make_id=is.null&archived=eq.false&sale_date=gte.${from}&order=sale_date.asc&limit=400`).catch(() => null);
+  if(!Array.isArray(rows)) return {error:"read failed"};
+  const groups = new Map();
+  for(const r of rows){
+    let d = null; try{ d = deriveMakeModel(r.title, r.year); }catch(_){}
+    if(!d) continue;
+    const k = `${d.makeId}:${d.modelId || ""}`;
+    if(!groups.has(k)) groups.set(k, {patch:{make_id:d.makeId, model_id:d.modelId}, ids:[]});
+    groups.get(k).ids.push(encodeURIComponent(r.id));
+  }
+  let fixed = 0;
+  for(const g of groups.values()){
+    for(let i = 0; i < g.ids.length && Date.now() < deadline; i += 50){
+      await syncSbFetch(`/api_lots?id=in.(${g.ids.slice(i, i + 50).join(",")})`, {method:"PATCH", headers:{prefer:"return=minimal"}, body:JSON.stringify(g.patch)}).catch(() => {});
+      fixed += Math.min(50, g.ids.length - i);
+    }
+  }
+  return {seen:rows.length, fixed};
+}
+
 async function fixMissingMakes(deadline){
   if(!sbUp()) return {skipped:"db down"};
+  let ca = null; try{ ca = await fixCanadaMakes(Date.now() + 6000); }catch(e){ ca = {error:String(e.message || e).slice(0, 80)}; }
+  const rest = await fixMissingMakesCursor(deadline);
+  return {...rest, ca};
+}
+async function fixMissingMakesCursor(deadline){
   const meta = await syncSbFetch(`/alert_meta?k=eq.make_fix_v2&select=v`).catch(() => null);
   const mv = Array.isArray(meta) && meta[0] && meta[0].v ? meta[0].v : {};
   if(mv.done) return {done:true};
