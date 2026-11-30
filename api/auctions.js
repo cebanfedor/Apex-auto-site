@@ -736,6 +736,35 @@ const TITLE_MAKES = [
   "Massimo", "Linhai", "Argo", "American Landmaster", "Landmaster",
   "Intimidator", "Tracker", "Textron", "Cub Cadet", "John Deere", "Kubota", "Bobcat"
 ];
+// Марка/модель по названию, когда фид их не отдал (30.11.2026, Федор: у ~40% лотов IAAI Канада нет manufacturer/model — «2025 Chevrolet Trax», «2024 Toyota Tundra» —
+// и фильтр по марке/модели их терял). Берём справочник server/gen-models.js (model_id → [make_id, марка, модель]); марка — по началу названия, модель — по самому длинному совпадению.
+let _mkIndex = null;
+function mkIndex(){
+  if(_mkIndex) return _mkIndex;
+  const GM = require("../server/gen-models");
+  const makes = new Map(), models = new Map();
+  for(const [mid, v] of Object.entries(GM)){
+    const [makeId, makeName, modelName] = v;
+    if(!makes.has(makeId)) makes.set(makeId, {id:makeId, name:makeName, low:String(makeName).toLowerCase()});
+    if(!models.has(makeId)) models.set(makeId, []);
+    models.get(makeId).push({id:Number(mid), name:modelName, low:String(modelName).toLowerCase()});
+  }
+  for(const arr of models.values()) arr.sort((a, b) => b.low.length - a.low.length);
+  _mkIndex = {makes:[...makes.values()].sort((a, b) => b.low.length - a.low.length), models};
+  return _mkIndex;
+}
+function deriveMakeModel(title, year){
+  let rest = String(title || "").trim();
+  if(!rest) return null;
+  if(year) rest = rest.replace(new RegExp(`^\\s*${year}\\s+`), "");
+  const low = rest.toLowerCase();
+  const idx = mkIndex();
+  const mk = idx.makes.find(m => low.startsWith(m.low + " ") || low === m.low);
+  if(!mk) return null;
+  const after = low.slice(mk.low.length).trim();
+  const md = (idx.models.get(mk.id) || []).find(m => after === m.low || (after.startsWith(m.low) && !/[a-z0-9]/.test(after.charAt(m.low.length) || " ")));
+  return {makeId:mk.id, make:mk.name, modelId:md ? md.id : null, model:md ? md.name : ""};
+}
 function makeFromTitle(title, year){
   let rest = String(title || "").trim();
   if(!rest) return null;
@@ -1046,16 +1075,17 @@ function normalizeLot(source, fallbackAuction = "copart"){
     return {bid:best, date:new Date(saleTsN).toISOString()};
   })();
   const makeModelTrusted = !titleMakeMismatch(title, item?.manufacturer?.name || make);
+  const derivedMM = (!item?.manufacturer?.id && !make) ? (() => { try{ return deriveMakeModel(title, year); }catch(_){ return null; } })() : null;
 
   return {
     id:`${auction}-${lotNumber || item?.vin || Math.random().toString(36).slice(2)}`,
     auction,
     title,
     year,
-    make,
-    model,
-    makeId:makeModelTrusted ? (item?.manufacturer && item.manufacturer.id) || null : null,
-    modelId:makeModelTrusted ? (item?.model && item.model.id) || null : null,
+    make:make || (derivedMM ? derivedMM.make : ""),
+    model:model || (derivedMM ? derivedMM.model : ""),
+    makeId:makeModelTrusted ? (item?.manufacturer && item.manufacturer.id) || (derivedMM ? derivedMM.makeId : null) || null : null,
+    modelId:makeModelTrusted ? (item?.model && item.model.id) || (derivedMM ? derivedMM.modelId : null) || null : null,
     generationId:(item?.generation && item.generation.id) || null,
     engineId:(item?.engine && item.engine.id) || null,
     vin:item?.vin || lot?.vin || "",
@@ -4734,7 +4764,7 @@ function syncRowFromItem(item, {archived = false, preferDomain = 0} = {}){
     damage:normalized.damage || null,
     document:normalized.document || null,
     state_code:(yardFix(lot)?.code || lot?.location?.state?.code || "").toLowerCase() || null,
-    country:(lot?.location?.country?.iso || "").toLowerCase() || null,
+    country:lotCountry(lot, normalized, (yardFix(lot)?.code || lot?.location?.state?.code || "")),
     odometer_mi:num(normalized.odometer),
     current_bid:num(normalized.currentBid) || 0,
     buy_now:num(normalized.buyNow) || 0,
@@ -4808,7 +4838,24 @@ async function upsertClosedLot(lot){
   }catch(e){ /* не мешаем ответу */ }
 }
 // Ключевые поля строки: если в базе они те же — строку не переписываем (upsert = переписать 12 индексов + TOAST payload).
-const ROW_KEY_FIELDS = ["sale_date", "current_bid", "buy_now", "final_bid", "status_id", "odometer_mi", "archived", "state_code"];   // state_code — чтобы исправление штата двора (yardFix) доехало до старых строк
+// Страна лота для колонки api_lots.country (30.11.2026, Федор: «Panamera из Канады есть на сайте, а фильтр Канада её не находит» — IAAI 12729930, Oshawa ON).
+// Фид у части лотов (IAAI Канада) не отдаёт location.country.iso → в колонку писался null, и фильтр country=CA/US такие лоты терял.
+// Теперь: iso фида → признак «канадский лот» (валюта CAD/км/город с провинцией) → провинция в state_code → иначе США (если штат есть).
+const CA_REGION_CODES = new Set(["ontario", "quebec", "québec", "alberta", "british columbia", "manitoba", "saskatchewan", "nova scotia", "new brunswick", "newfoundland and labrador", "newfoundland", "prince edward island", "yukon", "northwest territories", "nunavut",
+  "on", "qc", "ab", "bc", "mb", "sk", "ns", "nb", "nl", "pe", "yt", "nt", "nu"]);
+function countryByState(stateCode){
+  const st = String(stateCode || "").toLowerCase().trim();
+  if(!st) return null;
+  return CA_REGION_CODES.has(st) ? "ca" : "us";
+}
+function lotCountry(lot, normalized, stateCode){
+  const iso = String(lot?.location?.country?.iso || "").toLowerCase();
+  if(iso === "ca" || iso === "us") return iso;
+  if(iso) return iso;
+  if(normalized && normalized.odometerUnit === "km") return "ca";   // isCanadaLot в normalizeLot (валюта CAD / страна / провинция в названии)
+  return countryByState(stateCode);
+}
+const ROW_KEY_FIELDS = ["sale_date", "current_bid", "buy_now", "final_bid", "status_id", "odometer_mi", "archived", "state_code", "country"];   // state_code — чтобы исправление штата двора (yardFix) доехало до старых строк
 // Колонки lane/run_no появляются после миграции 20260924_run_line.sql; до неё синк их не пишет (иначе PostgREST отвергнет весь upsert).
 let runColsState = {ok:false, at:0};
 async function runColsReady(){
@@ -5898,6 +5945,64 @@ async function purgeFakeLots(deadline){
   return {deleted};
 }
 
+// Разовая дочистка: строки с country=null получают страну по провинции/штату (см. lotCountry). Порциями из enginefill (cron */3).
+async function fixNullCountries(deadline){
+  if(!sbUp()) return {skipped:"db down"};
+  const meta = await syncSbFetch(`/alert_meta?k=eq.country_fix_v1&select=v`).catch(() => null);
+  const mv = Array.isArray(meta) && meta[0] && meta[0].v ? meta[0].v : {};
+  if(mv.done) return {done:true};
+  if(mv.retryAt && Date.parse(mv.retryAt) > Date.now()) return {wait:true};
+  const save = v => syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify({k:"country_fix_v1", v, updated_at:new Date().toISOString()})}).catch(() => {});
+  let fixed = 0;
+  while(Date.now() < deadline){
+    const rows = await syncSbFetch(`/api_lots?select=id,state_code&country=is.null&state_code=not.is.null&archived=eq.false&limit=300`).catch(() => null);
+    if(!Array.isArray(rows)){ await save({retryAt:new Date(Date.now() + 30 * 60e3).toISOString(), fixed}); return {fixed, error:"read failed"}; }
+    if(!rows.length){ await save({done:true, at:new Date().toISOString(), fixed:fixed + (mv.fixed || 0)}); return {fixed, done:true}; }
+    const ca = [], us = [];
+    for(const r of rows) (countryByState(r.state_code) === "ca" ? ca : us).push(encodeURIComponent(r.id));
+    for(const [code, ids] of [["ca", ca], ["us", us]]){
+      for(let i = 0; i < ids.length && Date.now() < deadline + 5000; i += 50){
+        await syncSbFetch(`/api_lots?id=in.(${ids.slice(i, i + 50).join(",")})`, {method:"PATCH", headers:{prefer:"return=minimal"}, body:JSON.stringify({country:code})}).catch(() => {});
+      }
+    }
+    fixed += rows.length;
+  }
+  return {fixed};
+}
+
+// Дочистка марок: строки без make_id получают марку/модель по названию (см. deriveMakeModel). Курсор по id, порциями из enginefill.
+async function fixMissingMakes(deadline){
+  if(!sbUp()) return {skipped:"db down"};
+  const meta = await syncSbFetch(`/alert_meta?k=eq.make_fix_v1&select=v`).catch(() => null);
+  const mv = Array.isArray(meta) && meta[0] && meta[0].v ? meta[0].v : {};
+  if(mv.done) return {done:true};
+  if(mv.retryAt && Date.parse(mv.retryAt) > Date.now()) return {wait:true};
+  const save = v => syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify({k:"make_fix_v1", v, updated_at:new Date().toISOString()})}).catch(() => {});
+  let cursor = String(mv.cursor || ""), fixed = Number(mv.fixed) || 0, scanned = 0;
+  while(Date.now() < deadline){
+    const rows = await syncSbFetch(`/api_lots?select=id,title,year&make_id=is.null&archived=eq.false${cursor ? `&id=gt.${encodeURIComponent(cursor)}` : ""}&order=id.asc&limit=300`).catch(() => null);
+    if(!Array.isArray(rows)){ await save({cursor, fixed, retryAt:new Date(Date.now() + 30 * 60e3).toISOString()}); return {fixed, error:"read failed"}; }
+    if(!rows.length){ await save({done:true, at:new Date().toISOString(), fixed}); return {fixed, done:true}; }
+    const groups = new Map();
+    for(const r of rows){
+      cursor = r.id; scanned++;
+      let d = null; try{ d = deriveMakeModel(r.title, r.year); }catch(_){}
+      if(!d) continue;
+      const k = `${d.makeId}:${d.modelId || ""}`;
+      if(!groups.has(k)) groups.set(k, {patch:{make_id:d.makeId, model_id:d.modelId}, ids:[]});
+      groups.get(k).ids.push(encodeURIComponent(r.id));
+    }
+    for(const g of groups.values()){
+      for(let i = 0; i < g.ids.length && Date.now() < deadline + 5000; i += 50){
+        await syncSbFetch(`/api_lots?id=in.(${g.ids.slice(i, i + 50).join(",")})`, {method:"PATCH", headers:{prefer:"return=minimal"}, body:JSON.stringify(g.patch)}).catch(() => {});
+        fixed += Math.min(50, g.ids.length - i);
+      }
+    }
+    await save({cursor, fixed});
+  }
+  return {fixed, scanned, cursor};
+}
+
 async function runEngineFill(){
   const t0 = Date.now();
   const out = {ok:true, filled:0, rounds:0};
@@ -5910,6 +6015,8 @@ async function runEngineFill(){
     }
   }catch(e){ out.ok = false; out.error = String(e.message || e).slice(0, 160); }
   try{ out.fake = await purgeFakeLots(Date.now() + 15000); }catch(e){ out.fake = {error:String(e.message || e).slice(0, 100)}; }
+  try{ out.country = await fixNullCountries(Date.now() + 12000); }catch(e){ out.country = {error:String(e.message || e).slice(0, 100)}; }
+  try{ out.makes = await fixMissingMakes(Date.now() + 12000); }catch(e){ out.makes = {error:String(e.message || e).slice(0, 100)}; }
   // Тип продавца (фильтр каталога): заливка seller_kind порциями; нет функции/колонки (миграция не выполнена) — молча пропускаем.
   try{
     out.sellerKind = 0;
@@ -6822,7 +6929,7 @@ const handlerInner = async function handler(request, response){
   // Supabase, до 6 ч) уже отсортированным, и без соли изменения sortItems /
   // lotQualityScore / окна выборки доходят до людей с опозданием. Поднимать при
   // изменении этой логики.
-  const SEARCH_CACHE_VER = "37";   // 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
+  const SEARCH_CACHE_VER = "38";   // 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
   const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g57" : "";   // g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
   const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + GEN_CACHE_SALT;
   if(freshMode && Date.now() - (freshStamp.get(key) || 0) < FRESH_MIN_MS) freshMode = false;
