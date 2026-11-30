@@ -7337,7 +7337,7 @@ const handlerInner = async function handler(request, response){
         const from = Math.max(1, Number(query.get("from") || 1) || 1), n = Math.min(6, Math.max(1, Number(query.get("n") || 4) || 4));
         const rep = {domain:dom, hours, pages:[], timed:0, seen:0, byType:{}};
         for(let pg = from; pg < from + n; pg++){
-          const p = new URLSearchParams({per_page:"1000", page:String(pg), simple_paginate:"1", prices_history:"0", next_hours_auction:hours, domain_id:dom});
+          const p = new URLSearchParams({per_page:query.get("pp") === "sync" ? String(SYNC_PER_PAGE) : "1000", page:String(pg), simple_paginate:"1", prices_history:query.get("ph") === "1" ? "1" : "0", next_hours_auction:hours, domain_id:dom});
           const data = await fetchJson(`${AUCTIONS_API_BASE}/cars?${p}`).catch(e => ({error:String(e.message || e).slice(0, 80)}));
           const its = findItems(data) || [];
           let t = 0;
@@ -7348,7 +7348,7 @@ const handlerInner = async function handler(request, response){
             if(iso) rep.iso = rep.iso || {}, rep.iso[iso] = (rep.iso[iso] || 0) + 1;
             const fnd = String(query.get("find") || ""); if(fnd && String(l.lot || "").toLowerCase() === fnd.toLowerCase()) rep.found = {pg, lot:l.lot, sale_date:l.sale_date, currency:l.currency, iso}; const ty = (l.auction_type && l.auction_type.name) || String(l.auction_type || "?"); rep.byType[ty] = (rep.byType[ty] || 0) + 1; }
           rep.pages.push({pg, n:its.length, timed:t}); rep.timed += t; rep.seen += its.length;
-          if(its.length < 1000) break;
+          if(its.length < (query.get("pp") === "sync" ? SYNC_PER_PAGE : 1000)) break;
         }
         sendJson(response, 200, {ok:true, ...rep}, {"cache-control":"no-store"});
         return;
