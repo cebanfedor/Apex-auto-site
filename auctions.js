@@ -2778,6 +2778,27 @@ function alertable(lot){
     return lot._fullPromise;
   }
   const lotOfPhoto = ph => ph && state.items.find(l => String(l.id) === String(ph.dataset.lid));
+  // Предзагрузка кадров карточки: один раз на URL, промис выполняется и при ошибке (чтобы не зависнуть на битой ссылке).
+  const _cardPre = new Map();
+  function cardPreload(src){
+    if(!src) return Promise.resolve();
+    let p = _cardPre.get(src);
+    if(!p){ p = new Promise(res => { const im = new Image(); im.decoding = "async"; im.onload = im.onerror = () => res(); im.src = src; }); _cardPre.set(src, p); if(_cardPre.size > 600) _cardPre.delete(_cardPre.keys().next().value); }
+    return p;
+  }
+  // 30.11.2026 (Федор: «подгружать все фотки в превью карточек»): при первом касании/наведении тянем полный набор
+  // (action=detail&light=1 читает фото из НАШЕЙ базы, провайдера не трогает) и по очереди прогреваем все кадры.
+  function warmCardPhotos(ph, lot){
+    if(!lot || saveData() || lot._warmed) return;
+    lot._warmed = true;
+    ensureFullImages(lot).then(() => {
+      const imgs = (lot.images || []).slice(0, CARD_PHOTO_MAX);
+      imgs.forEach((u, k) => setTimeout(() => cardPreload(cardImg(u)), k * 60));
+      const total = cardPhotoTotal(lot);
+      const cnt = ph.querySelector(".dbPhotoCount"), cur = Number(ph.dataset.hov || 0);
+      if(cnt && ph.dataset.hov != null && ph.dataset.hov !== "") cnt.textContent = `${cur + 1}/${total}`;
+    });
+  }
   // Число позиций листания — по ОБЩЕМУ числу фото (не только по 4 загруженным из списка), чтобы полоска и счётчик не перестраивались после догрузки.
   const cardPhotoTotal = lot => Math.min(CARD_PHOTO_MAX, Math.max((lot.images || []).length, Number(lot.photoCount) || 0));
   function showCardPhoto(ph, lot, i){
@@ -2786,9 +2807,13 @@ function alertable(lot){
     const img = ph.querySelector(".dbSlideImg"); if(!img) return;
     const j = Math.min(i, imgs.length - 1);   // пока полный набор не загружен — ближайшее из уже имеющихся
     const src = cardImg(imgs[j]);
-    if(img.getAttribute("src") !== src){ img.src = src; img.dataset.full = imgs[j]; }
+    if(img.getAttribute("src") !== src){
+      // 30.11.2026: пока новый кадр не загрузился, остаётся предыдущий (раньше показывалась тёмная пустая рамка)
+      img.dataset.want = src;
+      cardPreload(src).then(() => { if(img.dataset.want === src){ img.src = src; img.dataset.full = imgs[j]; } });
+    }
     img.dataset.slide = j; ph.dataset.hov = String(i);
-    if(imgs[j + 1]){ const nx = new Image(); nx.decoding = "async"; nx.src = cardImg(imgs[j + 1]); }   // только следующее фото — остальные по требованию
+    if(imgs[j + 1]) cardPreload(cardImg(imgs[j + 1]));
     const cnt = ph.querySelector(".dbPhotoCount"); if(cnt) cnt.textContent = `${i + 1}/${total}`;
     const bar = ph.querySelector(".dbPhotoBarV1 i"); if(bar){ bar.style.width = (100 / total).toFixed(3) + "%"; bar.style.left = (i * 100 / total).toFixed(3) + "%"; }
   }
@@ -2799,19 +2824,15 @@ function alertable(lot){
     if(!lot || !lot.images?.length) return;
     const img = card.querySelector(".dbSlideImg");
     const counter = card.querySelector(".dbPhotoCount");
-    // В базе у лота хранятся только 4 фото (экономия места), а счётчик показывал 1/19 —
-    // при первом листании дотягиваем полный набор со страницы лота, дальше листаем все.
-    if(!lot._fullImgs && Number(lot.photoCount) > lot.images.length && lot.images.length < CARD_PHOTO_MAX){
-      lot._fullImgs = "loading";
-      api(`/api/auctions?action=detail&auction=${encodeURIComponent(lot.auction)}&lot=${encodeURIComponent(lot.lot)}&light=1`)
-        .then(p => { const im = p && p.lot && Array.isArray(p.lot.images) ? p.lot.images.filter(Boolean) : []; if(im.length > lot.images.length) lot.images = im; lot._fullImgs = "done";
-          const i2 = parseInt(img?.dataset.slide || "0"); if(counter) counter.textContent = `${i2 + 1}/${Math.min(CARD_PHOTO_MAX, lot.images.length)}`; })
-        .catch(() => { lot._fullImgs = "done"; });
-    }
+    // В списке у лота только 4 фото, а счётчик показывает 1/N — дотягиваем полный набор (из нашей базы) и прогреваем все кадры.
+    warmCardPhotos(card, lot);
     let idx = parseInt(img?.dataset.slide || "0");
     { const cnt = Math.min(CARD_PHOTO_MAX, lot.images.length); idx = (idx + dir + cnt) % cnt; }
-    if(img){ img.dataset.full = lot.images[idx]; img.src = cardImg(lot.images[idx]); img.dataset.slide = idx; }
-    if(counter) counter.textContent = `${idx + 1}/${Math.min(CARD_PHOTO_MAX, lot.images.length)}`;
+    if(img){
+      const src = cardImg(lot.images[idx]); img.dataset.want = src; img.dataset.slide = idx;
+      cardPreload(src).then(() => { if(img.dataset.want === src){ img.dataset.full = lot.images[idx]; img.src = src; } });
+    }
+    if(counter) counter.textContent = `${idx + 1}/${Math.min(CARD_PHOTO_MAX, Math.max(lot.images.length, Number(lot.photoCount) || 0))}`;
   }
   // Свайп по фото карточки на телефоне: тач без стрелочек. Обычный тап (без движения) —
   // навигация на лот как раньше; после распознанного свайпа клик по .dbPhotoLink отменяем,
@@ -2821,6 +2842,7 @@ function alertable(lot){
     const ph = e.target.closest && e.target.closest("#auctionCards .dbPhoto");
     if(!ph || !e.touches[0] || e.touches.length !== 1){ cardSwipePh = null; return; }
     cardSwipePh = ph; cardSwipeX = e.touches[0].clientX; cardSwipeY = e.touches[0].clientY; cardSwipeMoved = false;
+    const lt = lotOfPhoto(ph); if(lt) warmCardPhotos(ph, lt);   // телефон: полный набор фото грузим уже при касании
   }, {passive:true});
   document.addEventListener("touchmove", e => {
     if(!cardSwipePh || !e.touches[0]) return;
@@ -2848,7 +2870,7 @@ function alertable(lot){
     ph.dataset.hovInit = "1";
     // 27.11.2026 (лимит auctionsapi): раньше наведение на любое фото карточки тянуло action=detail (2 платных запроса к провайдеру: search-lot + search-vin).
     // Теперь по наведению только предзагружаем уже имеющиеся фото; полный набор — при открытии просмотра фото/лота.
-    (lot.images || []).slice(1, 3).forEach(u => { const im = new Image(); im.decoding = "async"; im.src = cardImg(u); }); if(ph.dataset.hov != null && ph.dataset.hov !== "") showCardPhoto(ph, lot, Number(ph.dataset.hov));
+    (lot.images || []).slice(1, 3).forEach(u => cardPreload(cardImg(u))); warmCardPhotos(ph, lot); if(ph.dataset.hov != null && ph.dataset.hov !== "") showCardPhoto(ph, lot, Number(ph.dataset.hov));
   }, {passive:true});
   document.addEventListener("mousemove", e => {
     if(!finePointer()) return;
