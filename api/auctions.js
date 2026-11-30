@@ -5948,15 +5948,17 @@ async function purgeFakeLots(deadline){
 // Разовая дочистка: строки с country=null получают страну по провинции/штату (см. lotCountry). Порциями из enginefill (cron */3).
 async function fixNullCountries(deadline){
   if(!sbUp()) return {skipped:"db down"};
-  const meta = await syncSbFetch(`/alert_meta?k=eq.country_fix_v1&select=v`).catch(() => null);
+  const meta = await syncSbFetch(`/alert_meta?k=eq.country_fix_v2&select=v`).catch(() => null);
   const mv = Array.isArray(meta) && meta[0] && meta[0].v ? meta[0].v : {};
   if(mv.done) return {done:true};
   if(mv.retryAt && Date.parse(mv.retryAt) > Date.now()) return {wait:true};
-  const save = v => syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify({k:"country_fix_v1", v, updated_at:new Date().toISOString()})}).catch(() => {});
+  const save = v => syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify({k:"country_fix_v2", v, updated_at:new Date().toISOString()})}).catch(() => {});
   let fixed = 0;
+  // Только лоты с датой торгов впереди: диапазон по sale_date идёт по индексу (запрос без индекса по country на 8 ГБ уходил в таймаут).
+  const from = encodeURIComponent(new Date(Date.now() - 2 * 3600e3).toISOString());
   while(Date.now() < deadline){
-    const rows = await syncSbFetch(`/api_lots?select=id,state_code&country=is.null&state_code=not.is.null&archived=eq.false&limit=300`).catch(() => null);
-    if(!Array.isArray(rows)){ await save({retryAt:new Date(Date.now() + 30 * 60e3).toISOString(), fixed}); return {fixed, error:"read failed"}; }
+    const rows = await syncSbFetch(`/api_lots?select=id,state_code&sale_date=gte.${from}&country=is.null&state_code=not.is.null&archived=eq.false&order=sale_date.asc&limit=300`).catch(() => null);
+    if(!Array.isArray(rows)){ await save({retryAt:new Date(Date.now() + 10 * 60e3).toISOString(), fixed:fixed + (mv.fixed || 0)}); return {fixed, error:"read failed"}; }
     if(!rows.length){ await save({done:true, at:new Date().toISOString(), fixed:fixed + (mv.fixed || 0)}); return {fixed, done:true}; }
     const ca = [], us = [];
     for(const r of rows) (countryByState(r.state_code) === "ca" ? ca : us).push(encodeURIComponent(r.id));
@@ -5973,19 +5975,21 @@ async function fixNullCountries(deadline){
 // Дочистка марок: строки без make_id получают марку/модель по названию (см. deriveMakeModel). Курсор по id, порциями из enginefill.
 async function fixMissingMakes(deadline){
   if(!sbUp()) return {skipped:"db down"};
-  const meta = await syncSbFetch(`/alert_meta?k=eq.make_fix_v1&select=v`).catch(() => null);
+  const meta = await syncSbFetch(`/alert_meta?k=eq.make_fix_v2&select=v`).catch(() => null);
   const mv = Array.isArray(meta) && meta[0] && meta[0].v ? meta[0].v : {};
   if(mv.done) return {done:true};
   if(mv.retryAt && Date.parse(mv.retryAt) > Date.now()) return {wait:true};
-  const save = v => syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify({k:"make_fix_v1", v, updated_at:new Date().toISOString()})}).catch(() => {});
-  let cursor = String(mv.cursor || ""), fixed = Number(mv.fixed) || 0, scanned = 0;
+  const save = v => syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify({k:"make_fix_v2", v, updated_at:new Date().toISOString()})}).catch(() => {});
+  // Курсор (sale_date, id): строки, чью марку определить нельзя (мото и т.п.), остаются без make_id — без курсора цикл бы на них стоял.
+  let cd = mv.cd || new Date(Date.now() - 2 * 3600e3).toISOString(), cid = mv.cid || "", fixed = Number(mv.fixed) || 0, scanned = 0;
   while(Date.now() < deadline){
-    const rows = await syncSbFetch(`/api_lots?select=id,title,year&make_id=is.null&archived=eq.false${cursor ? `&id=gt.${encodeURIComponent(cursor)}` : ""}&order=id.asc&limit=300`).catch(() => null);
-    if(!Array.isArray(rows)){ await save({cursor, fixed, retryAt:new Date(Date.now() + 30 * 60e3).toISOString()}); return {fixed, error:"read failed"}; }
+    const after = cid ? `&or=(sale_date.gt.${encodeURIComponent(cd)},and(sale_date.eq.${encodeURIComponent(cd)},id.gt.${encodeURIComponent(cid)}))` : `&sale_date=gte.${encodeURIComponent(cd)}`;
+    const rows = await syncSbFetch(`/api_lots?select=id,title,year,sale_date&make_id=is.null&archived=eq.false${after}&order=sale_date.asc,id.asc&limit=300`).catch(() => null);
+    if(!Array.isArray(rows)){ await save({cd, cid, fixed, retryAt:new Date(Date.now() + 10 * 60e3).toISOString()}); return {fixed, error:"read failed"}; }
     if(!rows.length){ await save({done:true, at:new Date().toISOString(), fixed}); return {fixed, done:true}; }
     const groups = new Map();
     for(const r of rows){
-      cursor = r.id; scanned++;
+      cd = r.sale_date; cid = r.id; scanned++;
       let d = null; try{ d = deriveMakeModel(r.title, r.year); }catch(_){}
       if(!d) continue;
       const k = `${d.makeId}:${d.modelId || ""}`;
@@ -5998,9 +6002,9 @@ async function fixMissingMakes(deadline){
         fixed += Math.min(50, g.ids.length - i);
       }
     }
-    await save({cursor, fixed});
+    await save({cd, cid, fixed});
   }
-  return {fixed, scanned, cursor};
+  return {fixed, scanned};
 }
 
 async function runEngineFill(){
