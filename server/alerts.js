@@ -595,14 +595,16 @@ function create(deps){
             if(now - saleMs > NOTSOLD_WATCH_MS){ patch.stage = 3; patch.active = false; }
           }
         }else{
-          const hourKey = saleIso;
+          // 30.11.2026: ключ «уже отправлено» — по времени в мс, а не по строке даты: база отдаёт «…+00:00», живой запрос лота — «…000000Z»,
+          // строки разные → напоминание «через N мин» уходило заново при каждой смене источника (BMW M4 12718152: 4 сообщения за 20 минут).
+          const hourKey = String(saleMs);
           // 3) день аукциона: в 10:00 по Кишинёву (или при подписке позже в тот же день) — если до торгов больше часа
           if(st.day !== localYmd(saleMs) && localYmd(saleMs) === localYmd(now) && (localHour(now) >= DAY_NOTIFY_HOUR) && saleMs - now > LOT_REMIND_MS){
             if(prefs.day) await say(T.dayOf(fmtDate(saleIso, lang), Math.round((saleMs - now) / 3600e3)));
             st.day = localYmd(saleMs); out.dayOf++;
           }
           // 4) за час
-          if(saleMs - now <= LOT_REMIND_MS && st.hour !== hourKey){
+          if(saleMs - now <= LOT_REMIND_MS && st.hour !== hourKey && !(st.hour && Date.parse(st.hour) === saleMs)){
             if(prefs.hour){
               const mins = Math.max(1, Math.round((saleMs - now) / 60000));
               const bid = Number(row.current_bid) > 0 ? `\n${T.bid}: $${money(row.current_bid)}` : "";
