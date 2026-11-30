@@ -2857,3 +2857,18 @@ main.transitPendingV1 #transitListWrapV1 { min-height: 100vh; }
 }
 body .guideMain { padding-bottom: 40px; }
 .aboutHeroV344 { margin-bottom: 36px; }
+
+/* «Авто в пути» на главной — компактнее по высоте (30.11.2026, Федор: «много пустого места, сделай чуть меньше высотой») */
+#homeTransitV1 .transitCardImgV1 { aspect-ratio: 3 / 2; }
+#homeTransitV1 .transitCardBodyV1 { padding: 12px 14px 14px; gap: 8px; }
+#homeTransitV1 .transitCardFootV1 { margin-top: auto; padding-top: 4px; }
+#homeTransitV1 .transitCtaV1.isWideV1 { padding: 22px 28px; gap: 22px; }
+#homeTransitV1 .transitCtaV1.isWideV1 .transitCtaTextV1 { gap: 8px; max-width: none; flex: 1 1 auto; }
+#homeTransitV1 .transitCtaV1.isWideV1 h3 { font-size: 24px; line-height: 1.15; }
+#homeTransitV1 .transitCtaV1.isWideV1 p { font-size: 14px; line-height: 1.45; max-width: 44ch; }
+#homeTransitV1 .transitCtaV1.isWideV1 .transitCtaPointsV1 { margin-top: 2px; gap: 6px; }
+#homeTransitV1 .transitCtaV1.isWideV1 .transitCtaPointsV1 li { padding: 5px 10px 5px 8px; font-size: 12.5px; }
+#homeTransitV1 .transitCtaV1.isWideV1 .transitCtaBtnsV1 { min-width: 0; width: 210px; }
+#homeTransitV1 .transitCtaV1.isWideV1 .transitCtaBtnsV1 a { min-height: 46px; font-size: 15px; padding: 0 16px; }
+@media (max-width: 1180px) { #homeTransitV1 .transitCtaV1.isWideV1 { padding: 22px 22px; gap: 16px; } #homeTransitV1 .transitCtaV1.isWideV1 .transitCtaBtnsV1 { width: 100%; } }
+@media (max-width: 760px) { #homeTransitV1 .transitGridV1 { align-items: flex-start; } #homeTransitV1 .transitCtaV1 { padding: 20px 20px; gap: 14px; } #homeTransitV1 .transitCtaV1 h3 { font-size: 20px; } }
