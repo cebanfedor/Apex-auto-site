@@ -18,10 +18,10 @@
     el.hidden = true;
     var st = document.createElement("style");
     st.textContent =
-      ".apiBadgeFloatV1{position:fixed;left:12px;bottom:12px;z-index:8000;font:600 12px/1 Inter,system-ui,sans-serif;padding:8px 11px;border-radius:999px;background:#12151c;color:#fff;" +
+      ".apiBadgeFloatV1{position:fixed;left:16px;bottom:72px;z-index:8000;font:600 12px/1 Inter,system-ui,sans-serif;padding:8px 11px;border-radius:999px;background:#12151c;color:#fff;" +
       "box-shadow:0 4px 14px rgba(0,0,0,.25);text-decoration:none;display:inline-flex;align-items:center;gap:7px;opacity:.92}" +
       ".apiBadgeFloatV1:hover{opacity:1}" +
-      "body.mBarOnV1 .apiBadgeFloatV1{bottom:68px}" +
+      "body.mBarOnV1 .apiBadgeFloatV1{bottom:calc(118px + env(safe-area-inset-bottom));left:12px}body.mBarLotV1 .apiBadgeFloatV1{bottom:calc(128px + env(safe-area-inset-bottom))}" +
       ".apiBadgeV1Dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex:none}" +
       ".apiBadgeV1Dot.l1{background:#eab308}.apiBadgeV1Dot.l2{background:#f97316}.apiBadgeV1Dot.l3,.apiBadgeV1Dot.blk{background:#ef4444}";
     document.head.appendChild(st);

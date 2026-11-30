@@ -92,14 +92,13 @@
   function track(e){ try{ if(window.apexTrack) window.apexTrack(e); }catch(_){} }
 
   var css = [
-    ".nwbBtnV1{position:fixed;left:18px;bottom:20px;z-index:9100;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border:0;border-radius:999px;background:#14181f;color:#fff;font:700 14px/1 var(--font,Inter,system-ui,sans-serif);cursor:pointer;box-shadow:0 8px 24px rgba(15,18,24,.28);transition:transform .15s,background .15s}",
+    ".nwbBtnV1{position:fixed;left:16px;bottom:18px;z-index:9100;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border:0;border-radius:999px;background:#14181f;color:#fff;font:700 14px/1 var(--font,Inter,system-ui,sans-serif);cursor:pointer;box-shadow:0 8px 24px rgba(15,18,24,.28);transition:transform .15s,background .15s}",
     ".nwbBtnV1:hover{background:#ed0012;transform:translateY(-2px)}",
     ".nwbBtnV1:focus-visible{outline:3px solid #ed0012;outline-offset:3px}",
     ".nwbBtnV1 i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ed0012;font-style:normal;font-weight:800;font-size:15px;transition:background .15s}",
     ".nwbBtnV1:hover i{background:#fff;color:#ed0012}",
     ".nwbBtnV1.isPulseV1::after{content:'';position:absolute;inset:-4px;border-radius:999px;border:2px solid #ed0012;opacity:.7;animation:nwbPulse 2s ease-out infinite;pointer-events:none}",
     "@keyframes nwbPulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.25);opacity:0}}",
-    "body.hasAdminBadgeV1 .nwbBtnV1{bottom:58px}",
     ".nwbWrapV1{position:fixed;inset:0;z-index:10001;visibility:hidden;pointer-events:none}",
     ".nwbWrapV1.isOpenV1{visibility:visible;pointer-events:auto}",
     ".nwbVeilV1{position:absolute;inset:0;background:rgba(15,18,24,.45);opacity:0;transition:opacity .2s}",
@@ -133,7 +132,6 @@
     "@media (max-width:820px){",
     ".nwbBtnV1{left:12px;bottom:calc(66px + env(safe-area-inset-bottom));height:42px;font-size:13.5px}",
     "body.mBarLotV1 .nwbBtnV1{bottom:calc(76px + env(safe-area-inset-bottom))}",
-    "body.hasAdminBadgeV1 .nwbBtnV1{bottom:calc(110px + env(safe-area-inset-bottom))}",
     "body.mBarHideV1 .nwbBtnV1,body.filtersOpenV1 .nwbBtnV1{display:none}",
     ".nwbPanelV1{left:0;right:0;bottom:0;width:auto;max-height:88vh;max-height:88dvh;border-radius:22px 22px 0 0;transform:translateY(100%);opacity:1}",
     ".nwbWrapV1.isOpenV1 .nwbPanelV1{transform:none}",
