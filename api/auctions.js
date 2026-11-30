@@ -4695,6 +4695,7 @@ async function syncSetState(v){
 }
 
 // Свой фетч с таймаутом 30с: страницы по 1000 лотов тяжелее обычных запросов.
+function fakeBy(l){ const rd = l && l.domain; const id = rd && typeof rd === "object" ? Number(rd.id) : null; const nm = String((rd && rd.name) || rd || "").toLowerCase(); return (id === 12 || nm.includes("encar")) ? "enc" : (id != null && id !== 1 && id !== 3) ? "DROP" : "ok"; }
 async function syncApiFetch(url, timeoutMs){
   if(!apiUp()) throw apiLimitedError();
   noteApiCall(url);
@@ -7346,6 +7347,7 @@ const handlerInner = async function handler(request, response){
             const iso = String((l.location && l.location.country && l.location.country.iso) || "").toLowerCase();
             if(iso === "ca" || String(l.currency || "").toUpperCase() === "CAD"){ rep.ca = (rep.ca || 0) + 1; }
             if(iso) rep.iso = rep.iso || {}, rep.iso[iso] = (rep.iso[iso] || 0) + 1;
+            { const rd = l.domain || it.domain; const did = rd && typeof rd === "object" ? rd.id : rd; const k = `${iso || "?"}:${did}:${fakeBy(l)}`; rep.dom = rep.dom || {}; rep.dom[k] = (rep.dom[k] || 0) + 1; }
             const fnd = String(query.get("find") || ""); if(fnd && String(l.lot || "").toLowerCase() === fnd.toLowerCase()) rep.found = {pg, lot:l.lot, sale_date:l.sale_date, currency:l.currency, iso}; const ty = (l.auction_type && l.auction_type.name) || String(l.auction_type || "?"); rep.byType[ty] = (rep.byType[ty] || 0) + 1; }
           rep.pages.push({pg, n:its.length, timed:t}); rep.timed += t; rep.seen += its.length;
           if(its.length < (query.get("pp") === "sync" ? SYNC_PER_PAGE : 1000)) break;
