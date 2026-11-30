@@ -5177,6 +5177,7 @@ async function syncImportPage(pathBase, page, extraParams = {}, rowOpts = {}, de
   // в «Все» недатированными призраками. Теперь такие не пишем: если лот жив, он придёт из /cars; нет — чистка уберёт старую строку.
   if(rowOpts.archived){ const b4 = rows.length; rows = rows.filter(keepArchivedRow); syncImportPage.lastGhostsDropped = b4 - rows.length; }
   syncImportPage.lastFetchMs = Date.now() - tA;
+  syncImportPage.lastFinal = rows.filter(r => r.archived && Number(r.final_bid) > 0).length;   // 30.11.2026: диагностика — сколько строк страницы уже с ценой продажи
   await syncUpsertRows(rows, deadline, upsertOpts);
   // 30.09.2026 (нашёл при срочной диагностике timedsync, курсор стоял на одной странице 12+ минут):
   // written не учитывал строки, СОЗНАТЕЛЬНО пропущенные degrading() в syncUpsertRows (защита уже
@@ -6419,7 +6420,7 @@ const handlerInner = async function handler(request, response){
   // Крон/синк-экшены (Vercel Cron и GitHub Actions шлют Authorization: Bearer CRON_SECRET):
   // разрешаем валидному секрету ИЛИ админу. Если CRON_SECRET не задан в env — НЕ блокируем
   // (обратная совместимость: исключаем риск залочить синк при отсутствии переменной).
-  const CRON_ACTIONS = new Set(["synclots", "syncclosed", "syncsettle", "alerttick", "resalecheck", "enginefill", "warm", "ptfill", "buynowcheck", "timedsync", "factsrefresh", "countrefresh"]);
+  const CRON_ACTIONS = new Set(["synclots", "syncclosed", "syncsold", "syncsettle", "alerttick", "resalecheck", "enginefill", "warm", "ptfill", "buynowcheck", "timedsync", "factsrefresh", "countrefresh"]);
   if(CRON_ACTIONS.has(action)){
     const secret = process.env.CRON_SECRET;
     if(!secret && process.env.VERCEL_ENV === "production" && !require("../server/auth").isAuthenticated(request)){
@@ -6848,7 +6849,7 @@ const handlerInner = async function handler(request, response){
   async function repairLostSales(budgetMs){
     if(apiLoadLevel() >= 1) return {fixed:0, tried:0, skipped:"load"};
     const t0 = Date.now(); let fixed = 0, tried = 0;
-    const rows = await syncSbFetch(`/api_lots?archived=eq.true&status_id=eq.6&final_bid=eq.0&vin=not.is.null&payload-%3E%3ErepairTried=is.null&sale_date=gte.${encodeURIComponent(new Date(Date.now() - 72 * 3600e3).toISOString())}&select=id,vin,auction,lot,payload&order=synced_at.desc&limit=60`).catch(() => null);
+    const rows = await syncSbFetch(`/api_lots?archived=eq.true&status_id=eq.6&final_bid=eq.0&vin=not.is.null&payload-%3E%3ErepairTried=is.null&sale_date=gte.${encodeURIComponent(new Date(Date.now() - 96 * 3600e3).toISOString())}&select=id,vin,auction,lot,payload&order=synced_at.desc&limit=120`).catch(() => null);
     if(!Array.isArray(rows) || !rows.length) return {fixed, tried, empty:true};
     for(let i = 0; i < rows.length; i += 8){
       if(Date.now() - t0 > budgetMs) break;
@@ -6949,6 +6950,38 @@ const handlerInner = async function handler(request, response){
       }
       response.statusCode = 200; response.end(JSON.stringify({ok:true, revived:fixed, ms:Date.now() - started}));
     }catch(e){ response.statusCode = 200; response.end(JSON.stringify({ok:false, error:String(e.message || e).slice(0, 200), revived:fixed})); }
+    return;
+  }
+  // 30.11.2026 (Федор: «где наш архив? у DreamBid каждый день машины, у нас нет», BMW X3 2022–23: IAAI есть, Copart нет вообще).
+  // Причина: /archived-lots у проданных Copart БЕЗ цены → syncclosed писал их archived=true, final_bid=0 (в «Архив» не попадают: нужен final_bid>0),
+  // а чинил их только repairLostSales — 60 лотов за тик через /search-vin и только пока нагрузка API = 0. Copart в архиве ≈ 0,1–1 тыс. в сутки вместо тысяч.
+  // Теперь проданные подтягиваем из /cars?status=6 (там у лота есть final_bid) — постранично по кругу, курсор в alert_meta k=sold_sweep.
+  // Стоимость ≈ 16 запросов на круг (Copart ≈12k + IAAI ≈4k проданных, по 1000 на страницу) — копейки против лимита.
+  if(action === "syncsold"){
+    response.setHeader("cache-control", "no-store");
+    if(!sbUp()){ response.statusCode = 200; response.end(JSON.stringify({ok:false, skipped:"db down"})); return; }
+    if(apiLoadLevel() >= 3){ response.statusCode = 200; response.end(JSON.stringify({ok:true, skipped:"load"})); return; }
+    if(!(await acquireSyncLock())){ response.statusCode = 200; response.end(JSON.stringify({ok:false, skipped:"sync running"})); return; }
+    const started = Date.now(); let soldInfo = null;
+    try{
+      const curRow = await syncSbFetch(`/alert_meta?k=eq.sold_sweep&select=v`).catch(() => []);
+      const cur = (curRow && curRow[0] && curRow[0].v && typeof curRow[0].v === "object") ? curRow[0].v : {};
+      let domain = cur.domain === "1" ? "1" : "3", page = Math.max(1, Number(cur.page) || 1);
+      const info = {pages:0, items:0, written:0, withFinal:0, domain, from:page, cycles:Number(cur.cycles) || 0};
+      for(let k = 0; k < 5 && Date.now() - started < 36000; k++){
+        const got = await syncImportPage("/cars", page, {status:"6", domain_id:domain}, {archived:true}, started + 44000);
+        info.pages++; info.items += got; info.written += syncImportPage.lastWritten || 0; info.withFinal += syncImportPage.lastFinal || 0;
+        if(!syncImportPage.lastComplete && Date.now() - started >= 34000) break;   // не успели записать страницу — повторим её
+        if(got < SYNC_PER_PAGE){                                                    // конец набора домена: Copart → IAAI → снова Copart
+          if(domain === "3"){ domain = "1"; page = 1; } else { domain = "3"; page = 1; info.cycles++; }
+        }else page++;
+      }
+      await syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify({k:"sold_sweep", v:{domain, page, cycles:info.cycles, at:new Date().toISOString(), last:{items:info.items, written:info.written, withFinal:info.withFinal}}, updated_at:new Date().toISOString()})}).catch(() => {});
+      info.ms = Date.now() - started; info.next = {domain, page};
+      response.statusCode = 200; response.end(JSON.stringify({ok:true, ...info}));
+      soldInfo = {pages:info.pages, items:info.items, written:info.written, withFinal:info.withFinal, domain:info.domain, ms:info.ms};
+    }catch(e){ response.statusCode = 200; response.end(JSON.stringify({ok:false, error:String(e.message || e).slice(0, 200)})); soldInfo = {error:String(e.message || e).slice(0, 120)}; }
+    finally{ await releaseSyncLock("closed", soldInfo); }
     return;
   }
   if(action === "syncclosed"){
