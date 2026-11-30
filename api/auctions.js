@@ -7341,7 +7341,12 @@ const handlerInner = async function handler(request, response){
           const data = await fetchJson(`${AUCTIONS_API_BASE}/cars?${p}`).catch(e => ({error:String(e.message || e).slice(0, 80)}));
           const its = findItems(data) || [];
           let t = 0;
-          for(const it of its){ const l = (it.lots || [])[0] || it; const isT = l.is_timed_auction === true || it.is_timed_auction === true; if(isT) t++; const ty = (l.auction_type && l.auction_type.name) || String(l.auction_type || "?"); rep.byType[ty] = (rep.byType[ty] || 0) + 1; }
+          for(const it of its){ const l = (it.lots || [])[0] || it; const isT = l.is_timed_auction === true || it.is_timed_auction === true; if(isT) t++;
+            // 30.11.2026: сколько лотов фида — канадские (валюта CAD / страна ca) и есть ли искомый лот (find=<номер>)
+            const iso = String((l.location && l.location.country && l.location.country.iso) || "").toLowerCase();
+            if(iso === "ca" || String(l.currency || "").toUpperCase() === "CAD"){ rep.ca = (rep.ca || 0) + 1; }
+            if(iso) rep.iso = rep.iso || {}, rep.iso[iso] = (rep.iso[iso] || 0) + 1;
+            const fnd = String(query.get("find") || ""); if(fnd && String(l.lot || "").toLowerCase() === fnd.toLowerCase()) rep.found = {pg, lot:l.lot, sale_date:l.sale_date, currency:l.currency, iso}; const ty = (l.auction_type && l.auction_type.name) || String(l.auction_type || "?"); rep.byType[ty] = (rep.byType[ty] || 0) + 1; }
           rep.pages.push({pg, n:its.length, timed:t}); rep.timed += t; rep.seen += its.length;
           if(its.length < 1000) break;
         }
