@@ -482,7 +482,7 @@
   .lotStickyTitleV1 { flex:1; min-width:0; font-size:13px; font-weight:700; color:var(--aInk,#11141a); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .lotStickyBtnV1 { flex:none; padding:11px 18px; font-size:15px; }
   /* Чтобы контент не прятался под панелью */
-  #auctionDetail { padding-bottom:72px; }
+  #auctionDetail { padding-bottom:24px; }
 }
 .calcEstCenterV1 { justify-content:center; }
 .calcBidUsdV1 { display:block; font-style:normal; font-size:13px; color:var(--aMuted); margin-top:2px; }
