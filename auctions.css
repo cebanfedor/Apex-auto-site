@@ -2308,3 +2308,9 @@ html[data-vt-dir="prev"]::view-transition-new(root) { animation:vtInL .22s ease 
 .calcRowV2.calcLandWarnV1, .calcRowV2.calcLandWarnV1 b, .calcRowV2.calcLandWarnV1 small { color:#c4001a; }
 .calcRowV2.calcLandWarnV1 b { font-weight:800; }
 .calcRowV2.calcLandWarnV1 small { font-weight:600; }
+
+/* 30.11.2026: блок «Похожие автомобили» на странице /vin/<VIN> (перелинковка + уникальное содержание) */
+.vhSimilarV1 { list-style:none; margin:6px 0 18px; padding:0; display:grid; gap:8px; }
+.vhSimilarV1 li { margin:0; }
+.vhSimilarV1 a { display:block; padding:10px 14px; background:var(--aSurf); border:1px solid var(--aLine); border-radius:12px; color:inherit; text-decoration:none; font-size:14px; line-height:1.4; overflow-wrap:anywhere; }
+.vhSimilarV1 a:hover { border-color:var(--red,#ed0012); }

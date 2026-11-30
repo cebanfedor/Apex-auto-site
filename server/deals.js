@@ -164,6 +164,19 @@ function litersOfLot(lot){
 }
 const rnd = n => Math.round(Number(n) || 0);
 
+// Вход для ApexCalc.compute по лоту (общий для сделок и для страницы /vin/<VIN>)
+function inputFromLot(lot, price, ApexCalc, rates, location, rules){
+  const fuel = fuelOfLot(lot);
+  return {
+    lotPrice: price, auction: lot.auction === "iaai" ? "iaai" : "copart", vehicleType: vehicleTypeOfLot(lot, ApexCalc), fuel,
+    engineLiters: fuel === "electric" ? 0 : (litersOfLot(lot) || 2), curbKg: 0,
+    customsRules: rules === "2027" ? "2027" : rules === "2026" ? "2026" : undefined,
+    year: Number(lot.year) || new Date().getFullYear() - 5,
+    insurance: true, exportDocs: false, offsite: false, paymentFee: true, marginUsd: 0,
+    usdMdl: rates.usdMdl, eurMdl: rates.eurMdl, port: (location && location.autoPort) || "nj", location
+  };
+}
+
 // lot — ответ /api/auctions?action=vin. rules: "2026" | "2027" | "" (по умолчанию как на сайте)
 async function calcFromLot(lot, rules){
   if(!lot) return null;
@@ -177,14 +190,7 @@ async function calcFromLot(lot, rules){
   const auction = lot.auction === "iaai" ? "iaai" : "copart";
   const location = ch.findLocation(lot.location, auction);
   const fuel = fuelOfLot(lot);
-  const input = {
-    lotPrice: price, auction, vehicleType: vehicleTypeOfLot(lot, ApexCalc), fuel,
-    engineLiters: fuel === "electric" ? 0 : (litersOfLot(lot) || 2), curbKg: 0,
-    customsRules: rules === "2027" ? "2027" : rules === "2026" ? "2026" : undefined,
-    year: Number(lot.year) || new Date().getFullYear() - 5,
-    insurance: true, exportDocs: false, offsite: false, paymentFee: true, marginUsd: 0,
-    usdMdl: rates.usdMdl, eurMdl: rates.eurMdl, port: (location && location.autoPort) || "nj", location
-  };
+  const input = inputFromLot(lot, price, ApexCalc, rates, location, rules);
   const r = ApexCalc.compute(input);
   return {
     canada: false, locationFound: !!location, locationLabel: location ? (location.displayName || location.location || "") : "",
@@ -370,4 +376,4 @@ async function syncDeals({supabase, fetchTrack, budgetMs, batch}, out){
   return out;
 }
 
-module.exports = {processReviews, reviewMessage, calcFromLot, cleanCalc, fromTracking, mergeTracking, chatForKey, chatForDeal, syncDeals, STAGES, STAGE_KEYS, stageLabel, phoneKey, cleanDeal, publicDeal, parseTimeline, parsePhotos, parseDocs, stageMessage, sendTelegram};
+module.exports = {processReviews, reviewMessage, calcFromLot, inputFromLot, cleanCalc, fromTracking, mergeTracking, chatForKey, chatForDeal, syncDeals, STAGES, STAGE_KEYS, stageLabel, phoneKey, cleanDeal, publicDeal, parseTimeline, parsePhotos, parseDocs, stageMessage, sendTelegram};
