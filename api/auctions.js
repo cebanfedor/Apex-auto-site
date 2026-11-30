@@ -5309,6 +5309,12 @@ async function handleSyncLots(response){
         // Днём (UTC 6–20) база нужна посетителям: короче окна записи; ночью — полные.
         // Днём урезание бюджета убрано (Medium-база держит запись): обход 160 страниц должен проходиться за ~20–30 минут.
         const CH_BUDGET_MS = 12000;
+        const UP_BUDGET_MS = 42000;
+        // Опережающая загрузка страниц «ближайших торгов»: стартуем ДО обхода окна изменений, чтобы ожидание фида (~10–19 с) шло параллельно.
+        const upPre = new Map();   // "домен:страница" → обещание ответа фида
+        const upParams = di => ({next_hours_auction:String(UP_HOURS), domain_id:SYNC_DOMAINS[di]});
+        const upAhead = (di, from, n = 3, k0 = 1) => { for(let k = k0; k <= n; k++){ const key = `${di}:${from + k}`; if(!upPre.has(key) && Date.now() - started < UP_BUDGET_MS - 8000) upPre.set(key, syncPrefetch("/cars", from + k, upParams(di), Math.max(6000, Math.min(25000, started + UP_BUDGET_MS + 6000 - Date.now())))); } };
+        { const u0 = state.upcoming || (state.upcoming = {di:0, page:1, cycles:0}); if(u0.di < SYNC_DOMAINS.length) upAhead(u0.di, u0.page, 2, 0); }
         const ch = state.changes || (state.changes = {di:0, page:1});
         result.chSteps = [];
         result.stage = "changes";
@@ -5322,18 +5328,14 @@ async function handleSyncLots(response){
           await syncSetState(state).catch(() => {});   // курсор — сразу: если прогон убьют по лимиту, прогресс не потеряется
         }
         if(ch.di >= SYNC_DOMAINS.length){ ch.di = 0; ch.page = 1; ch.done_at = new Date().toISOString(); }
-        const UP_BUDGET_MS = 42000;
         const up = state.upcoming || (state.upcoming = {di:0, page:1, cycles:0});
         result.upSteps = [];
         result.stage = "upcoming";
-        const upPre = new Map();   // "домен:страница" → обещание ответа фида (опережающая загрузка: 2 страницы вперёд)
-        const upParams = di => ({next_hours_auction:String(UP_HOURS), domain_id:SYNC_DOMAINS[di]});
-        const upAhead = (di, from) => { for(let k = 1; k <= 2; k++){ const key = `${di}:${from + k}`; if(!upPre.has(key) && Date.now() - started < UP_BUDGET_MS - 8000) upPre.set(key, syncPrefetch("/cars", from + k, upParams(di), Math.max(6000, Math.min(25000, started + UP_BUDGET_MS + 6000 - Date.now())))); } };
         while(Date.now() - started < UP_BUDGET_MS && up.di < SYNC_DOMAINS.length && Date.now() - started >= 0){
           const t0 = stepT();
           const pk = `${up.di}:${up.page}`;
           const pre = upPre.get(pk) || null; upPre.delete(pk);
-          upAhead(up.di, up.page);
+          upAhead(up.di, up.page, 3);
           const got = await syncImportPage("/cars", up.page, upParams(up.di), {}, started + UP_BUDGET_MS, {}, pre);
           result.imported += Math.max(0, syncImportPage.lastWritten - syncImportPage.lastUnchanged);
           result.upSteps.push(`up d${SYNC_DOMAINS[up.di]} p${up.page}: ${got} (same ${syncImportPage.lastUnchanged}) in ${stepT() - t0}ms`);
