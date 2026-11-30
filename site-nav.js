@@ -289,7 +289,9 @@
   // Кнопка «Я новичок» (FAQ простыми словами) — на всех публичных страницах.
   try{
     if(!/^\/(admin|api|invoice)(\/|$)/.test(location.pathname)){
-      var nw = document.createElement("script"); nw.src = "/newbie.js?v=v4"; nw.defer = true; document.head.appendChild(nw);
+      var nw = document.createElement("script"); nw.src = "/newbie.js?v=v5"; nw.defer = true; document.head.appendChild(nw);
+      // Подсказки к терминам — только там, где есть тело статьи
+      if(document.querySelector(".guideBody")){ var gl = document.createElement("script"); gl.src = "/glossary.js?v=v1"; gl.defer = true; document.head.appendChild(gl); }
     }
   }catch(_){}
   // Плашка расхода auctionsapi — только в браузере, где был вход админа (флаг ставит админка и страница лота).

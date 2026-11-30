@@ -79,6 +79,60 @@
     }
   };
 
+
+  // Мини-тест «Подойдёт ли вам авто из-за границы?» (30.11.2026): 5 утверждений, ответ «Да»/«Нет». Вывод честный: не подошло — подсказываем «Авто в пути» и покупку в Молдове.
+  var QZ = {
+    ru: {
+      btn: "Тест: подойдёт ли вам авто из-за границы?", of: "Вопрос", back: "← Назад к вопросам", yes: "Да", no: "Нет", again: "Пройти заново",
+      qs: [
+        "Я могу подождать машину 2–3 месяца.",
+        "Я понимаю, что на аукционе машины продают «как есть», без гарантии, и некоторым нужен ремонт.",
+        "Меня устраивает платить официально, через банк по счёту и частями (аванс, лот, потом доставка и растаможка).",
+        "Я готов, что лот может достаться другому и поиск займёт больше времени.",
+        "Я готов дать удостоверение личности и подписать договор."
+      ],
+      res: {
+        ok: ["Вам, скорее всего, подойдёт", "Вы понимаете, как это устроено, и готовы к срокам и правилам. Напишите бюджет и пожелания, посчитаем цену под ключ ещё до ставки."],
+        maybe: ["Возможно, подойдёт, но есть нюансы", "Часть условий вас смущает, это нормально. Для начала посмотрите машины «в пути»: они уже едут, цену и сроки видно сразу. Или спросите нас, что именно вызывает сомнения."],
+        no: ["Лучше выбрать другой путь", "Авто из-за границы требует времени и готовности к рискам. Если машина нужна быстро или без нюансов, надёжнее купить в Молдове или взять машину «в пути», которая уже в дороге. Мы можем помочь с этим."]
+      },
+      ctaTg: "Написать в Telegram", ctaTransit: "Машины в пути", ctaHow: "Как мы работаем"
+    },
+    ro: {
+      btn: "Test: vi se potrivește o mașină din străinătate?", of: "Întrebarea", back: "← Înapoi la întrebări", yes: "Da", no: "Nu", again: "Reia testul",
+      qs: [
+        "Pot aștepta mașina 2–3 luni.",
+        "Înțeleg că la licitații mașinile se vând «ca atare», fără garanție, iar unele necesită reparații.",
+        "Mă simt confortabil să plătesc oficial, prin bancă, pe bază de factură și în rate (avans, lot, apoi livrare și vamă).",
+        "Accept că lotul poate fi câștigat de altcineva și că găsirea mașinii poate dura mai mult.",
+        "Sunt gata să prezint actul de identitate și să semnez un contract."
+      ],
+      res: {
+        ok: ["Cel mai probabil vi se potrivește", "Înțelegeți cum funcționează și sunteți pregătit pentru termene și reguli. Scrieți-ne bugetul și dorințele, calculăm prețul la cheie înainte de ofertă."],
+        maybe: ["Poate vi se potrivește, dar sunt nuanțe", "Unele condiții vă fac să ezitați, e normal. Începeți cu mașinile «în drum»: sunt deja pe drum, prețul și termenele se văd imediat. Sau întrebați-ne ce anume vă îngrijorează."],
+        no: ["Mai bine alegeți altă cale", "O mașină din străinătate cere timp și disponibilitatea de a accepta riscuri. Dacă vă trebuie rapid sau fără nuanțe, e mai sigur să cumpărați în Moldova sau o mașină «în drum». Vă putem ajuta și cu asta."]
+      },
+      ctaTg: "Scrie pe Telegram", ctaTransit: "Mașini în drum", ctaHow: "Cum lucrăm"
+    },
+    en: {
+      btn: "Quiz: is a car from abroad right for you?", of: "Question", back: "← Back to questions", yes: "Yes", no: "No", again: "Take it again",
+      qs: [
+        "I can wait 2–3 months for the car.",
+        "I understand that auction cars are sold “as is”, with no warranty, and some need repairs.",
+        "I'm fine paying officially, through a bank by invoice and in parts (advance, lot, then delivery and customs).",
+        "I accept that the lot may go to someone else and the search may take longer.",
+        "I'm ready to provide an ID card and sign a contract."
+      ],
+      res: {
+        ok: ["It will most likely suit you", "You understand how it works and are ready for the timing and rules. Send us your budget and wishes, we'll calculate the turnkey price before you bid."],
+        maybe: ["It may suit you, with some caveats", "Some conditions give you pause, and that's normal. Start with cars “in transit”: they're already on the way, and the price and timing are visible at once. Or ask us what exactly worries you."],
+        no: ["Another route may be better", "A car from abroad takes time and a readiness to accept some risk. If you need a car quickly or without caveats, it's safer to buy in Moldova or take a car “in transit”. We can help with that too."]
+      },
+      ctaTg: "Write on Telegram", ctaTransit: "Cars in transit", ctaHow: "How we work"
+    }
+  };
+  var QZ_LINKS = {ru: {transit: "/in-transit", how: "/how-we-work"}, ro: {transit: "/in-transit?lang=ro", how: "/ro/cum-lucram"}, en: {transit: "/in-transit?lang=en", how: "/en/how-we-work"}};
+
   function lang(){
     var l = window.APEX_LANG;
     if(!l){ try{ l = new URLSearchParams(location.search).get("lang") || ""; }catch(_){ l = ""; } }
@@ -129,6 +183,22 @@
     ".nwbAnsV1 a:hover{text-decoration:underline}",
     ".nwbStillV1{margin-top:14px;padding:14px;border-radius:12px;background:#f6f8fb;text-align:center;font-size:13.5px;color:#3a4150}",
     ".nwbStillV1 a{display:inline-flex;margin-top:8px;align-items:center;justify-content:center;min-height:42px;padding:0 18px;border-radius:12px;background:#14181f;color:#fff;font-weight:700;text-decoration:none}",
+    ".nwbQuizBtnV1{margin-top:2px;min-height:46px;padding:0 16px;border-radius:12px;border:1px dashed #ed0012!important;background:#fff5f6!important;color:#c8000f!important}",
+    ".nwbQzV1{padding:6px 4px 4px}",
+    ".nwbQzBarV1{height:6px;border-radius:99px;background:#eef0f4;overflow:hidden}",
+    ".nwbQzBarV1 i{display:block;height:100%;background:#ed0012;border-radius:99px;transition:width .25s}",
+    ".nwbQzNumV1{margin:14px 0 6px;font:800 12px/1 var(--font,Inter,system-ui,sans-serif);letter-spacing:.07em;text-transform:uppercase;color:#6b7484}",
+    ".nwbQzQV1{margin:0 0 16px;font:800 19px/1.3 var(--font,Inter,system-ui,sans-serif);letter-spacing:-.01em;color:#14181f}",
+    ".nwbQzTxtV1{margin:-6px 0 16px;font-size:14.5px;line-height:1.6;color:#3a4150}",
+    ".nwbQzBtnsV1{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}",
+    ".nwbQzBtnsV1 button{min-height:52px;border-radius:12px;border:1px solid #e3e7ee;background:#fff;color:#14181f;font:800 16px/1 var(--font,Inter,system-ui,sans-serif);cursor:pointer}",
+    ".nwbQzBtnsV1 button:hover{border-color:#ed0012;color:#ed0012}",
+    ".nwbQzBtnsV1 .isMainV1{background:#ed0012;border-color:#ed0012;color:#fff}",
+    ".nwbQzBtnsV1 .isMainV1:hover{background:#c8000f;color:#fff}",
+    ".nwbQzBackV1{display:block;width:100%;min-height:40px;margin-top:6px;border:0;background:none;color:#6b7484;font:700 13.5px/1 var(--font,Inter,system-ui,sans-serif);cursor:pointer}",
+    ".nwbQzBackV1:hover{color:#14181f}",
+    ".nwbQzScoreV1{display:inline-block;margin-bottom:10px;padding:5px 12px;border-radius:99px;background:#eef0f4;font:800 13px/1 var(--font,Inter,system-ui,sans-serif);color:#14181f}",
+    ".isokV1 .nwbQzScoreV1{background:#e3f6ea;color:#12713a}.ismaybeV1 .nwbQzScoreV1{background:#fff2d6;color:#8a5a00}.isnoV1 .nwbQzScoreV1{background:#fde6e8;color:#b0000e}",
     "@media (max-width:820px){",
     ".nwbBtnV1{left:12px;bottom:calc(66px + env(safe-area-inset-bottom));height:42px;font-size:13.5px}",
     "body.mBarLotV1 .nwbBtnV1{bottom:calc(76px + env(safe-area-inset-bottom))}",
@@ -152,6 +222,11 @@
     btn.addEventListener("click", open);
     wrap.addEventListener("click", function(e){
       if(e.target.classList.contains("nwbVeilV1") || e.target.closest(".nwbCloseV1")) close();
+      var qb = e.target.closest("[data-nwb-quiz]");
+      if(qb){ e.preventDefault(); quizStart(); return; }
+      var qa2 = e.target.closest("[data-nwb-qans]");
+      if(qa2){ e.preventDefault(); quizAnswer(qa2.getAttribute("data-nwb-qans") === "1"); return; }
+      if(e.target.closest("[data-nwb-qback]")){ e.preventDefault(); curLang = ""; render(); return; }
       var pick = e.target.closest("[data-nwb-pick]");
       if(pick){ e.preventDefault(); startWizard(); }
       var a = e.target.closest("a[href]");
@@ -180,10 +255,39 @@
         + '<div class="nwbHeadV1"><h2>' + esc(t.title) + '</h2><p>' + esc(t.sub) + '</p><button type="button" class="nwbCloseV1" aria-label="' + esc(t.close) + '">&times;</button></div>'
         + '<div class="nwbBodyV1">'
           + '<div class="nwbQuickV1"><a class="isMainV1" href="/auctions?wizard=1" data-nwb-pick="1" data-nwb="pick">' + esc(t.pick) + '</a>'
-          + '<div class="nwbQuickRowV1"><a href="' + esc(t.links.how[1]) + '" data-nwb="how">' + esc(t.how) + '</a><a href="' + TG + '" target="_blank" rel="noopener" data-nwb="tg">' + esc(t.tg) + '</a></div></div>'
+          + '<div class="nwbQuickRowV1"><a href="' + esc(t.links.how[1]) + '" data-nwb="how">' + esc(t.how) + '</a><a href="' + TG + '" target="_blank" rel="noopener" data-nwb="tg">' + esc(t.tg) + '</a></div>'
+          + '<button type="button" class="nwbQuizBtnV1" data-nwb-quiz="1">' + esc(QZ[l].btn) + '</button></div>'
           + '<h3 class="nwbH3V1">' + esc(t.qaTitle) + '</h3>' + qa
           + '<div class="nwbStillV1">' + esc(t.still) + '<br><a href="' + TG + '" target="_blank" rel="noopener" data-nwb="tg">' + esc(t.ask) + '</a></div>'
         + '</div></div>';
+  }
+
+  var qzStep = 0, qzYes = 0;
+  function quizBody(html){ var b = wrap.querySelector(".nwbBodyV1"); if(b){ b.innerHTML = html; b.scrollTop = 0; } }
+  function quizStart(){ qzStep = 0; qzYes = 0; track("newbie_click:quiz"); quizShow(); }
+  function quizShow(){
+    var q = QZ[lang()], n = q.qs.length;
+    quizBody('<div class="nwbQzV1"><div class="nwbQzBarV1"><i style="width:' + Math.round(qzStep / n * 100) + '%"></i></div>'
+      + '<div class="nwbQzNumV1">' + esc(q.of) + ' ' + (qzStep + 1) + ' / ' + n + '</div>'
+      + '<h3 class="nwbQzQV1">' + esc(q.qs[qzStep]) + '</h3>'
+      + '<div class="nwbQzBtnsV1"><button type="button" class="isMainV1" data-nwb-qans="1">' + esc(q.yes) + '</button><button type="button" data-nwb-qans="0">' + esc(q.no) + '</button></div>'
+      + '<button type="button" class="nwbQzBackV1" data-nwb-qback="1">' + esc(q.back) + '</button></div>');
+  }
+  function quizAnswer(yes){
+    var q = QZ[lang()];
+    if(yes) qzYes++;
+    qzStep++;
+    if(qzStep < q.qs.length){ quizShow(); return; }
+    var kind = qzYes >= 4 ? "ok" : qzYes >= 2 ? "maybe" : "no", r = q.res[kind], l = lang(), ln = QZ_LINKS[l];
+    track("newbie_click:quiz" + kind);
+    quizBody('<div class="nwbQzV1 isResV1 is' + kind + 'V1"><div class="nwbQzScoreV1">' + qzYes + ' / ' + q.qs.length + '</div>'
+      + '<h3 class="nwbQzQV1">' + esc(r[0]) + '</h3><p class="nwbQzTxtV1">' + esc(r[1]) + '</p>'
+      + '<div class="nwbQuickV1">'
+      + (kind === "ok" ? '<a class="isMainV1" href="' + TG + '" target="_blank" rel="noopener" data-nwb="tg">' + esc(q.ctaTg) + '</a>'
+        : '<a class="isMainV1" href="' + esc(ln.transit) + '" data-nwb="transit">' + esc(q.ctaTransit) + '</a>')
+      + '<div class="nwbQuickRowV1"><a href="' + esc(ln.how) + '" data-nwb="how">' + esc(q.ctaHow) + '</a>'
+      + (kind === "ok" ? '<button type="button" data-nwb-quiz="1">' + esc(q.again) + '</button>' : '<a href="' + TG + '" target="_blank" rel="noopener" data-nwb="tg">' + esc(q.ctaTg) + '</a>') + '</div></div>'
+      + '<button type="button" class="nwbQzBackV1" data-nwb-qback="1">' + esc(q.back) + '</button></div>');
   }
   var lastFocus = null;
   function open(){
