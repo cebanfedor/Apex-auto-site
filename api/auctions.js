@@ -4444,11 +4444,12 @@ async function logGuideMiss(q, {src, band, observed, observedSrc}){
 // (computeComps — уже с весами по близости и по состоянию лота: хороший экземпляр у верха своего диапазона, убитый у низа)
 // перетягивают вилку к себе. Вес архива растёт с числом продаж; середина не может уйти от медианы архива дальше допуска
 // (±20% при ≥6 продаж, ±35% при 3–5). Работает в обе стороны (архив дороже оценки — вилка тоже поднимается).
-function calibrateToArchive(band, cc){
+const CAL_DEFAULT = {w:[0.9, 0.85, 0.65], tol:[0.2, 0.35]};   // [≥12, 6–11, 3–5 продаж], [допуск при ≥6, допуск при 3–5]
+function calibrateToArchive(band, cc, opts){
   if(!band || !(band.mid > 0) || !cc || !(cc.count >= 3) || !(cc.median > 0)) return null;
-  const n = cc.count;
-  const wA = n >= 12 ? 0.9 : n >= 6 ? 0.85 : 0.65;
-  const tol = n >= 6 ? 0.2 : 0.35;
+  const P = opts || CAL_DEFAULT, n = cc.count;
+  const wA = n >= 12 ? P.w[0] : n >= 6 ? P.w[1] : P.w[2];
+  const tol = n >= 6 ? P.tol[0] : P.tol[1];
   const r100 = v => Math.round(v / 100) * 100;
   const aLo = Number(cc.p25) > 0 ? cc.p25 : cc.median, aHi = Number(cc.p75) > 0 ? cc.p75 : cc.median;
   let lo = band.lo * (1 - wA) + aLo * wA, mid = band.mid * (1 - wA) + cc.median * wA, hi = band.hi * (1 - wA) + aHi * wA;
@@ -7864,6 +7865,10 @@ const handlerInner = async function handler(request, response){
       const errs = [], inBand = [], widths = [], gErrs = [], gIn = [], gRatio = [], gIn10 = [], gIn15 = [], gIn20 = []; let nulls = 0;
       // ACV-оценка (?action=acvcalib калибровка) и «как в проде» смесь comps+ACV — те же метрики, что у formula/comps.
       const aErrs = [], aIn = [], aIn20 = [], bErrs = [], bIn = []; let aNoAcv = 0;
+      // 04.12.2026: какой вариант калибровки по архиву (calibrateToArchive) точнее — сравнение на тех же leave-one-out продажах.
+      // База = «таблица+ACV» (как в проде), если нет строки таблицы — ACV-оценка; вариант применяется к ней.
+      const CAL_VARIANTS = {cur:CAL_DEFAULT, mid:{w:[0.5, 0.45, 0.3], tol:[0.3, 0.45]}, soft:{w:[0.35, 0.3, 0.2], tol:[0.4, 0.5]}, guard:{w:[0, 0, 0], tol:[0.4, 0.5]}};
+      const calErr = {base:[]}; for(const k of Object.keys(CAL_VARIANTS)) calErr[k] = [];
       const sample = rows.filter(r => !r.heavy && r.year >= 2012 && (!fuelFilterId || effFuel(r) === fuelFilterId)).slice(0, 400);
       for(const r of sample){
         if(!genCache.has(r.year)) genCache.set(r.year, await resolveGenRange(modelId, r.year, ""));
@@ -7896,6 +7901,26 @@ const handlerInner = async function handler(request, response){
                 tbIn20.push(Math.abs(r.final_bid - bMid) / bMid <= .2 ? 1 : 0);
               }
             }else tbNoAcv++;
+          }
+        }
+        // --- симуляция калибровки: база (таблица+ACV или только ACV) → calibrateToArchive с разными параметрами ---
+        {
+          let baseMid = null;
+          if(r.acv > 500){
+            const ab0 = priceGuide.estimateFromAcv(r.acv, rCoef, r.odometer_mi, {airbags:r.airbags, keys:r.keys, fuel:effFuel(r)});
+            if(ab0){
+              baseMid = ab0.mid;
+              if(mkName && guideRows.length){
+                const row0 = priceGuide.matchGuide(guideRows, {make:mkName, model:mdName, title:r.title, gen:((tableGens(modelId) || []).find(x => x.from === g.genFrom) || {}).name || "", year:r.year, fuel:FUEL_TXT[effFuel(r)] || ""});
+                if(row0){ const tb0 = priceGuide.guideBand(row0.base_price * priceGuide.mileageFactor(r.odometer_mi), row0.k, rCoef); const w0 = guideAcvWeight(tb0.mid, ab0.mid, effFuel(r)); baseMid = tb0.mid * (1 - w0) + ab0.mid * w0; }
+              }
+            }
+          }
+          if(baseMid > 0){
+            const e = v => Math.abs(v - r.final_bid) / r.final_bid;
+            calErr.base.push(e(baseMid));
+            const band0 = {lo:baseMid * 0.9, mid:baseMid, hi:baseMid * 1.15};
+            for(const [k, P] of Object.entries(CAL_VARIANTS)){ const c0 = calibrateToArchive(band0, st, P); calErr[k].push(e(c0 ? c0.mid : baseMid)); }
           }
         }
         const gb = dataGuideBase(rest, g, effFuel(r), r.year);
@@ -7950,6 +7975,7 @@ const handlerInner = async function handler(request, response){
         blend:{tested:bErrs.length, medianAbsErrPct:bErrs.length ? Math.round(med(bErrs) * 100) : null,
           within25pct:bErrs.length ? Math.round(bErrs.filter(e => e <= .25).length / bErrs.length * 100) : null,
           insideBandPct:bIn.length ? Math.round(bIn.reduce((x, y) => x + y, 0) / bIn.length * 100) : null},
+        calib:Object.fromEntries(Object.entries(calErr).map(([k, a]) => [k, {n:a.length, medianAbsErrPct:a.length ? Math.round(med(a) * 100) : null, within25pct:a.length ? Math.round(a.filter(x => x <= .25).length / a.length * 100) : null, p80AbsErrPct:a.length ? Math.round(pct(a, .8) * 100) : null}])),
         formula:{tested:gErrs.length, medianAbsErrPct:gErrs.length ? Math.round(med(gErrs) * 100) : null,
           within25pct:gErrs.length ? Math.round(gErrs.filter(e => e <= .25).length / gErrs.length * 100) : null,
           insideBandPct:gIn.length ? Math.round(gIn.reduce((x, y) => x + y, 0) / gIn.length * 100) : null,
