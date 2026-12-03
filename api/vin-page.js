@@ -156,6 +156,8 @@ module.exports = async function(req, res){
   }
 
   const lot = archive.lot || null;
+  let extra = {turnkey:null, market:null, similar:[]};
+  if(lot){ try{ extra = await require("../server/vin-extra").gather(req, lot, vin); }catch(e){ /* дополнительные блоки — best-effort */ } }
   const history = archive.history || [];
   const lots = Array.isArray(archive.lots) ? archive.lots : [];
   const soldEntries = history.filter(e => e.status === "sold");
@@ -240,6 +242,11 @@ module.exports = async function(req, res){
     L3("Да. Apex Auto покупает автомобили на Copart и IAAI, организует доставку в порт, морем в Европу и в Кишинёв и растаможку. Рассчитаем стоимость под ключ по этому VIN.", "Da. Apex Auto cumpără mașini de pe Copart și IAAI, organizează transportul spre port, pe mare spre Europa și Chișinău, plus vămuirea. Calculăm costul la cheie pentru acest VIN.", "Yes. Apex Auto buys cars at Copart and IAAI and handles shipping to the port, sea freight to Europe and Chisinau, and customs. We can quote the turnkey price for this VIN.")]);
   faq.push([L3("Как проверить историю аукциона по VIN?", "Cum verific istoricul licitației după VIN?", "How do I check auction history by VIN?"),
     L3("Введите VIN в строку поиска на сайте: мы покажем все заходы машины на торги Copart и IAAI, ставки и цены продажи, повторные выставления и фото.", "Introduceți VIN-ul în căutare: afișăm toate aparițiile mașinii la licitațiile Copart și IAAI, ofertele și prețurile de vânzare, relistările și pozele.", "Enter the VIN in the site search: we show every Copart and IAAI auction appearance of the car, bids and sold prices, relistings and photos.")]);
+  let extraHtml = "";
+  try{
+    const ex = require("../server/vin-extra").render(extra, lot, {lang, L3, name, vin, isSold});
+    extraHtml = ex.html; ex.faq.forEach(f => faq.push(f));
+  }catch(e){ extraHtml = ""; }
   const faqHtml = `<section class="vhFaqV1"><h2>${escHtml(L3("Частые вопросы", "Întrebări frecvente", "FAQ"))}</h2>${faq.map(f => `<details><summary>${escHtml(f[0])}</summary><p>${escHtml(f[1])}</p></details>`).join("")}</section>`;
 
   const activeHtml = activeHref ? `<div class="vhActiveV1"><span>${escHtml(t.activeNote)}</span><a class="dbBtnPrimary" href="${activeHref}">${escHtml(t.goLot)}</a></div>` : "";
@@ -252,6 +259,7 @@ module.exports = async function(req, res){
     ${photosHtml}
     ${factsTable}
     ${activeHtml}
+    ${extraHtml}
     <h2 class="vhH2V1">${escHtml(L3("История торгов по VIN", "Istoricul licitațiilor după VIN", "Auction history by VIN"))}</h2>
     ${history.length ? `
     <table class="vhTableV1">

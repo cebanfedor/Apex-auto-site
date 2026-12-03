@@ -300,7 +300,7 @@ async function tgApi(token, method, body){
   return payload.result;
 }
 // Разрешённые хосты фото (админ-only, но подстраховка от произвольных URL).
-const TG_PHOTO_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(apexauto\.md|copart\.com|iaai\.com|import-motor\.com|lionwood\.software|w8shipping\.com)\//i;
+const TG_PHOTO_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(apexauto\.md|copart\.com|iaai\.com|import-motor\.com|lionwood\.software|w8shipping\.com|encar\.com|auctionsapi\.com|kar-media\.com|openlane\.(?:ca|com))\//i;
 function tgChannelLink(chatId, messageId){
   const u = String(chatId || "").replace(/^@/, "");
   return (u && !/^-?\d/.test(u) && messageId) ? `https://t.me/${u}/${messageId}` : "";
@@ -6743,6 +6743,7 @@ const handlerInner = async function handler(request, response){
   if(action.startsWith("alert")){
     const alerts = require("../server/alerts").create({
       sb:syncSbFetch, searchFromDb, sendJson, readBody,
+      catSearch:async p => require("./catalog").doSearch(p), catRates:() => require("./catalog").getRates(),
       liveLot:async id => {
         const [auction, lotNo] = String(id).split("-");
         const lot = await fetchDetail(new URLSearchParams({auction, lot:lotNo}));

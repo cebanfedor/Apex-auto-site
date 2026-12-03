@@ -537,6 +537,7 @@ module.exports = async function handler(req, res){
   }
 };
 module.exports.getRates = getRates;
+module.exports.doSearch = doSearch;
 module.exports.catalogFacts = catalogFacts;
 module.exports.catalogShowcase = catalogShowcase;
 module.exports.showcaseItem = showcaseItem;

@@ -500,8 +500,9 @@
       + '<h1><span class="lot-head__title" data-no-i18n="true">' + esc(title) + '</span>' + (car.badge ? ' <span class="lot-head__trim" data-no-i18n="true">' + esc(car.badge) + '</span>' : "") + '</h1>'
       + (car.vin ? '<button type="button" class="lot-head__vin" data-copy="' + esc(String(car.vin).toUpperCase()) + '" data-copy-message="' + esc(T("VIN скопирован")) + '" aria-label="' + esc(T("Скопировать VIN")) + '"><span class="lot-head__vin-label">VIN</span><span class="num" data-no-i18n="true">' + esc(String(car.vin).toUpperCase()) + '</span>' + (ART.copy || I.copy) + '</button>' : "")
       + '</div>'
-      + '<div class="lot-head__actions">' + favBtnHtml("lot-icon-btn") + shareHtml + '</div>'
+      + '<div class="lot-head__actions">' + favBtnHtml("lot-icon-btn") + shareHtml + tgBtnHtml() + '</div>'
       + '<div class="lot-chips">' + chips + '</div>';
+    tgBtnInit();
   }
   // Чип «Состояние · …» с выпадающей сводкой по техосмотру и страховой истории — как у эталона (.lot-cond)
   function condChipHtml(){
@@ -555,6 +556,115 @@
     var go = e.target.closest("[data-go]");
     if(go){ e.preventDefault(); scrollToSection(go.getAttribute("data-go")); }
   });
+
+
+  // ---- «В Telegram»: публикация машины в канал (только админ), как кнопка «📣 В Telegram» на странице лота аукционов ----
+  // 04.12.2026 (Федор: «и кнопка поделиться лотом в телеграм также чтоб была»). Серверный постинг — api/auctions?action=tgpost
+  // (бот и канал из env), здесь только окно: подпись (RU/RO, редактируется), выбор фото и кнопка «Опубликовать».
+  var tgAdmin = null;
+  var TG_PHONE = "068-832-032", TG_HANDLE = "@fedukusa";
+  function tgBtnHtml(){
+    var ico = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.9 4.3 18.7 19.4c-.2 1-.9 1.3-1.7.8l-4.8-3.6-2.3 2.2c-.3.3-.5.5-1 .5l.4-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.6 13 1.9 11.5c-1-.3-1-1 .2-1.5L20.4 2.9c.9-.3 1.7.2 1.5 1.4z"/></svg>';
+    return '<button type="button" class="lot-icon-btn catTgBtnV1" data-tg-open hidden aria-label="Опубликовать в Telegram-канал" title="Опубликовать в Telegram-канал" data-no-i18n="true">' + ico + '</button>';
+  }
+  function tgBtnInit(){
+    var show = function(){ document.querySelectorAll(".catTgBtnV1").forEach(function(b){ b.hidden = false; }); };
+    if(tgAdmin === true){ show(); return; }
+    if(tgAdmin === false) return;
+    tgAdmin = false;                                   // один запрос на страницу; у не-админа tgdiag → 401, кнопка остаётся скрытой
+    fetch("/api/auctions?action=tgdiag", {credentials:"same-origin"}).then(function(r){ return r.ok ? r.json() : null; }).then(function(d){
+      if(d && d.ok){ tgAdmin = true; try{ localStorage.setItem("apexAdminV1", "1"); }catch(e){} show(); }
+    }).catch(function(){});
+  }
+  var TG_TX = {
+    ru:{src:CA ? "Канада · дилерский аукцион" : "Корея", km:"км", mileage:"Пробег", price:"Цена", turnkey:"Под ключ в Кишинёве", withCustoms:"с таможней", noCustoms:"без растаможки",
+        fuel:{1:"Дизель",2:"Электро",3:"Гибрид",4:"Бензин",5:"Газ",6:"Гибкое топливо",7:"Водород",8:"Этанол"}, trans:{1:"АКПП",2:"МКПП"}, link:"Смотреть на сайте", contact:"Связь с Федором", insp:"Есть отчёт о состоянии"},
+    ro:{src:CA ? "Canada · licitație pentru dealeri" : "Coreea", km:"km", mileage:"Rulaj", price:"Preț", turnkey:"La cheie în Chișinău", withCustoms:"cu vămuire", noCustoms:"fără vămuire",
+        fuel:{1:"Diesel",2:"Electric",3:"Hibrid",4:"Benzină",5:"Gaz",6:"Combustibil flexibil",7:"Hidrogen",8:"Etanol"}, trans:{1:"Automată",2:"Manuală"}, link:"Vezi pe site", contact:"Contact Fedor", insp:"Are raport de stare"}
+  };
+  function tgEsc(s){ return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+  function tgTurnkey(){
+    try{
+      if(CA){ var qc = caQuote(); return qc ? {usd:qc.totalUsd, partial:qc.noEngine || !!(qc.r && qc.r.dispatchUnknown)} : null; }
+      var inp = kcInput(); if(!inp || !window.KoreaCalc) return null;
+      var q = window.KoreaCalc.quote(inp); return q ? {usd:q.totalUsd, partial:!!(q.incomplete && q.incomplete.length)} : null;
+    }catch(e){ return null; }
+  }
+  function tgCaption(lang){
+    var X = TG_TX[lang] || TG_TX.ru, car = state.car, ls = state.listing || {};
+    var L = [];
+    L.push("🚗 <b>" + tgEsc(titleOf(car, ls)) + (car.badge ? " " + tgEsc(car.badge) : "") + "</b>");
+    L.push("📍 " + tgEsc(X.src));
+    if(ls.odometer != null && Number(ls.odometer) > 0) L.push("🛣 " + X.mileage + ": " + fmtNum(ls.odometer) + " " + X.km);
+    var tech = [];
+    if(car.fuel && X.fuel[car.fuel.id]) tech.push(X.fuel[car.fuel.id]);
+    var ev = car.fuel && car.fuel.id === 2;
+    if(!ev && Number(car.engine_volume) > 0) tech.push((Math.round(car.engine_volume / 100) / 10).toFixed(1) + " " + (lang === "ro" ? "l" : "л"));
+    if(car.transmission && X.trans[car.transmission.id]) tech.push(X.trans[car.transmission.id]);
+    if(tech.length) L.push("⚙️ " + tgEsc(tech.join(" · ")));
+    var pr = caPriceOrZero(ls), usd = pr ? toUsd(pr.amount, pr.cur) : null;
+    if(pr && usd > 0) L.push("💵 " + (lang === "ru" && pr.label && uiLang() === "ru" ? tgEsc(pr.label) : X.price) + ": ≈ $" + fmtNum(Math.round(usd / 10) * 10));
+    var tk = tgTurnkey();
+    if(tk && tk.usd > 0) L.push("🔑 " + X.turnkey + ": ≈ $" + fmtNum(Math.round(tk.usd / 10) * 10) + " (" + (tk.partial ? X.noCustoms : X.withCustoms) + ")");
+    if(car.has_inspections) L.push("✅ " + X.insp);
+    L.push("");
+    L.push("🔗 " + X.link + ": " + location.origin + BASE + "/" + catSlug(car));
+    L.push("📞 " + X.contact + ": " + TG_PHONE + " · " + TG_HANDLE);
+    return L.join("\n");
+  }
+  // Фото: сначала брендовая карточка сайта (всегда доступна Telegram), затем реальные снимки (копия провайдера → оригинал)
+  function tgPhotos(){
+    var out = [], car = state.car, id = String(car.id);
+    out.push({url:location.origin + "/og/cat/" + (CA ? "ca" : "kr") + "/" + encodeURIComponent(id) + "?v=2", thumb:"", brand:true});
+    ((state.listing && state.listing.images) || []).slice(0, 24).forEach(function(im){
+      if(!im) return;
+      var u = im.downloaded || im.original || im.preview;
+      if(u) out.push({url:u, thumb:im.preview || im.downloaded || im.original || u});
+    });
+    return out;
+  }
+  function tgClose(){ var m = document.getElementById("catTgModalV1"); if(m) m.remove(); document.body.classList.remove("catTgOpenV1"); }
+  function tgOpen(){
+    tgClose();
+    var photos = tgPhotos(), lang = "ru";
+    var m = document.createElement("div"); m.id = "catTgModalV1"; m.className = "catTgModalV1"; m.setAttribute("data-no-i18n", "true");
+    m.innerHTML = '<div class="catTgBoxV1" role="dialog" aria-modal="true" aria-label="Публикация в Telegram">'
+      + '<div class="catTgHeadV1"><b>Публикация в Telegram-канал</b><div class="catTgLangV1"><button type="button" data-tg-lang="ru" class="is-on">RU</button><button type="button" data-tg-lang="ro">RO</button></div><button type="button" class="catTgXV1" data-tg-close aria-label="Закрыть">×</button></div>'
+      + '<textarea id="catTgCapV1" rows="11" spellcheck="false"></textarea>'
+      + '<div class="catTgPhotosV1">' + photos.map(function(p, i){
+          return '<label class="catTgPhV1' + (p.brand || i <= 3 ? " is-on" : "") + '" title="' + (p.brand ? "Брендовая карточка сайта" : "Фото " + i) + '"><input type="checkbox" data-tg-photo="' + i + '"' + (p.brand || i <= 3 ? " checked" : "") + '>'
+            + (p.brand ? '<span class="catTgBrandV1">Apex<br>Auto</span>' : '<img src="' + tgEsc(p.thumb) + '" alt="" loading="lazy" referrerpolicy="no-referrer">') + '</label>';
+        }).join("") + '</div>'
+      + '<p class="catTgNoteV1" id="catTgMsgV1">Отмечено фото уходят альбомом (до 10). Подпись можно править.</p>'
+      + '<div class="catTgFootV1"><button type="button" class="catTgGhostV1" data-tg-close>Отмена</button><button type="button" class="catTgSendV1" id="catTgSendV1">Опубликовать</button></div></div>';
+    document.body.appendChild(m); document.body.classList.add("catTgOpenV1");
+    var cap = m.querySelector("#catTgCapV1"); cap.value = tgCaption(lang);
+    var msg = m.querySelector("#catTgMsgV1");
+    m.addEventListener("click", function(e){
+      if(e.target === m || e.target.closest("[data-tg-close]")){ tgClose(); return; }
+      var lb = e.target.closest("[data-tg-lang]");
+      if(lb){ lang = lb.getAttribute("data-tg-lang"); m.querySelectorAll("[data-tg-lang]").forEach(function(b){ b.classList.toggle("is-on", b === lb); }); cap.value = tgCaption(lang); return; }
+    });
+    m.querySelectorAll("[data-tg-photo]").forEach(function(c){ c.addEventListener("change", function(){ c.parentNode.classList.toggle("is-on", c.checked); }); });
+    m.querySelector("#catTgSendV1").addEventListener("click", function(){
+      var btn = this, urls = [];
+      m.querySelectorAll("[data-tg-photo]").forEach(function(c){ if(c.checked) urls.push(photos[Number(c.getAttribute("data-tg-photo"))].url); });
+      btn.disabled = true; btn.textContent = "Публикуем…"; msg.textContent = ""; msg.className = "catTgNoteV1";
+      fetch("/api/auctions?action=tgpost", {method:"POST", credentials:"same-origin", headers:{"content-type":"application/json"}, body:JSON.stringify({caption:cap.value, photos:urls.slice(0, 10)})})
+        .then(function(r){ return r.json().catch(function(){ return {}; }); })
+        .then(function(d){
+          if(!d || !d.ok) throw new Error((d && d.error) || "Не удалось опубликовать");
+          msg.className = "catTgNoteV1 is-ok";
+          msg.innerHTML = "Опубликовано" + (d.link ? ' · <a href="' + tgEsc(d.link) + '" target="_blank" rel="noopener">открыть пост</a>' : "");
+          btn.textContent = "Готово";
+        }).catch(function(e){
+          msg.className = "catTgNoteV1 is-err"; msg.textContent = String(e && e.message || e).slice(0, 300);
+          btn.disabled = false; btn.textContent = "Опубликовать";
+        });
+    });
+  }
+  document.addEventListener("click", function(e){ if(e.target.closest && e.target.closest("[data-tg-open]") && state.car){ e.preventDefault(); tgOpen(); } });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") tgClose(); });
 
   // ---- Окно «История цены» (как priceHistoryModal эталона: цена, изменение, график-ступенька, список) ----
   var phEl = null;

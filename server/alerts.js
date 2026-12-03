@@ -18,6 +18,13 @@ const DAY_NOTIFY_HOUR = 10;              // «в день торгов» — в 
 // система уже не видела никогда. Теперь после «не продан» подписка не выключается, а продолжает
 // следить NOTSOLD_WATCH_MS — достаточно, чтобы поймать перевыставление на следующий день.
 const NOTSOLD_WATCH_MS = 4 * 24 * 3600e3;
+// 04.12.2026 (Федор: «Канада, целые машины — сохранять фильтры и уведомления в Telegram, как на аукционах»):
+// подписка на поиск каталога целых авто хранится так же (alert_subs kind=search), а источник — параметр src=ca|kr
+// внутри qs. Список «уже виденных» машин лежит в alert_subs.state.seen — новыми считаем те, кого там нет.
+const CAT_SRC = {ca:{path:"/canada"}, kr:{path:"/korea"}};
+const CAT_CHECK_GAP_MS = 20 * 60e3;
+const CAT_SEEN_KEEP = 300;
+const CAT_DROP_KEYS = ["page", "per_page", "lang", "firstSeenFrom", "sort", "src"];
 
 const TXT = {
   ru: {
@@ -34,6 +41,7 @@ const TXT = {
     stopped: "Уведомления отключены. Включить снова можно на сайте.",
     startBare: "Откройте сайт apexauto.md/auctions, выберите фильтры и нажмите «Уведомлять о новых» — подключение произойдёт автоматически.",
     newHead: (n, name) => `🆕 Новые лоты по поиску «${name}»: ${n}`,
+    newCars: (n, name) => `🆕 Новые авто по поиску «${name}»: ${n}`,
     more: n => `…и ещё ${n}`,
     openAll: "Открыть все",
     openLot: "Открыть лот",
@@ -69,6 +77,7 @@ const TXT = {
     stopped: "Notificările au fost oprite. Le poți reactiva pe site.",
     startBare: "Deschide apexauto.md/auctions, alege filtrele și apasă „Notifică-mă de noutăți” — conectarea se face automat.",
     newHead: (n, name) => `🆕 Loturi noi pentru căutarea „${name}”: ${n}`,
+    newCars: (n, name) => `🆕 Mașini noi pentru căutarea „${name}”: ${n}`,
     more: n => `…și încă ${n}`,
     openAll: "Deschide toate",
     openLot: "Deschide lotul",
@@ -104,6 +113,7 @@ const TXT = {
     stopped: "Notifications are off. You can turn them on again on the site.",
     startBare: "Open apexauto.md/auctions, pick filters and press “Notify me about new lots” — connecting is automatic.",
     newHead: (n, name) => `🆕 New lots for your search “${name}”: ${n}`,
+    newCars: (n, name) => `🆕 New cars for your search “${name}”: ${n}`,
     more: n => `…and ${n} more`,
     openAll: "Open all",
     openLot: "Open lot",
@@ -199,7 +209,7 @@ function lotUrl(id, title, vin){
 function ymd(iso){ const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10).replace(/-/g, ""); }
 
 function create(deps){
-  const {sb, searchFromDb, sendJson, readBody, isAdmin, liveLot} = deps;
+  const {sb, searchFromDb, sendJson, readBody, isAdmin, liveLot, catSearch, catRates} = deps;
   let botName = null, botNameAt = 0;
 
   const tgToken = () => process.env.ALERTS_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || "";
@@ -623,6 +633,66 @@ function create(deps){
     }
   }
 
+  // ---- Поиски в каталогах целых авто (Канада / Корея) ----
+  function catUsd(car, rates, src){
+    try{
+      const ogc = require("./og-catcar");
+      const p = ogc.priceOf(ogc.defaultListing(car), src);
+      if(!p) return 0;
+      const c = String(p.cur || "").toLowerCase();
+      if(c === "usd") return p.amount;
+      if(c === "cad" && rates && rates.usdCad) return p.amount / rates.usdCad;
+      if(c === "krw" && rates && rates.usdKrw) return p.amount / rates.usdKrw;
+      if(c === "eur" && rates && rates.usdEur) return p.amount / rates.usdEur;
+    }catch(_){}
+    return 0;
+  }
+  function catLine(car, src, rates, lang){
+    const {catSlug} = require("./slug");
+    const title = [car.year, car.brand && car.brand.name, car.model && car.model.name].filter(Boolean).join(" ") || String(car.id);
+    const ls = require("./og-catcar").defaultListing(car);
+    const usd = catUsd(car, rates, src);
+    const km = ls && Number(ls.odometer) > 0 ? ` · ${money(ls.odometer)} ${lang === "en" ? "km" : "км"}` : "";
+    const price = usd > 0 ? ` · ≈ $${money(Math.round(usd / 10) * 10)}` : "";
+    return `• <a href="${SITE}${CAT_SRC[src].path}/${encodeURIComponent(catSlug(car))}">${esc(title)}</a>${price}${km}`;
+  }
+  function catParams(qs, src){
+    const p = new URLSearchParams(qs || "");
+    for(const k of CAT_DROP_KEYS) p.delete(k);
+    p.set("src", src); p.set("sort", "newest"); p.set("per_page", "50"); p.set("page", "1"); p.set("lang", "en");
+    return p;
+  }
+  // Источник подписки-поиска: "ca" / "kr" для каталогов целых авто, "" для обычного поиска аукционов.
+  function catSubOf(qs){
+    const src = String(new URLSearchParams(qs || "").get("src") || "").toLowerCase();
+    return CAT_SRC[src] ? src : "";
+  }
+  async function processCatSearch(s, link, now, out){
+    const src = catSubOf(s.qs);
+    if(!src || !catSearch) return;
+    if(s.last_check && now - Date.parse(s.last_check) < CAT_CHECK_GAP_MS) return;
+    const startedAt = new Date().toISOString();
+    let res = null;
+    try{ res = await catSearch(catParams(s.qs, src)); }catch(_){ res = null; }
+    if(!res || !Array.isArray(res.items)){ out.searchErr++; return; }
+    const ids = res.items.map(c => String(c.id)).filter(Boolean);
+    const seen = new Set(Array.isArray(s.state && s.state.seen) ? s.state.seen : []);
+    const baseline = !(s.state && Array.isArray(s.state.seen));       // первый проход без снимка — просто запоминаем, не шлём
+    const fresh = baseline ? [] : res.items.filter(c => c.id && !seen.has(String(c.id)));
+    const nextSeen = [...ids, ...seen].filter((v, i, a) => a.indexOf(v) === i).slice(0, CAT_SEEN_KEEP);
+    if(!fresh.length){ await patchSub(s.id, {last_check:startedAt, state:{seen:nextSeen}}); return; }
+    const lang = link.lang || "ru", T = tx(lang);
+    let rates = null; try{ rates = catRates ? await catRates() : null; }catch(_){}
+    const back = new URLSearchParams(s.qs || ""); CAT_DROP_KEYS.forEach(k => back.delete(k));
+    const openUrl = `${SITE}${CAT_SRC[src].path}${back.toString() ? "?" + back.toString() : ""}`;
+    const shown = fresh.slice(0, 5);
+    const text = `${T.newCars(fresh.length >= 50 ? "50+" : fresh.length, esc(s.name || ""))}\n\n${shown.map(c => catLine(c, src, rates, lang)).join("\n")}${fresh.length > shown.length ? `\n${T.more(fresh.length - shown.length)}` : ""}`;
+    const r = await send(link.chat_id, text, [{text:T.openAll, url:openUrl}], {push:true});
+    if(!r.ok && !r.dead){ out.searchErr++; return; }                  // временный сбой Telegram — курсор и «виденные» не двигаем
+    await patchSub(s.id, r.dead ? {active:false} : {last_check:startedAt, last_sent:startedAt, sent_count:(Number(s.sent_count) || 0) + 1, state:{seen:nextSeen}});
+    out.newMsgs++;
+  }
+
   async function processSearches(now, out, budgetMs){
     const t0 = Date.now();
     const olderCheck = new Date(now - SEARCH_CHECK_GAP_MS).toISOString();
@@ -633,6 +703,7 @@ function create(deps){
       if(Date.now() - t0 > budgetMs) break;
       const link = links[s.token];
       if(!link) continue;                                 // Telegram ещё не подключён — пока не проверяем
+      if(catSubOf(s.qs)){ await processCatSearch(s, link, now, out); continue; }
       if(s.last_sent && now - Date.parse(s.last_sent) < SEARCH_MIN_GAP_MS) continue;
       const lang = link.lang || "ru", T = tx(lang);
       const p = new URLSearchParams(s.qs || "");
@@ -872,7 +943,7 @@ function create(deps){
         await pollUpdates().catch(() => {});      // Start нажат секунду назад — не ждём cron
         links = await sb(`/alert_links?token=eq.${q(token)}&select=chat_id,lang,prefs&limit=1`).catch(() => links);
       }
-      const subs = await sb(`/alert_subs?token=eq.${q(token)}&active=eq.true&select=id,kind,name,lot_id,lot_title,sale_date,stage&order=created_at.desc&limit=60`).catch(() => []);
+      const subs = await sb(`/alert_subs?token=eq.${q(token)}&active=eq.true&select=id,kind,name,qs,lot_id,lot_title,sale_date,stage&order=created_at.desc&limit=60`).catch(() => []);
       const name = await botUsername();
       sendJson(response, 200, {ok:true, exists:true, bound:!!(links[0] && links[0].chat_id), prefs:{...PREF_DEFAULT, ...((links[0] && links[0].prefs) || {})}, url:name ? `https://t.me/${name}?start=${token}` : "", subs}, NO);
       return true;
@@ -955,9 +1026,15 @@ function create(deps){
         const p = new URLSearchParams(String(body.qs || "").slice(0, 1500));
         for(const k of ["page", "per_page", "lang", "firstSeenFrom"]) p.delete(k);
         if(["archived", "favorites"].includes(p.get("tab"))){ sendJson(response, 200, {ok:false, error:"tab_not_supported"}, NO); return true; }
+        const catSrc = catSubOf(p.toString());
+        if(catSrc) p.delete("sort");                      // каталог целых авто: всегда ищем по «новые», сортировка страницы не важна
         const qs = p.toString();
         if(existing.some(e => e.kind === "search" && e.qs === qs)){ sendJson(response, 200, {ok:true, dup:true, bound:!!links[0].chat_id}, NO); return true; }
-        rows.push({token:body.token, kind:"search", qs, name:String(body.name || "Поиск").slice(0, 120), last_check:new Date().toISOString()});
+        const row = {token:body.token, kind:"search", qs, name:String(body.name || "Поиск").slice(0, 120), last_check:new Date().toISOString()};
+        if(catSrc && catSearch){                           // снимок текущей выдачи: уведомляем только о машинах, которые появятся ПОСЛЕ подписки
+          try{ const snap = await catSearch(catParams(qs, catSrc)); if(snap && Array.isArray(snap.items)) row.state = {seen:snap.items.map(c => String(c.id)).filter(Boolean).slice(0, CAT_SEEN_KEEP)}; }catch(_){}
+        }
+        rows.push(row);
       }else if(body.kind === "lot"){
         for(const l of (Array.isArray(body.lots) ? body.lots : []).slice(0, 40)){
           const id = String(l && l.id || "");
@@ -995,7 +1072,7 @@ function create(deps){
     return false;
   }
 
-  return {handle, tick, pollUpdates};
+  return {handle, tick, pollUpdates, processSearches};
 }
 
 module.exports = {create, trackState, carMessage};

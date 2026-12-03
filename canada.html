@@ -38,8 +38,8 @@
   <link rel="preload" href="/assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/styles.css?v=v592">
-  <link rel="stylesheet" href="/catalog-ref.css?v=v54">
+  <link rel="stylesheet" href="/styles.css?v=v593">
+  <link rel="stylesheet" href="/catalog-ref.css?v=v60">
   <script src="/img-fallback.js?v=v4" defer></script>
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#ed0012">
@@ -205,6 +205,16 @@
                 Фильтры
               </button>
               <p id="catHeadingV1" class="num whitespace-nowrap text-[14px] font-medium text-ink-3 max-sm:order-1 max-sm:w-full max-sm:font-display max-sm:text-[20px] max-sm:font-semibold max-sm:tracking-tight max-sm:text-ink" aria-live="polite">Загрузка…</p>
+        <div class="flex items-center gap-2 max-sm:order-4 max-sm:w-full" id="catAlertRowV1">
+          <button type="button" class="btn btn-secondary btn-sm h-10 gap-2 max-sm:h-11 max-sm:flex-1 max-sm:rounded-xl" id="catAlertBtnV1">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span>Следить за поиском</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm h-10 gap-2 max-sm:h-11 max-sm:flex-1 max-sm:rounded-xl" id="catSavedBtnV1" aria-expanded="false">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            <span>Мои поиски</span><span data-no-i18n="true" id="catSavedCountV1"></span>
+          </button>
+        </div>
               <div class="ms-auto flex items-center gap-2 max-sm:order-2 max-sm:ms-0 max-sm:min-w-0 max-sm:flex-1">
                 <div class="view-toggle" role="group" aria-label="Плиткой / Списком" data-view="grid" id="catViewToggleV1">
                   <span class="view-toggle__thumb" aria-hidden="true"></span>
@@ -280,10 +290,10 @@
     </div>
   </footer>
   <script src="site-content.js?v=admin-v168" defer></script>
-  <script src="i18n.js?v=multilang-v656" defer></script>
+  <script src="i18n.js?v=multilang-v657" defer></script>
   <script src="/cab-sync.js?v=v4" defer></script>
   <script src="/cat-fav.js?v=v1" defer></script>
-  <script src="catalog.js?v=v35" defer></script>
+  <script src="catalog.js?v=v36" defer></script>
   <script src="/auction-facts.js?v=v8" defer></script>
 <script src="/analytics.js?v=2" defer></script>
 <script src="/cookie-consent.js?v=1" defer></script>
