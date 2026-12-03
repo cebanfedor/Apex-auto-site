@@ -461,3 +461,7 @@
   .catSavedPanelV1 { position: fixed; left: 12px; right: 12px; top: auto; bottom: calc(12px + env(safe-area-inset-bottom)); width: auto; max-height: 70vh; z-index: 10001; }
   .catAlertToastV1 { right: 12px; left: 12px; bottom: calc(70px + env(safe-area-inset-bottom)); max-width: none; }
 }
+
+/* лупа в поле поиска марки: центрируем и без зависимости от transform-переменных (04.12.2026, лупа съезжала вниз) */
+.apx-korea svg.pointer-events-none.absolute.top-1\/2.h-4 { top: 50%; margin-top: -8px; transform: none; }
+@media (max-width: 639px) { #catAlertRowV1 { order: 4; width: 100%; } #catAlertRowV1 .btn { flex: 1 1 0; } }
