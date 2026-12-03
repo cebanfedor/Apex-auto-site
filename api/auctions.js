@@ -4443,8 +4443,12 @@ async function logGuideMiss(q, {src, band, observed, observedSrc}){
 // остальных (таблица Федора, ACV, «+run», пол, hvyrepair): реальные продажи нашей базы по этому кузову/топливу/году/пробегу
 // (computeComps — уже с весами по близости и по состоянию лота: хороший экземпляр у верха своего диапазона, убитый у низа)
 // перетягивают вилку к себе. Вес архива растёт с числом продаж; середина не может уйти от медианы архива дальше допуска
-// (±20% при ≥6 продаж, ±35% при 3–5). Работает в обе стороны (архив дороже оценки — вилка тоже поднимается).
-const CAL_DEFAULT = {w:[0.9, 0.85, 0.65], tol:[0.2, 0.35]};   // [≥12, 6–11, 3–5 продаж], [допуск при ≥6, допуск при 3–5]
+// (±40% при ≥6 продаж, ±50% при 3–5). Работает в обе стороны (архив дороже оценки — вилка тоже поднимается).
+// 04.12.2026 (прогон ?action=compstest, leave-one-out, поле calib): первая версия (веса 0.9/0.85/0.65, допуск ±20%) оказалась ХУДШЕ базы —
+// Camry 28→32%, Elantra 39→47%, Boxster 27→34% медианной ошибки (p80 52→80%): чистый архив шумный (смесь комплектаций/повреждений).
+// «soft» (вес 0.35/0.3/0.2, допуск +-40%/50% — архив как страховка от выбросов, а не как главный источник) лучше базы:
+// Camry 28→21, RAV4 28→18, Elantra 39→33, Boxster 27→24, Fusion без изменений (67→68).
+const CAL_DEFAULT = {w:[0.35, 0.3, 0.2], tol:[0.4, 0.5]};   // [≥12, 6–11, 3–5 продаж], [допуск при ≥6, допуск при 3–5]
 function calibrateToArchive(band, cc, opts){
   if(!band || !(band.mid > 0) || !cc || !(cc.count >= 3) || !(cc.median > 0)) return null;
   const P = opts || CAL_DEFAULT, n = cc.count;
@@ -7867,7 +7871,7 @@ const handlerInner = async function handler(request, response){
       const aErrs = [], aIn = [], aIn20 = [], bErrs = [], bIn = []; let aNoAcv = 0;
       // 04.12.2026: какой вариант калибровки по архиву (calibrateToArchive) точнее — сравнение на тех же leave-one-out продажах.
       // База = «таблица+ACV» (как в проде), если нет строки таблицы — ACV-оценка; вариант применяется к ней.
-      const CAL_VARIANTS = {cur:CAL_DEFAULT, mid:{w:[0.5, 0.45, 0.3], tol:[0.3, 0.45]}, soft:{w:[0.35, 0.3, 0.2], tol:[0.4, 0.5]}, guard:{w:[0, 0, 0], tol:[0.4, 0.5]}};
+      const CAL_VARIANTS = {cur:CAL_DEFAULT, old:{w:[0.9, 0.85, 0.65], tol:[0.2, 0.35]}, mid:{w:[0.5, 0.45, 0.3], tol:[0.3, 0.45]}, soft:{w:[0.35, 0.3, 0.2], tol:[0.4, 0.5]}, guard:{w:[0, 0, 0], tol:[0.4, 0.5]}};
       const calErr = {base:[]}; for(const k of Object.keys(CAL_VARIANTS)) calErr[k] = [];
       const sample = rows.filter(r => !r.heavy && r.year >= 2012 && (!fuelFilterId || effFuel(r) === fuelFilterId)).slice(0, 400);
       for(const r of sample){
