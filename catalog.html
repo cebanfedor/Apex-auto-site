@@ -39,7 +39,7 @@
   <link rel="preload" href="/assets/fonts/onest-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/onest-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css?v=v590">
-  <link rel="stylesheet" href="/catalog-ref.css?v=v54">
+  <link rel="stylesheet" href="/catalog-ref.css?v=v56">
   <script src="/img-fallback.js?v=v4" defer></script>
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#ed0012">
@@ -231,6 +231,16 @@
                 </div>
               </div>
             </div>
+            <div class="mb-4 flex flex-wrap items-center gap-2" id="catAlertRowV1">
+              <button type="button" class="btn btn-secondary btn-sm h-10 gap-2 max-sm:h-11 max-sm:flex-1 max-sm:rounded-xl" id="catAlertBtnV1">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+                <span>Следить за поиском</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm h-10 gap-2 max-sm:h-11 max-sm:flex-1 max-sm:rounded-xl" id="catSavedBtnV1" aria-expanded="false">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                <span>Мои поиски</span><span data-no-i18n="true" id="catSavedCountV1"></span>
+              </button>
+            </div>
             <div data-swap="results">
               <div class="vcard-grid vcard-grid--wide vcard-grid--pair" id="catGridV1" data-catalog-grid aria-busy="true"></div>
             </div>
@@ -280,12 +290,12 @@
     </div>
   </footer>
   <script src="site-content.js?v=admin-v168" defer></script>
-  <script src="i18n.js?v=multilang-v656" defer></script>
+  <script src="i18n.js?v=multilang-v657" defer></script>
   <script src="/calc-core.js?v=core-v23" defer></script>
   <script src="/korea-calc.js?v=kr-v5" defer></script>
   <script src="/cab-sync.js?v=v4" defer></script>
   <script src="/cat-fav.js?v=v1" defer></script>
-  <script src="catalog.js?v=v35" defer></script>
+  <script src="catalog.js?v=v36" defer></script>
   <script src="/auction-facts.js?v=v8" defer></script>
 <script src="/analytics.js?v=2" defer></script>
 <script src="/cookie-consent.js?v=1" defer></script>

@@ -1285,6 +1285,155 @@
     search();
   });
 
+  // ---- Уведомления о новых авто в Telegram: «Следить за поиском» и «Мои поиски» (04.12.2026, Федор) ----
+  // Тот же механизм, что у аукционов (/auctions): секретный токен в localStorage → «Start» у бота → подписка kind=search.
+  // Источник каталога (src=ca|kr) едет внутри строки фильтров; сервер сам проверяет новые машины раз в ~20 минут.
+  var AL_TOKEN = "apexAlertTokenV1", AL_SRC = CA ? "ca" : "kr", alPoll = null, alSubsCache = null;
+  function alToken(){ try{ return localStorage.getItem(AL_TOKEN) || ""; }catch(e){ return ""; } }
+  function alTokenSet(t){ try{ localStorage.setItem(AL_TOKEN, t); }catch(e){} }
+  function alApi(url, body){
+    var o = body ? {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)} : {};
+    return fetch(url, o).then(function(r){ return r.json().catch(function(){ return {}; }); }).then(function(j){
+      if(!j || j.ok === false) throw new Error((j && j.error) || "fail");
+      return j;
+    });
+  }
+  function alToast(kind, text, url){
+    var box = document.getElementById("catAlertToastV1");
+    if(!box){ box = document.createElement("div"); box.id = "catAlertToastV1"; box.className = "catAlertToastV1"; box.setAttribute("data-no-i18n", "true"); document.body.appendChild(box); }
+    box.setAttribute("data-kind", kind);
+    box.innerHTML = '<div class="catAtTxtV1">' + esc(text) + '</div>'
+      + (url ? '<a class="catAtBtnV1" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(T("Открыть Telegram")) + '</a>' : "")
+      + '<button type="button" class="catAtCloseV1" aria-label="' + esc(T("Закрыть")) + '">×</button>';
+    box.hidden = false;
+    box.querySelector(".catAtCloseV1").onclick = function(){ box.hidden = true; clearInterval(alPoll); };
+    if(kind === "ok") setTimeout(function(){ if(box.getAttribute("data-kind") === "ok") box.hidden = true; }, 7000);
+  }
+  function alErrText(msg){
+    var m = {not_configured:"Уведомления пока не настроены на сервере", limit:"Слишком много подписок (максимум 100). Удалите ненужные в «Мои поиски».", rate_limited:"Слишком много попыток. Попробуйте чуть позже."};
+    return T(m[msg] || "Не удалось включить уведомления. Попробуйте позже.");
+  }
+  function alEnsureLink(){
+    var t = alToken();
+    var make = function(){
+      return alApi("/api/auctions?action=alertlink", {lang:uiLang()}).then(function(r){ alTokenSet(r.token); return {token:r.token, bound:false, url:r.url}; });
+    };
+    if(!t) return make();
+    return alApi("/api/auctions?action=alertstatus&token=" + encodeURIComponent(t)).then(function(st){
+      return st.exists ? {token:t, bound:!!st.bound, url:st.url || ""} : make();
+    }, function(e){ if(e.message === "not_configured") throw e; return make(); });
+  }
+  function alWatchBound(token){
+    clearInterval(alPoll);
+    var until = Date.now() + 5 * 60e3;
+    alPoll = setInterval(function(){
+      if(Date.now() > until){ clearInterval(alPoll); return; }
+      alApi("/api/auctions?action=alertstatus&token=" + encodeURIComponent(token)).then(function(st){
+        if(st.bound){ clearInterval(alPoll); alToast("ok", T("Готово — Telegram подключён. Подтверждение уже в чате.")); }
+      }).catch(function(){});
+    }, 3000);
+  }
+  // Название поиска для списка «Мои поиски» и для сообщения в Telegram: «BMW X5 · 2018–2022 · ≤ 30 000 $»
+  function alSearchName(){
+    var parts = [];
+    state.brands.slice(0, 3).forEach(function(b){
+      var bn = brandNameOf(b); if(!bn) return;
+      var ms = (b.models || []).map(function(m){ return modelNameOf(b, m); }).filter(Boolean);
+      parts.push(bn + (ms.length ? " " + ms.slice(0, 2).join("/") : ""));
+    });
+    if(state.yearFrom || state.yearTo) parts.push((state.yearFrom || "") + "–" + (state.yearTo || ""));
+    if(state.priceTo || state.priceFrom){
+      var cur = state.currency === "usd" ? "$" : String(state.currency).toUpperCase();
+      parts.push((state.priceFrom ? fmtNum(state.priceFrom) + "–" : "≤ ") + (state.priceTo ? fmtNum(state.priceTo) : "") + " " + cur);
+    }
+    var fuel = state.fuelIds.map(function(id){ var f = FUELS.find(function(x){ return x[0] === id; }); return f ? T(f[1]) : ""; }).filter(Boolean);
+    if(fuel.length) parts.push(fuel.join("/"));
+    return (parts.join(" · ") || T("Все новые авто")).slice(0, 120);
+  }
+  function alQs(){
+    var p = stateToParams();
+    p.delete("page"); p.delete("sort");
+    p.set("src", AL_SRC);
+    return p.toString();
+  }
+  function alSubscribe(){
+    alToast("wait", T("Подключаем уведомления…"));
+    alEnsureLink().then(function(link){
+      return alApi("/api/auctions?action=alertsub", {token:link.token, kind:"search", qs:alQs(), name:alSearchName()}).then(function(res){
+        alSubsCache = null; alRefreshCount();
+        if(link.bound || res.bound){
+          alToast("ok", res.dup ? T("Такая подписка уже есть") : T("Готово — уведомления включены. Подтверждение придёт в Telegram."));
+        }else{
+          alToast("connect", T("Осталось нажать Start в Telegram — тогда придёт подтверждение и уведомления заработают."), link.url);
+          if(link.url){ try{ window.open(link.url, "_blank", "noopener"); }catch(e){} }
+          alWatchBound(link.token);
+        }
+      });
+    }).catch(function(e){ alToast("err", alErrText(e && e.message)); });
+  }
+  function alLoadSubs(){
+    var t = alToken();
+    if(!t) return Promise.resolve([]);
+    return alApi("/api/auctions?action=alertstatus&token=" + encodeURIComponent(t)).then(function(st){
+      var list = (st.exists ? (st.subs || []) : []).filter(function(s){
+        return s.kind === "search" && new URLSearchParams(s.qs || "").get("src") === AL_SRC;
+      });
+      alSubsCache = list; return list;
+    }).catch(function(){ return []; });
+  }
+  function alRefreshCount(){
+    var el = document.getElementById("catSavedCountV1"); if(!el) return;
+    alLoadSubs().then(function(list){ el.textContent = list.length ? " · " + list.length : ""; });
+  }
+  function alOpenHref(qs){
+    var p = new URLSearchParams(qs || ""); p.delete("src"); p.delete("sort");
+    var s = p.toString();
+    return BASE + (s ? "?" + s : "");
+  }
+  function alClosePanel(){
+    var pn = document.getElementById("catSavedPanelV1"); if(pn) pn.remove();
+    var b = document.getElementById("catSavedBtnV1"); if(b) b.setAttribute("aria-expanded", "false");
+  }
+  function alRenderPanel(list){
+    var pn = document.getElementById("catSavedPanelV1");
+    if(!pn){ pn = document.createElement("div"); pn.id = "catSavedPanelV1"; pn.className = "catSavedPanelV1"; pn.setAttribute("data-no-i18n", "true"); document.getElementById("catAlertRowV1").appendChild(pn); }
+    var rows = list.map(function(s){
+      return '<div class="catSavedRowV1"><a class="catSavedNameV1" href="' + esc(alOpenHref(s.qs)) + '">' + esc(s.name || T("Все новые авто")) + '</a>'
+        + '<button type="button" class="catSavedDelV1" data-al-del="' + s.id + '" aria-label="' + esc(T("Удалить")) + '" title="' + esc(T("Удалить")) + '">×</button></div>';
+    }).join("");
+    pn.innerHTML = '<div class="catSavedHeadV1"><b>' + esc(T("Мои поиски")) + '</b><button type="button" class="catSavedCloseV1" aria-label="' + esc(T("Закрыть")) + '">×</button></div>'
+      + (rows || '<p class="catSavedEmptyV1">' + esc(T("Пока нет сохранённых поисков. Выберите фильтры и нажмите «Следить за поиском» — новые авто придут в Telegram.")) + '</p>');
+    pn.querySelector(".catSavedCloseV1").onclick = alClosePanel;
+    pn.querySelectorAll("[data-al-del]").forEach(function(b){
+      b.onclick = function(){
+        var id = b.getAttribute("data-al-del");
+        b.disabled = true;
+        alApi("/api/auctions?action=alertdel", {token:alToken(), id:Number(id)}).then(function(){
+          alSubsCache = (alSubsCache || []).filter(function(x){ return String(x.id) !== id; });
+          alRenderPanel(alSubsCache); alRefreshCount();
+        }).catch(function(){ b.disabled = false; alToast("err", T("Не удалось включить уведомления. Попробуйте позже.")); });
+      };
+    });
+  }
+  function alTogglePanel(){
+    var b = document.getElementById("catSavedBtnV1");
+    if(document.getElementById("catSavedPanelV1")){ alClosePanel(); return; }
+    b.setAttribute("aria-expanded", "true");
+    alRenderPanel(alSubsCache || []);
+    alLoadSubs().then(function(list){ if(document.getElementById("catSavedPanelV1")) alRenderPanel(list); });
+  }
+  (function(){
+    var a = document.getElementById("catAlertBtnV1"), s = document.getElementById("catSavedBtnV1");
+    if(a) a.addEventListener("click", alSubscribe);
+    if(s) s.addEventListener("click", alTogglePanel);
+    document.addEventListener("keydown", function(e){ if(e.key === "Escape") alClosePanel(); });
+    document.addEventListener("click", function(e){
+      var pn = document.getElementById("catSavedPanelV1");
+      if(pn && !pn.contains(e.target) && !(e.target.closest && e.target.closest("#catSavedBtnV1"))) alClosePanel();
+    });
+    if(alToken()) alRefreshCount();
+  })();
+
   // ---- Старт ----
   function boot(){
     stateFromParams(new URLSearchParams(location.search));

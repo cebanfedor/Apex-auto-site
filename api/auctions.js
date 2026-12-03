@@ -6718,6 +6718,7 @@ const handlerInner = async function handler(request, response){
   if(action.startsWith("alert")){
     const alerts = require("../server/alerts").create({
       sb:syncSbFetch, searchFromDb, sendJson, readBody,
+      catSearch:async p => require("./catalog").doSearch(p), catRates:() => require("./catalog").getRates(),
       liveLot:async id => {
         const [auction, lotNo] = String(id).split("-");
         const lot = await fetchDetail(new URLSearchParams({auction, lot:lotNo}));
