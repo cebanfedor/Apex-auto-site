@@ -4437,6 +4437,30 @@ async function logGuideMiss(q, {src, band, observed, observedSrc}){
 
 // Ориентир ставки по одному лоту, из объекта-like-URLSearchParams (q.get(key)) — используется и
 // одиночным action=comps, и пачкой action=compsbatch (см. ниже), чтобы не дублировать логику.
+
+// 04.12.2026 (Федор: «вилку цены корректируй сам исходя из нашего архива проданных лотов — если у нас были лоты по 15–20 тыс.,
+// ты не можешь автоматом ставить 40; бери прошлые продажи + нашу арифметику хорошей/плохой машины»). Последний шаг после ВСЕХ
+// остальных (таблица Федора, ACV, «+run», пол, hvyrepair): реальные продажи нашей базы по этому кузову/топливу/году/пробегу
+// (computeComps — уже с весами по близости и по состоянию лота: хороший экземпляр у верха своего диапазона, убитый у низа)
+// перетягивают вилку к себе. Вес архива растёт с числом продаж; середина не может уйти от медианы архива дальше допуска
+// (±20% при ≥6 продаж, ±35% при 3–5). Работает в обе стороны (архив дороже оценки — вилка тоже поднимается).
+function calibrateToArchive(band, cc){
+  if(!band || !(band.mid > 0) || !cc || !(cc.count >= 3) || !(cc.median > 0)) return null;
+  const n = cc.count;
+  const wA = n >= 12 ? 0.9 : n >= 6 ? 0.85 : 0.65;
+  const tol = n >= 6 ? 0.2 : 0.35;
+  const r100 = v => Math.round(v / 100) * 100;
+  const aLo = Number(cc.p25) > 0 ? cc.p25 : cc.median, aHi = Number(cc.p75) > 0 ? cc.p75 : cc.median;
+  let lo = band.lo * (1 - wA) + aLo * wA, mid = band.mid * (1 - wA) + cc.median * wA, hi = band.hi * (1 - wA) + aHi * wA;
+  const m2 = Math.min(cc.median * (1 + tol), Math.max(cc.median * (1 - tol), mid));
+  if(m2 !== mid){ const f = m2 / mid; lo *= f; hi *= f; mid = m2; }
+  lo = Math.min(lo, mid); hi = Math.max(hi, mid * 1.05);
+  const out = {lo:r100(lo), mid:r100(mid), hi:r100(hi)};
+  out.changed = Math.abs(out.mid / band.mid - 1) >= 0.03;
+  out.archiveMedian = Math.round(cc.median);
+  return out;
+}
+
 const NETFLOOR_MAX_ACV = 0.5;   // потолок «пола» ACV−ремонт в долях ACV (см. комментарий у acvNet)
 async function computeCompsForQ(q){
   const makeId = String(q.get("manufacturer_id") || q.get("make_id") || "").replace(/[^0-9]/g, "");
@@ -4578,6 +4602,17 @@ async function computeCompsForQ(q){
       if(heavyRepair && band.mid > 0){
         band = {lo:r100(band.lo * heavyRepairFactor), mid:r100(band.mid * heavyRepairFactor), hi:r100(band.hi * heavyRepairFactor)};
         src += "+hvyrepair";
+      }
+      // (4) Калибровка по архиву проданных лотов (см. calibrateToArchive): последний шаг, после всех поправок выше.
+      if(yearG && band.mid > 0){
+        try{
+          const poolA = await fetchSoldComps(makeId, modelId);
+          const gA = await resolveGenRange(modelId, yearG, "");
+          const ccA = (gA && gA.genFrom) ? computeComps(poolA, {year:yearG, odometer:String(q.get("odometer") || "").replace(/[^0-9]/g, ""),
+            fuelId:fuelTextToId(fuelText), genFrom:gA.genFrom, genTo:gA.genTo, cq:String(q.get("cq") || "mid"), coef}) : null;
+          const cal = calibrateToArchive(band, ccA);
+          if(cal){ band = {lo:cal.lo, mid:cal.mid, hi:cal.hi}; if(cal.changed) src += "+arch"; }
+        }catch(_){ /* архив недоступен — остаётся оценка без калибровки */ }
       }
       // Ставка/резерв продавца/прошлый раунд торгов из истории лота уже выше верха вилки —
       // рынок ориентир опроверг (см. logGuideMiss выше). На странице лота цифру не прячем,
@@ -8226,6 +8261,7 @@ module.exports = async function handler(request, response){
 // handler (Vercel зовёт его как функцию), computeComps/attachVinHistory довешены свойствами отдельно,
 // вызов handler(req,res) это не задевает.
 module.exports.computeComps = computeComps;
+module.exports.calibrateToArchive = calibrateToArchive;
 module.exports.attachVinHistory = attachVinHistory;
 module.exports.shiftYmd = shiftYmd;
 module.exports.buildSearchParams = buildSearchParams;
