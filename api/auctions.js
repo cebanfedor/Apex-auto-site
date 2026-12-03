@@ -300,7 +300,7 @@ async function tgApi(token, method, body){
   return payload.result;
 }
 // Разрешённые хосты фото (админ-only, но подстраховка от произвольных URL).
-const TG_PHOTO_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(apexauto\.md|copart\.com|iaai\.com|import-motor\.com|lionwood\.software|w8shipping\.com)\//i;
+const TG_PHOTO_HOSTS = /^https:\/\/([a-z0-9-]+\.)*(apexauto\.md|copart\.com|iaai\.com|import-motor\.com|lionwood\.software|w8shipping\.com|encar\.com|auctionsapi\.com|kar-media\.com|openlane\.(?:ca|com))\//i;
 function tgChannelLink(chatId, messageId){
   const u = String(chatId || "").replace(/^@/, "");
   return (u && !/^-?\d/.test(u) && messageId) ? `https://t.me/${u}/${messageId}` : "";
