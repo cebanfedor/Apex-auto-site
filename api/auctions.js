@@ -4413,6 +4413,7 @@ async function logGuideMiss(q, {src, band, observed, observedSrc}){
 
 // Ориентир ставки по одному лоту, из объекта-like-URLSearchParams (q.get(key)) — используется и
 // одиночным action=comps, и пачкой action=compsbatch (см. ниже), чтобы не дублировать логику.
+const NETFLOOR_MAX_ACV = 0.5;   // потолок «пола» ACV−ремонт в долях ACV (см. комментарий у acvNet)
 async function computeCompsForQ(q){
   const makeId = String(q.get("manufacturer_id") || q.get("make_id") || "").replace(/[^0-9]/g, "");
   const modelId = String(q.get("model_id") || "").replace(/[^0-9]/g, "");
@@ -4532,7 +4533,12 @@ async function computeCompsForQ(q){
       // (страховая иначе не признала бы тотал), а остаточная ценность «ACV минус ремонт» — тот же
       // принцип, по которому страховые/оценщики сами считают выкупную стоимость тотальных лотов.
       const repairQ = Number(q.get("repair")) || 0;
-      const acvNet = (acvNum > 500 && repairQ > 0) ? acvNum - repairQ : 0;
+      // 04.12.2026 (Федор, IAAI Porsche 718 Boxster 46549925: ACV $49 316, «оценка ремонта» $160, повреждение не указано →
+      // пол ≈ ACV поднял вилку ×1.8 до $41,8–56,7к, а такие Boxster реально уходят за $18–21к): «ACV − ремонт» — это цена
+      // ЦЕЛОЙ машины, а на страховом аукционе даже почти целые лоты продаются за 0.3–0.45 ACV (acvcalib, коэффициент
+      // «почти целая» = 0.42, с пробегом до ≈0.48). Ремонт $160 у битой машины — просто неполные данные фида. Поэтому пол
+      // не может быть выше NETFLOOR_MAX_ACV × ACV; для настоящих случаев (530i: 0.42, M240i потоп: 0.31) ничего не меняется.
+      const acvNet = (acvNum > 500 && repairQ > 0) ? Math.min(acvNum - repairQ, acvNum * NETFLOOR_MAX_ACV) : 0;
       if((cqG || totalDmg) && acvNet > 0 && band.mid > 0 && band.mid < acvNet){
         const f = Math.min(acvNet / band.mid, 1.8);
         band = {lo:r100(band.lo * f), mid:r100(band.mid * f), hi:r100(band.hi * f)};
