@@ -2323,3 +2323,58 @@ html[data-vt-dir="prev"]::view-transition-new(root) { animation:vtInL .22s ease 
   .lotDetailCenterV1 > section.histSecV1 { order:1; }
 }
 .histMoreBtnV1 { grid-column:1/-1; }   /* кнопка «Показать все» — на всю ширину блока, а не в узкой первой колонке */
+
+/* 04.12.2026: «Статистика продаж похожих машин» — на всю ширину внизу страницы лота */
+.lotStatsV1 { margin-top:22px; background:var(--aSurf); border:1px solid var(--aLine); border-radius:16px; padding:20px 22px; min-width:0; }
+.lsHeadV1 { display:flex; align-items:baseline; justify-content:space-between; gap:6px 16px; flex-wrap:wrap; margin-bottom:14px; }
+.lsHeadV1 h2 { margin:0; font-size:20px; font-weight:800; letter-spacing:-.01em; color:var(--aInk); }
+.lsHeadV1 > span { font-size:13px; color:var(--aMuted); }
+.lsKpiV1 { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:10px; }
+.lsTileV1 { background:var(--aSoft); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:3px; min-width:0; }
+.lsTileV1 small { font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--aMuted); }
+.lsTileV1 b { font-size:19px; font-weight:800; color:var(--aInk); line-height:1.2; overflow-wrap:anywhere; }
+.lsTileV1 b a { color:inherit; text-decoration:none; border-bottom:1px dashed var(--aMuted); }
+.lsTileV1 b a:hover { color:var(--red,#ed0012); }
+.lsTileV1 span { font-size:12px; color:var(--aMuted); line-height:1.3; }
+.lsTileV1.isMainV1 { background:#fff1f2; box-shadow:inset 0 0 0 1px #ffd3d7; }
+.lsTileV1.isMainV1 b { color:var(--red,#ed0012); font-size:22px; }
+.lsVsV1 { margin:14px 0 0; padding:10px 14px; background:#f4f7fb; border-radius:10px; font-size:14px; color:var(--aInk2); }
+.lsVsV1 b { color:var(--aInk); }
+.lsGridV1 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin-top:16px; align-items:start; }
+.lsBoxV1 { border:1px solid var(--aLine2,var(--aLine)); border-radius:12px; padding:14px 16px; min-width:0; }
+.lsBoxV1 h3 { margin:0 0 12px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--aInk); }
+.lsHistV1 { display:flex; align-items:flex-end; gap:5px; height:110px; }
+.lsHistV1 i { flex:1 1 0; min-width:0; background:linear-gradient(180deg,#aeb6c2,#8a93a1); border-radius:4px 4px 0 0; }
+.lsHistV1 i.isYouV1 { background:var(--red,#ed0012); }
+.lsHistAxisV1 { display:flex; justify-content:space-between; margin-top:6px; font-size:11.5px; color:var(--aMuted); }
+.lsLegendV1 { margin:8px 0 0; font-size:12px; color:var(--aMuted); display:flex; align-items:center; gap:6px; }
+.lsLegendV1 i { width:10px; height:10px; border-radius:3px; background:var(--red,#ed0012); display:inline-block; }
+.lsYearV1 { display:grid; grid-template-columns:40px minmax(0,1fr) auto 64px; align-items:center; gap:8px; padding:4px 0; font-size:13px; color:var(--aInk2); }
+.lsYearV1.isCurV1 { font-weight:800; color:var(--aInk); }
+.lsYBarV1 { height:7px; border-radius:999px; background:var(--aSoft); overflow:hidden; }
+.lsYBarV1 i { display:block; height:100%; border-radius:999px; background:linear-gradient(90deg,#aeb6c2,#6b7382); }
+.lsYearV1.isCurV1 .lsYBarV1 i { background:var(--red,#ed0012); }
+.lsYearV1 em { font-style:normal; font-size:11.5px; color:var(--aMuted); text-align:right; white-space:nowrap; }
+.lsRowV1 { display:grid; grid-template-columns:62px minmax(0,1fr) auto; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--aLine2,var(--aLine)); color:inherit; text-decoration:none; font-size:13px; }
+.lsRowV1:last-child { border-bottom:0; }
+a.lsRowV1:hover b { color:var(--red,#ed0012); }
+.lsRDateV1 { font-size:12px; color:var(--aMuted); }
+.lsRCarV1 { min-width:0; color:var(--aInk2); }
+.lsRCarV1 small { display:block; font-size:11.5px; color:var(--aMuted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lsRowV1 b { font-size:14px; color:var(--aInk); white-space:nowrap; }
+.lsNoteV1 { margin:14px 0 0; font-size:12px; line-height:1.45; color:var(--aMuted); }
+@media (max-width:1100px) {
+  .lsKpiV1 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .lsGridV1 { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+  .lsRecentV1 { grid-column:1/-1; }
+}
+@media (max-width:640px) {
+  .lotStatsV1 { padding:14px 14px; margin-top:16px; border-radius:14px; }
+  .lsHeadV1 h2 { font-size:17px; }
+  .lsKpiV1 { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .lsTileV1 { padding:10px 12px; }
+  .lsTileV1 b { font-size:17px; }
+  .lsTileV1.isMainV1 b { font-size:19px; }
+  .lsGridV1 { grid-template-columns:minmax(0,1fr); }
+  .lsRecentV1 { grid-column:auto; }
+}

@@ -66,4 +66,58 @@ function summarize(rows, {minN = 30, minYearN = 5, minDamageN = 8} = {}){
   };
 }
 
-module.exports = {summarize, damageKey, pct};
+/**
+ * Статистика продаж ПОХОЖИХ машин для страницы лота (внизу, на всю ширину).
+ * pool: строки пула проданных ({final_bid, year, odometer_mi, fuel_id, fuel_x, dmg, auction, lot, ca, date}).
+ * Берём тот же кузов (диапазон лет поколения), страну (США / Канада — валюты разные) и топливо (если таких ≥8).
+ * null — если похожих меньше 5.
+ */
+function lotStats(pool, {year = 0, odo = 0, country = "us", genFrom = 0, genTo = 0, fuelId = 0, effFuel = r => Number(r.fuel_x) || Number(r.fuel_id) || 0} = {}){
+  let rows = (pool || []).filter(r => Number(r.final_bid) > 0 && !!r.ca === (country === "ca"));
+  if(genFrom){
+    const top = genTo || 9999;
+    rows = rows.filter(r => r.year >= genFrom && r.year <= top);
+  }else if(year){
+    rows = rows.filter(r => Math.abs(r.year - year) <= 2);
+  }
+  let fuelNote = "";
+  if(fuelId){
+    const same = rows.filter(r => effFuel(r) === Number(fuelId));
+    if(same.length >= 8) rows = same;
+    else if(rows.some(r => effFuel(r) && effFuel(r) !== Number(fuelId))) fuelNote = "mixed";
+  }
+  if(rows.length < 5) return null;
+  const vals = rows.map(r => Number(r.final_bid)).sort((a, b) => a - b);
+  const cut = Math.floor(vals.length * 0.05);
+  const trimmed = vals.slice(cut, vals.length - cut);
+  const mean = trimmed.reduce((a, b) => a + b, 0) / trimmed.length;
+  const pick = (r) => r ? {price:Number(r.final_bid), year:r.year, lot:r.lot, auction:r.auction, date:r.date, miles:r.odometer_mi, damage:r.dmg} : null;
+  let hi = rows[0], lo = rows[0];
+  for(const r of rows){ if(r.final_bid > hi.final_bid) hi = r; if(r.final_bid < lo.final_bid) lo = r; }
+  // Распределение цен: 8 корзин между 2-м и 98-м перцентилем (выбросы не растягивают шкалу)
+  const lowB = pct(vals, 0.02), highB = Math.max(pct(vals, 0.98), lowB + 1);
+  const buckets = 8, step = (highB - lowB) / buckets;
+  const counts = new Array(buckets).fill(0);
+  for(const v of vals){ counts[Math.max(0, Math.min(buckets - 1, Math.floor((v - lowB) / step)))]++; }
+  // По годам выпуска (≥3 продаж)
+  const byYear = new Map();
+  for(const r of rows){ if(!(r.year >= 1990)) continue; if(!byYear.has(r.year)) byYear.set(r.year, []); byYear.get(r.year).push(Number(r.final_bid)); }
+  const years = [...byYear.entries()].filter(([, v]) => v.length >= 3).map(([y, v]) => ({year:y, ...stat(v)})).sort((a, b) => b.year - a.year).slice(0, 8);
+  // Тот же год ±1
+  const near = year ? rows.filter(r => Math.abs(r.year - year) <= 1) : [];
+  const nearStat = near.length >= 5 ? stat(near.map(r => Number(r.final_bid))) : null;
+  // Самые похожие недавние продажи (год и пробег ближе — выше), 8 шт.
+  const score = r => Math.abs((r.year || year) - year) + (odo && r.odometer_mi ? Math.abs(r.odometer_mi - odo) / 40000 : 0);
+  const recent = rows.filter(r => r.lot && r.auction).slice().sort((a, b) => score(a) - score(b) || String(b.date).localeCompare(String(a.date))).slice(0, 8).map(pick);
+  const dates = rows.map(r => Date.parse(r.date)).filter(Number.isFinite).sort((a, b) => a - b);
+  const yearAgo = Date.now() - 365 * 86400e3;
+  return {
+    n:rows.length, median:round50(pct(vals, 0.5)), mean:round50(mean), p25:round50(pct(vals, 0.25)), p75:round50(pct(vals, 0.75)),
+    max:pick(hi), min:pick(lo), last12m:dates.filter(t => t >= yearAgo).length,
+    from:dates.length ? new Date(dates[0]).toISOString().slice(0, 10) : "", to:dates.length ? new Date(dates[dates.length - 1]).toISOString().slice(0, 10) : "",
+    hist:{from:Math.round(lowB), to:Math.round(highB), counts}, years, near:nearStat && {...nearStat, years:[year - 1, year + 1]},
+    genFrom, genTo, fuelNote, recent
+  };
+}
+
+module.exports = {summarize, damageKey, pct, lotStats};

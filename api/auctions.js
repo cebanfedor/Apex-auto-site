@@ -4068,7 +4068,7 @@ async function fetchSoldCompsFromDb(makeId, modelId){
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
   if(!url || !key) return null;
   const p = new URLSearchParams();
-  p.set("select", "auction,year,fuel_id,fuel_x,odometer_mi,final_bid,generation_id,condition_id,damage,title,document,sale_date,acv:payload->>estimatedRetailValue,airbags:payload->>airbags,keys:payload->>keys");
+  p.set("select", "auction,lot,country,year,fuel_id,fuel_x,odometer_mi,final_bid,generation_id,condition_id,damage,title,document,sale_date,acv:payload->>estimatedRetailValue,airbags:payload->>airbags,keys:payload->>keys");
   p.set("make_id", `eq.${String(makeId).replace(/[^0-9]/g, "")}`);
   p.set("model_id", `eq.${String(modelId).replace(/[^0-9]/g, "")}`);
   p.set("archived", "eq.true");
@@ -4110,6 +4110,7 @@ async function fetchSoldCompsFromDb(makeId, modelId){
     out.push({final_bid:fb, year:Number(r.year) || 0, odometer_mi:Number(r.odometer_mi) || 0,
       fuel_id:Number(r.fuel_id) || 0, fuel_x:Number(r.fuel_x) || 0, gen_id:Number(r.generation_id) || 0,
       run:Number(r.condition_id) === 0, heavy:HEAVY_DAMAGE.test(dmgTxt), dmg:String(r.damage || ""), doc:String(r.document || ""), title:String(r.title || ""), auction:String(r.auction || ""),
+      lot:String(r.lot || ""), ca:String(r.country || "").toLowerCase() === "ca", date:String(r.sale_date || ""),
       acv:Number(r.acv) || 0, airbags:String(r.airbags || ""), keys:String(r.keys || "")});
   }
   return out.length ? out : null;
@@ -7675,6 +7676,31 @@ const handlerInner = async function handler(request, response){
       return;
     }
 
+    // 04.12.2026 (Федор: «внизу лота — статистика по истории цен: медиана, самый дорогой, средняя, сколько похожих продано»):
+    // сводка продаж ПОХОЖИХ машин (тот же кузов/поколение, то же топливо) из пула проданных нашей базы (fetchSoldComps — утиль и
+    // ещё не сыгравшие уже отброшены). Провайдера не трогает. Цены — молоток без сборов; у канадских лотов в CAD.
+    if(action === "lotstats"){
+      const makeId = String(query.get("make_id") || "").replace(/[^0-9]/g, "");
+      const modelId = String(query.get("model_id") || "").replace(/[^0-9]/g, "");
+      const year = Number(query.get("year")) || 0;
+      const odo = Number(query.get("odometer")) || 0;
+      const country = query.get("country") === "ca" ? "ca" : "us";
+      if(!makeId || !modelId){ sendJson(response, 400, {ok:false, error:"bad ids"}, {"cache-control":"no-store"}); return; }
+      try{
+        const pool = await fetchSoldComps(makeId, modelId);
+        if(!pool || !pool.length){ sendJson(response, 200, {ok:true, stats:null}, {"cache-control":"public, s-maxage=300"}); return; }
+        let gen = {};
+        try{ gen = (await resolveGenRange(Number(modelId), year, Number(query.get("generation_id")) || 0)) || {}; }catch(_){}
+        const stats = require("../server/model-stats").lotStats(pool, {
+          year, odo, country, genFrom:Number(gen.genFrom) || 0, genTo:Number(gen.genTo) || 0,
+          fuelId:fuelTextToId(resolveFuelText(query)), effFuel
+        });
+        sendJson(response, 200, {ok:true, stats}, {"cache-control":"public, s-maxage=1800, stale-while-revalidate=3600"});
+      }catch(e){
+        sendJson(response, 503, {ok:false, error:"db unavailable"}, {"cache-control":"no-store", "retry-after":"30"});
+      }
+      return;
+    }
     // 26.11.2026 (SEO): сводка продаж модели для страницы /models/<slug> — ТОЛЬКО из нашей базы (api_lots), без провайдера.
     // Берём проданные лоты США (без CAD), 2010+, без утиля (JUNK_*), цену молотка — не сборы. Кэш в памяти 6 ч, CDN 6 ч.
     if(action === "modelstats"){

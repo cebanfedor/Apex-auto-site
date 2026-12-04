@@ -1583,7 +1583,7 @@ function alertable(lot){
     }).join("");
     const range = bids.length ? `${fmt(min)} – ${fmt(hi)}` : "";
     return `<section class="dSec histSecV1">
-      <div class="dSecHead">${L("История цены")} <span class="histCountV1">${history.length} ${recordsWord(history.length)}${range ? ` · ${escapeHtml(range)}` : ""}</span></div>
+      <div class="dSecHead">${L("История продаж")} <span class="histCountV1">${history.length} ${recordsWord(history.length)}${range ? ` · ${escapeHtml(range)}` : ""}</span></div>
       <div class="histListV1">${rows}</div>
       ${history.length > HIST_VISIBLE ? `<button type="button" class="histMoreBtnV1" data-hist-more data-hist-total="${history.length}">${escapeHtml(L("Показать все"))} (${history.length})</button>` : ""}
     </section>`;
@@ -4130,6 +4130,88 @@ function alertable(lot){
     markResoldSimilar(box);
   }
 
+
+  // 04.12.2026 (Федор: «внизу лота — статистика по истории цен: медиана, самый дорогой, средняя, сколько похожих продано — чтобы клиент
+  // понял, почём уходили похожие машины»). Данные — action=lotstats (наша база проданных, без провайдера; тот же кузов и тип топлива).
+  const lotStatsCache = new Map();
+  async function loadLotStats(lot){
+    const sec = document.getElementById("lotStatsV1");
+    if(!sec || !lot || !lot.makeId || !lot.modelId) return;
+    const ca = !!findCanadaLocation(lot);
+    const p = new URLSearchParams({action:"lotstats", make_id:String(lot.makeId), model_id:String(lot.modelId), country:ca ? "ca" : "us"});
+    if(lot.year) p.set("year", String(lot.year));
+    if(Number(lot.odometer) > 0) p.set("odometer", String(Math.round(lot.odometer / 5000) * 5000));   // шаг 5 тыс. — чтобы CDN-кэш работал
+    if(lot.fuel) p.set("fuel", String(lot.fuel));
+    if(lot.fuelKind) p.set("fuel_x", String(lot.fuelKind));
+    if(lot.generationId) p.set("generation_id", String(lot.generationId));
+    const key = p.toString();
+    let stats = lotStatsCache.get(key);
+    try{
+      if(stats === undefined){
+        const r = await api(`/api/auctions?${key}`);
+        stats = r && r.stats || null;
+        lotStatsCache.set(key, stats);
+      }
+    }catch(e){ return; }
+    const cur = document.getElementById("lotStatsV1");
+    if(!cur || !stats || stats.n < 5 || !state.selectedLot || String(state.selectedLot.id) !== String(lot.id)) return;
+    cur.innerHTML = lotStatsHtml(lot, stats, ca);
+    cur.hidden = false;
+  }
+  function lotStatsHtml(lot, st, ca){
+    const fm = ca ? moneyCad : money;
+    const sale = lotSaleState(lot);
+    const refBid = sale.isSold ? Number(sale.finalBid) || 0 : Number(lot.currentBid) || 0;
+    const genTxt = st.genFrom ? `${st.genFrom}–${st.genTo && st.genTo < new Date().getFullYear() + 1 ? st.genTo : ""}` : "";
+    const sub = [[lot.make, displayModel(lot.model)].filter(Boolean).join(" "), genTxt ? `${L("Тот же кузов")} ${genTxt}` : "", `${st.n} ${L("продаж")}`].filter(Boolean).join(" · ");
+    const link = h => h && h.lot && h.auction ? `/auctions/${encodeURIComponent(String(h.auction).toLowerCase())}-${encodeURIComponent(h.lot)}` : "";
+    const tile = (label, value, note, extra) => `<div class="lsTileV1${extra ? " " + extra : ""}"><small>${escapeHtml(L(label))}</small><b>${value}</b>${note ? `<span>${note}</span>` : ""}</div>`;
+    const hiLink = link(st.max), loLink = link(st.min);
+    const tiles = [
+      tile("Медиана", escapeHtml(fm(st.median)), escapeHtml(L("половина продана дороже, половина дешевле")), "isMainV1"),
+      tile("Средняя цена", escapeHtml(fm(st.mean))),
+      tile("Типичный диапазон", `${escapeHtml(fm(st.p25))} – ${escapeHtml(fm(st.p75))}`, escapeHtml(L("так уходит большинство"))),
+      tile("Самый дорогой лот", hiLink ? `<a href="${hiLink}">${escapeHtml(fm(st.max.price))}</a>` : escapeHtml(fm(st.max.price)), st.max.year ? escapeHtml(String(st.max.year)) : ""),
+      tile("Самый дешёвый лот", loLink ? `<a href="${loLink}">${escapeHtml(fm(st.min.price))}</a>` : escapeHtml(fm(st.min.price)), st.min.year ? escapeHtml(String(st.min.year)) : ""),
+      tile("Продано похожих", escapeHtml(String(st.n)), st.last12m ? `${escapeHtml(L("за последние 12 мес."))}: ${st.last12m}` : "")
+    ].join("");
+    // Где ставка относительно рынка
+    let vs = "";
+    if(refBid > 0 && st.median > 0){
+      const d = Math.round((refBid / st.median - 1) * 100);
+      const word = Math.abs(d) < 5 ? L("на уровне медианы продаж") : d < 0 ? `${Math.abs(d)}% ${L("ниже медианы продаж")}` : `${d}% ${L("выше медианы продаж")}`;
+      vs = `<p class="lsVsV1">${escapeHtml(L(sale.isSold ? "Этот лот продан за" : "Текущая ставка"))} <b>${escapeHtml(fm(refBid))}</b> — ${escapeHtml(word)}</p>`;
+    }
+    // Гистограмма
+    const mx = Math.max(1, ...st.hist.counts), span = (st.hist.to - st.hist.from) / st.hist.counts.length;
+    const youIdx = refBid > 0 ? Math.max(0, Math.min(st.hist.counts.length - 1, Math.floor((refBid - st.hist.from) / span))) : -1;
+    const youIn = refBid >= st.hist.from && refBid <= st.hist.to;
+    const bars = st.hist.counts.map((c, i) => `<i class="${youIn && i === youIdx ? "isYouV1" : ""}" style="height:${Math.max(4, Math.round(c / mx * 100))}%" title="${escapeHtml(fm(Math.round(st.hist.from + i * span)))} – ${escapeHtml(fm(Math.round(st.hist.from + (i + 1) * span)))}: ${c}"></i>`).join("");
+    const hist = `<div class="lsBoxV1"><h3>${L("Как распределились цены")}</h3>
+      <div class="lsHistV1">${bars}</div>
+      <div class="lsHistAxisV1"><span>${escapeHtml(fm(st.hist.from))}</span><span>${escapeHtml(fm(st.hist.to))}</span></div>
+      ${youIn ? `<p class="lsLegendV1"><i></i> ${escapeHtml(L(sale.isSold ? "Этот лот" : "Текущая ставка"))}</p>` : ""}</div>`;
+    // По годам
+    const ymax = Math.max(1, ...(st.years || []).map(y => y.median));
+    const years = (st.years || []).length > 1 ? `<div class="lsBoxV1"><h3>${L("По годам выпуска")}</h3>${st.years.map(y => `<div class="lsYearV1${Number(lot.year) === y.year ? " isCurV1" : ""}"><span>${y.year}</span><span class="lsYBarV1"><i style="width:${Math.max(6, Math.round(y.median / ymax * 100))}%"></i></span><b>${escapeHtml(fm(y.median))}</b><em>${y.n} ${escapeHtml(L("продаж"))}</em></div>`).join("")}</div>` : "";
+    // Самые похожие продажи
+    const mi = m => { const n = Number(m) || 0; if(n < 1000) return ""; return ca ? `${Math.round(n * 1.609 / 1000)} ${L("тыс. км")}` : `${Math.round(n / 1000)} ${L("тыс. миль")}`; };
+    const rows = (st.recent || []).map(h => {
+      const d = h.date ? new Date(h.date) : null;
+      const ds = d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(window.APEX_LANG === "ro" ? "ro-RO" : window.APEX_LANG === "en" ? "en-GB" : "ru-RU", {day:"2-digit", month:"2-digit", year:"2-digit"}) : "";
+      const l = link(h);
+      return `<a class="lsRowV1" ${l ? `href="${l}"` : ""}><span class="lsRDateV1">${escapeHtml(ds)}</span><span class="lsRCarV1">${escapeHtml([h.year, mi(h.miles)].filter(Boolean).join(" · "))}${h.damage ? `<small>${escapeHtml(ruDamage(h.damage))}</small>` : ""}</span><b>${escapeHtml(fm(h.price))}</b></a>`;
+    }).join("");
+    const recent = rows ? `<div class="lsBoxV1 lsRecentV1"><h3>${L("Самые похожие продажи")}</h3>${rows}</div>` : "";
+    const fuelNote = st.fuelNote === "mixed" ? ` ${L("В выборке разное топливо — своего типа продаж мало.")}` : "";
+    const period = st.from && st.to ? ` ${L("Период")}: ${escapeHtml(st.from.slice(0, 7))} – ${escapeHtml(st.to.slice(0, 7))}.` : "";
+    return `<div class="lsHeadV1"><h2>${L("Статистика продаж похожих машин")}</h2><span>${escapeHtml(sub)}</span></div>
+      <div class="lsKpiV1">${tiles}</div>
+      ${vs}
+      <div class="lsGridV1">${hist}${years}${recent}</div>
+      <p class="lsNoteV1">${escapeHtml(L("Цена молотка на аукционах Copart и IAAI — без аукционных сборов, доставки и растаможки. Лоты на утиль, сгоревшие и затопленные в выборку не входят."))}${escapeHtml(fuelNote)}${period}</p>`;
+  }
+
   // История по VIN не загрузилась (сбой фида) — не оставляем «недоступно»: тихо перезапрашиваем лот и перерисовываем.
   let vinRetryTimer = null;
   function scheduleVinRetry(lot, attempt){
@@ -4883,6 +4965,7 @@ function alertable(lot){
           </div>
           ${renderLotCalculator(lot)}
         </div>
+        <section class="lotStatsV1" id="lotStatsV1" hidden></section>
         <section class="simSecV1" id="similarActiveSection" hidden>
           <h2>${L("Похожие текущие аукционы")}</h2>
           <div class="simGridV1" id="similarActiveLots"></div>
@@ -4934,6 +5017,7 @@ function alertable(lot){
     loadSimilarActive(lot);
     loadSimilarArchived(lot);
     loadStats(lot);   // оценка лота под ценой (#lotMarketLineV1)
+    loadLotStats(lot);   // статистика продаж похожих машин — внизу страницы на всю ширину (#lotStatsV1)
     checkTgAdmin();   // кнопка «В Telegram» — только для админа
     checkPickAdmin();   // кнопка «Клиенту» (подборка в кабинет) — только для админа
     seqMount(lot);      // «‹ предыдущий · следующий ›» по ленте каталога
