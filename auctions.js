@@ -397,6 +397,38 @@
       }catch(e){}
     }, 3500);
   }
+  // Спрос (04.12.2026): что ищут в каталоге и какие поиски заканчиваются «ничего не найдено» — анонимно, без cookie (/api/track, события search_q / search_zero).
+  // Подпись нейтральная (марка, модель, годы, топливо, слова из строки поиска), без VIN и номеров; один и тот же поиск за сессию считаем раз.
+  let demandT = null;
+  const DEMAND_FUEL = {"1":"diesel", "2":"electric", "3":"hybrid", "4":"gasoline", "5":"plug-in"};
+  function trackSearchDemand(){
+    clearTimeout(demandT);
+    demandT = setTimeout(() => {
+      try{
+        if(!window.apexTrack || state.loading || state.tab === "favorites") return;
+        const form = $("#auctionFiltersForm");
+        if(!form) return;
+        const names = (list, ids) => ids.map(id => (list.find(m => String(m.id) === id) || {}).name).filter(Boolean);
+        const makes = names(ms.makes, msIdsOf("filterMakeIdV2")), models = names(ms.models, msIdsOf("filterModelIdV2"));
+        const typed = String($("#auctionSmartSearch")?.value || form.elements.q?.value || "").trim().toLowerCase().replace(/\b[a-hj-npr-z0-9]{17}\b/g, "").replace(/\d{6,}/g, "").replace(/\s+/g, " ").slice(0, 40);
+        if(!makes.length && !models.length && typed.length < 3) return;
+        const v = n => String(form.elements[n] && form.elements[n].value || "").trim();
+        const y1 = v("yearFrom"), y2 = v("yearTo");
+        const years = y1 || y2 ? (y1 && y2 && y1 !== y2 ? `${y1}-${y2}` : (y1 || y2)) : "";
+        const fuel = [...form.querySelectorAll('input[name="fuel"]:checked')].map(cb => DEMAND_FUEL[cb.value] || "").filter(Boolean).join("/");
+        const label = [makes.join("/"), models.join("/"), years, fuel, typed && `«${typed}»`].filter(Boolean).join(" · ").slice(0, 62) + " [US]";
+        if(!label) return;
+        const seenKey = "apexDemandV1";
+        let seen = []; try{ seen = JSON.parse(sessionStorage.getItem(seenKey) || "[]"); }catch(e){}
+        const zero = !state.total && !(state.items || []).length;
+        const key = (zero ? "0|" : "1|") + label;
+        if(seen.includes(key)) return;
+        seen.push(key);
+        try{ sessionStorage.setItem(seenKey, JSON.stringify(seen.slice(-40))); }catch(e){}
+        window.apexTrack(zero ? "search_zero" : "search_q", {l:label, n:state.total || (state.items || []).length, s:"us"});
+      }catch(e){}
+    }, 2500);
+  }
   function renderActiveFilters(){
     const box = document.getElementById("activeFiltersV1");
     if(!box) return;
@@ -3010,6 +3042,7 @@ function alertable(lot){
       updateFavCount();
       if(!state.items.length) setMessage(archived ? "В архиве пока нет завершённых лотов по этим фильтрам. Ищете конкретную машину? Введите её VIN в поиск — история продаж находится по полной базе аукционов." : "По этим фильтрам лоты не найдены. Попробуйте изменить параметры поиска.");
       if(!state.items.length) showRecovery();
+      if(!append) trackSearchDemand();
     }catch(error){
       if(reqId !== state.loadSeq) return; // устаревший запрос — молча выходим
       state.hasMore = false;
@@ -4379,7 +4412,7 @@ function alertable(lot){
     // Полная цена под ключ (лот+сборы+доставка+таможня+...) — используется ТОЛЬКО для сравнения
     // с рынком в шаблоне «Выгодная сделка» (eco ниже), в саму строку поста больше не идёт как есть.
     const turnkey = (function(){ try{ return Math.round(Number(turnkeyFor(lot, turnkeyBasis)) || 0); }catch(_){ return 0; } })();
-    const url = tgLotUrl(lot), tags = tgHashtags(lot);
+    const url = tgLotUrl(lot) + "?utm_source=telegram&utm_medium=channel&utm_campaign=lot_post", tags = tgHashtags(lot);   // метка — чтобы аналитика видела заявки из поста
     // 07.10.2026: «Продан за …» единственная строка здесь шла через money() вместо money1() — у канадских
     // лотов finalBid сырой в CAD, пост в Telegram показывал «$36 250» вместо «36 250 CAD ≈ $26 573» (≈35% завышение).
     const priceLine = sold ? `✅ <b>${lot.finalBid ? tgL("soldFor", lang) + " " + money1(lot.finalBid) : tgL("sold", lang)}</b>`

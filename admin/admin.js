@@ -778,11 +778,59 @@ function renderAnalytics(s){
     </div>
   </div>`;
 }
+// ── Каналы → заявки → сделки → деньги, спрос по поискам (04.12.2026) ──
+const CH_SRC = {google:"Google", bing:"Bing", yandex:"Яндекс", duckduckgo:"DuckDuckGo", instagram:"Instagram", facebook:"Facebook", telegram:"Telegram", youtube:"YouTube", tiktok:"TikTok", whatsapp:"WhatsApp", viber:"Viber", vk:"VK", twitter:"X / Twitter", linkedin:"LinkedIn", email:"E-mail", newsletter:"Рассылка"};
+const CH_MED = {organic:"поиск", cpc:"реклама", ppc:"реклама", social:"соцсеть", referral:"ссылка с сайта", channel:"канал", bot:"бот", email:"письмо", "(not_set)":""};
+function chName(ch){
+  const c = String(ch || "").toLowerCase();
+  if(!c || c === "(unknown)") return "до включения учёта";
+  if(c === "(direct)/(none)") return "Прямой заход";
+  const [src, med] = c.split("/");
+  const name = CH_SRC[src] || src, m = Object.prototype.hasOwnProperty.call(CH_MED, med) ? CH_MED[med] : med;
+  return m ? `${name} · ${m}` : name;
+}
+const pct = (a, b) => b ? (Math.round(a / b * 1000) / 10).toLocaleString("ru-RU") + "%" : "—";
+function anTable2(head, rows, cols){
+  if(!rows || !rows.length) return `<p class="muted">Пока нет данных</p>`;
+  return `<div class="anScrollV1"><table class="anTableV1"><thead><tr>${head.map((h, i) => `<th class="${i ? "num" : ""}">${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${cols.map((c, i) => `<td class="${i ? "num" : ""}">${c(r)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+function renderAttr(x){
+  if(!x || x.error || x.ok === false) return `<div class="panel"><p class="muted">Каналы и спрос: ${escapeHtml((x && x.error) || "нет данных")}</p></div>`;
+  const a = x.attr || {}, f = x.funnel || {};
+  const need = e => e && e.error ? `<p class="muted">Нужна SQL-миграция «20261204_attribution» (см. чат). ${escapeHtml(e.error)}</p>` : "";
+  const chTable = a.error ? need(a) : anTable2(["Канал", "Визитов", "Заявок", "Конверсия", "Клики на контакт", "Расчётов"], a.channels || [],
+    [r => escapeHtml(chName(r.ch)), r => num(r.visitors), r => num(r.leads), r => pct(r.leads, r.visitors), r => num(r.contacts), r => num(r.calc)]);
+  const T = f.totals || {leads:0, people:0, deals:0, total:0, paid:0};
+  const fList = (f.byChannel || []).concat((f.byChannel || []).length ? [Object.assign({ch:"__total"}, T)] : []);
+  const fRows = f.error ? need(f) : anTable2(["Канал", "Заявок", "Людей", "Сделок", "Сумма сделок", "Оплачено"], fList,
+    [r => r.ch === "__total" ? "<b>Итого</b>" : escapeHtml(chName(r.ch)), r => num(r.leads), r => num(r.people), r => num(r.deals), r => "$" + num(r.total), r => "$" + num(r.paid)]);
+  const o = f.other || {deals:0, total:0, paid:0};
+  const zero = a.error ? "" : anTable2(["Поиск", "Раз"], a.zero, [r => escapeHtml(r.q), r => num(r.n)]);
+  const top = a.error ? "" : anTable2(["Поиск", "Раз", "Нашлось в среднем"], a.searches, [r => escapeHtml(r.q), r => num(r.n), r => num(r.avg_found)]);
+  return `
+  <div class="panel">
+    <div class="panelHead"><h2>Откуда клиенты: каналы → заявки</h2><button type="button" class="ghost" id="anDigestBtnV1">Отправить сводку недели в Telegram</button></div>
+    ${chTable}
+    <p class="muted">Канал определяется по рекламным меткам (utm_*), сайту-источнику и поисковику. Заход из Telegram/Instagram без метки считается прямым — добавляйте <code>?utm_source=telegram&amp;utm_medium=channel</code> в ссылки постов. Запоминание канала на 30 дней работает у тех, кто принял cookie.</p>
+  </div>
+  <div class="panel">
+    <div class="panelHead"><h2>Заявка → сделка → деньги</h2></div>
+    ${fRows}
+    <p class="muted">Заявки за выбранный период; сделкой считается сделка в кабинете на тот же телефон, заведённая после заявки. Заявки без телефона (только @username) со сделками не сопоставляются. ${o.deals ? `Сделок за период без заявки с сайта: <b>${num(o.deals)}</b> на $${num(o.total)} (оплачено $${num(o.paid)}) — клиенты пришли напрямую.` : ""}</p>
+  </div>
+  <div class="anTwoV1">
+    <div class="panel"><div class="panelHead"><h2>Искали, но не нашли</h2></div>${zero}<p class="muted">Поиски в каталогах (США/Канада, Корея, Канада) с нулевой выдачей — спрос, который стоит закрыть.</p></div>
+    <div class="panel"><div class="panelHead"><h2>Что чаще всего ищут</h2></div>${top}</div>
+  </div>`;
+}
 async function loadAnalytics(){
   const box = $("#analyticsBox");
   try{
-    const data = await api(`/api/track?days=${analyticsDays}`);
-    box.innerHTML = renderAnalytics(data.stats || {});
+    const [data, extra] = await Promise.all([
+      api(`/api/track?days=${analyticsDays}`),
+      api(`/api/track?view=attr&days=${analyticsDays}`).catch(e => ({error:e.message}))
+    ]);
+    box.innerHTML = renderAnalytics(data.stats || {}) + renderAttr(extra);
     $("#anUpdatedV1").textContent = "Обновлено " + new Date().toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
   }catch(error){
     box.innerHTML = `<div class="panel"><p>${escapeHtml(error.message)}</p></div>`;
@@ -790,7 +838,17 @@ async function loadAnalytics(){
   clearTimeout(analyticsTimer);
   analyticsTimer = setTimeout(() => { if(state.view === "analytics") loadAnalytics(); }, 30000);
 }
-document.addEventListener("click", event => {
+document.addEventListener("click", async event => {
+  const dg = event.target.closest("#anDigestBtnV1");
+  if(dg){
+    dg.disabled = true; dg.textContent = "Отправляю…";
+    try{
+      const r = await api("/api/track?view=digest&send=1");
+      dg.textContent = r.sent ? "Отправлено в Telegram ✓" : "Не отправлено (проверьте бота и настройки)";
+    }catch(e){ dg.textContent = "Ошибка: " + e.message; }
+    setTimeout(() => { dg.disabled = false; dg.textContent = "Отправить сводку недели в Telegram"; }, 4000);
+    return;
+  }
   const b = event.target.closest("#anPeriodV1 button");
   if(!b) return;
   analyticsDays = Number(b.dataset.days) || 7;

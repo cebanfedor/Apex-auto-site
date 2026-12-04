@@ -608,7 +608,7 @@
     if(tk && tk.usd > 0) L.push("🔑 " + X.turnkey + ": ≈ $" + fmtNum(Math.round(tk.usd / 10) * 10) + " (" + (tk.partial ? X.noCustoms : X.withCustoms) + ")");
     if(car.has_inspections) L.push("✅ " + X.insp);
     L.push("");
-    L.push("🔗 " + X.link + ": " + location.origin + BASE + "/" + catSlug(car));
+    L.push("🔗 " + X.link + ": " + location.origin + BASE + "/" + catSlug(car) + "?utm_source=telegram&utm_medium=channel&utm_campaign=car_post");
     L.push("📞 " + X.contact + ": " + TG_PHONE + " · " + TG_HANDLE);
     return L.join("\n");
   }

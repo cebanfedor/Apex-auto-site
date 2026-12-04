@@ -867,6 +867,8 @@ function create(deps){
     if(left4 > 4000) await require("./deals").processReviews({supabase: require("./supabase"), budgetMs: Math.min(left4 - 1500, 6000)}, out).catch(e => { out.reviewErr = String(e.message || e).slice(0, 120); });
     const left5 = 57000 - (Date.now() - started);
     if(left5 > 4000) await processLotOfDay(Math.min(left5 - 1500, 5000), out).catch(e => { out.lotdayErr = String(e.message || e).slice(0, 120); });
+    const left6 = 58000 - (Date.now() - started);
+    if(left6 > 5000) await require("./site-stats").processWeeklyDigest(sb, out).catch(e => { out.weeklyErr = String(e.message || e).slice(0, 120); });
     out.ms = Date.now() - started;
     return out;
   }

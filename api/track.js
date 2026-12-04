@@ -7,7 +7,41 @@ const {isAuthenticated} = require("../server/auth");
 const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pingdom|uptime|monitor|curl\/|wget|python|axios|node-fetch|go-http|vercel|GTmetrix|Chrome-Lighthouse/i;
 const EVENTS = new Set(["fav_add", "save_search", "alert_search", "alert_lot", "alert_connected", "lead_open", "calc_use",
   // 27.11.2026 (воронка заявок): lead_sent:<откуда> · calc_result · contact_click:<tg|wa|phone|email> · calc_share:<tg|copy> · wizard_start · wizard_done · hero_cta:<calc|catalog|transit|match>
-  "newbie_open", "newbie_q", "newbie_click", "lead_sent", "calc_result", "contact_click", "calc_share", "wizard_start", "wizard_done", "hero_cta"]);
+  "newbie_open", "newbie_q", "newbie_click", "lead_sent", "calc_result", "contact_click", "calc_share", "wizard_start", "wizard_done", "hero_cta",
+  // 04.12.2026: спрос — поиски в каталогах: search_q (нашлось) / search_zero (ничего не нашлось); подпись и число результатов — в x
+  "search_q", "search_zero"]);
+const SEARCH_EV = new Set(["search_q", "search_zero"]);
+// Канал трафика («google/organic», «instagram/social», «(direct)/(none)»): только безопасные символы, до 40 знаков
+function cleanCh(c){ return typeof c === "string" && /^[a-z0-9_.\-\/()]{3,40}$/i.test(c) ? c.toLowerCase() : null; }
+// Подпись поиска: без VIN, длинных номеров и почты (в аналитику не должно попадать ничего личного)
+function cleanX(x){
+  if(!x || typeof x !== "object") return null;
+  let l = typeof x.l === "string" ? x.l : "";
+  l = l.replace(/\b[A-HJ-NPR-Z0-9]{17}\b/gi, "").replace(/\S+@\S+/g, "").replace(/\d{6,}/g, "").replace(/\s+/g, " ").trim().slice(0, 70);
+  if(!l) return null;
+  const out = {l};
+  const n = Number(x.n);
+  if(Number.isFinite(n) && n >= 0) out.n = Math.min(Math.round(n), 9999999);
+  if(typeof x.s === "string" && /^[a-z]{2,6}$/.test(x.s)) out.s = x.s;
+  return out;
+}
+// Колонки ch/x появились в миграции 20261204_attribution.sql; пока её нет — пишем без них (просмотры не должны пропасть)
+let hitExtraOk = true, hitExtraRetryAt = 0;
+async function insertHit(row){
+  const extra = (row.ch != null || row.x != null);
+  if(extra && (hitExtraOk || Date.now() > hitExtraRetryAt)){
+    try{
+      await sb("/site_hits", {method:"POST", headers:{prefer:"return=minimal"}, body:JSON.stringify(row)});
+      hitExtraOk = true;
+      return;
+    }catch(e){
+      if(!/column|schema cache|PGRST/i.test(String(e.message || e))) throw e;
+      hitExtraOk = false; hitExtraRetryAt = Date.now() + 10 * 60e3;
+    }
+  }
+  const {ch, x, ...plain} = row;
+  await sb("/site_hits", {method:"POST", headers:{prefer:"return=minimal"}, body:JSON.stringify(plain)});
+}
 // событие = база из белого списка + необязательный суффикс (латиница/цифры/_ до 20 знаков)
 function cleanEvent(e){
   if(typeof e !== "string") return null;
@@ -64,6 +98,28 @@ module.exports = async function handler(request, response){
   if(request.method === "GET"){
     if(!isAuthenticated(request)){ sendJson(response, 401, {ok:false, error:"Нет доступа"}); return; }
     const days = Math.max(1, Math.min(90, Number(query.get("days")) || 7));
+    const view = query.get("view");
+    if(view === "attr" || view === "digest"){
+      // 04.12.2026: каналы → заявки → сделки → деньги, спрос по поискам; digest — тот же текст, что уходит в Telegram по понедельникам
+      try{
+        const ss = require("../server/site-stats");
+        if(view === "digest"){
+          const d = await ss.buildDigest(sb, 7);
+          let sent = null;
+          if(query.get("send") === "1") sent = await require("../server/clients").notifyManager(sb, "weekly", d.text, [{text:"Открыть аналитику", url:"https://apexauto.md/admin/#analytics"}]).catch(() => false);
+          sendJson(response, 200, {ok:true, text:d.text, sent}, {"cache-control":"no-store"});
+          return;
+        }
+        const [attr, funnel] = await Promise.all([
+          ss.attrStats(sb, days).catch(e => ({error:String(e.message || e).slice(0, 200)})),
+          ss.leadFunnel(sb, {from:new Date(Date.now() - days * 864e5).toISOString()}).catch(e => ({error:String(e.message || e).slice(0, 200)}))
+        ]);
+        sendJson(response, 200, {ok:true, attr, funnel}, {"cache-control":"no-store"});
+      }catch(e){
+        sendJson(response, 200, {ok:false, error:String(e.message || e).slice(0, 200)});
+      }
+      return;
+    }
     try{
       const stats = await sb("/rpc/site_stats", {method:"POST", body:JSON.stringify({days})});
       sendJson(response, 200, {ok:true, stats}, {"cache-control":"no-store"});
@@ -94,6 +150,8 @@ module.exports = async function handler(request, response){
     if(rate.size > 5000) rate.clear();
 
     const ev = cleanEvent(body.e);
+    const ch = cleanCh(body.ch);
+    const x = ev && SEARCH_EV.has(ev) ? cleanX(body.x) : null;
     const hb = body.hb ? true : false;
     const dev = /iPad|Tablet/i.test(ua) ? "t" : /Mobi|Android|iPhone/i.test(ua) ? "m" : "d";
     const ctry = String(request.headers["x-vercel-ip-country"] || "").slice(0, 2).toUpperCase() || null;
@@ -106,8 +164,7 @@ module.exports = async function handler(request, response){
     // site_stats() мог посчитать длительность визита (max(ts)-min(ts)) — раньше хартбит обновлял
     // только «последний раз был онлайн» в site_online, сама история/длительность нигде не копилась.
     // На «просмотры»/«посетителей» не влияет — те места фильтруют ev is null, как и раньше.
-    jobs.push(sb("/site_hits", {method:"POST", headers:{prefer:"return=minimal"},
-      body:JSON.stringify({vh, path, ref:(hb || ev) ? null : (refHost(body.r) || null), dev, ctry, ev:hb ? "_hb" : ev})}));
+    jobs.push(insertHit({vh, path, ref:(hb || ev) ? null : (refHost(body.r) || null), dev, ctry, ev:hb ? "_hb" : ev, ch, x}));
     await Promise.all(jobs);
     response.setHeader("x-track", "ok");
 
@@ -118,3 +175,6 @@ module.exports = async function handler(request, response){
   }catch(_){ try{ response.setHeader("x-track", "err"); }catch(e){} /* аналитика не должна ломать сайт */ }
   response.status(204).end();
 };
+
+module.exports.cleanX = cleanX;
+module.exports.cleanCh = cleanCh;

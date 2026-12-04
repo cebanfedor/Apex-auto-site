@@ -235,7 +235,7 @@ module.exports = async function handler(request, response){
       const body = await readBody(request);
       const action = String(body.action || "");
       if(action === "prefs"){
-        const prefs = {online: body.online !== false, hot: body.hot !== false, react: body.react !== false, msg: body.msg !== false};
+        const prefs = Object.assign({}, await cl.mgrPrefs(sb), {online: body.online !== false, hot: body.hot !== false, react: body.react !== false, msg: body.msg !== false});
         await cl.metaSet(sb, "mgr_prefs", prefs);
         sendJson(response, 200, {ok: true, prefs});
         return;

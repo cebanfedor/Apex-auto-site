@@ -264,6 +264,8 @@ async function notifyTelegram(data){
   if(data.lotUrl) lines.push(`🔗 ${esc(data.lotUrl)}`);
   // Страница, с которой ушла заявка (пусто для lotUrl-заявок — там своя ссылка уже есть выше).
   if(data.page && data.page !== data.lotUrl) lines.push(`📍 ${esc(data.page)}`);
+  // Откуда пришёл клиент (канал последнего касания) — видно сразу, без захода в аналитику
+  if(data.channel && data.channel !== "(direct)/(none)") lines.push(`🧭 <b>Канал:</b> ${esc(data.channel)}${data.campaign ? ` · ${esc(data.campaign)}` : ""}${data.landing ? ` · зашёл на ${esc(data.landing)}` : ""}`);
   // 29.09.2026 (аудит): без AbortController зависший fetch к Telegram мог держать весь запрос
   // до истечения общего таймаута платформы — таймаут 8с, как у аналогичной обёртки в server/alerts.js.
   const ctl = new AbortController();
@@ -2404,13 +2406,20 @@ async function handleLead(request, response){
     // наш домен — чужой referrer/URL в сообщение/Telegram не пускаем.
     const pageRaw = String(body.page || "").slice(0, 300);
     const page = /^https:\/\/apexauto\.md\//.test(pageRaw) ? pageRaw : "";
+    // Канал, из которого пришёл клиент (04.12.2026): analytics.js кладёт attr {ch, ft, cmp, lp} в каждую заявку.
+    // Только безопасные символы — это уходит в CRM и в Telegram менеджеру.
+    const attrRaw = body.attr && typeof body.attr === "object" ? body.attr : {};
+    const chOk = v => { v = String(v || "").toLowerCase(); return /^[a-z0-9_.\-\/()]{3,40}$/.test(v) ? v : ""; };
+    const channel = chOk(attrRaw.ch), firstTouch = chOk(attrRaw.ft);
+    const campaign = String(attrRaw.cmp || "").toLowerCase().replace(/[^a-z0-9_.\-]/g, "").slice(0, 30);
+    const landing = /^\/[A-Za-z0-9/_\-.%~]{0,119}$/.test(String(attrRaw.lp || "")) ? String(attrRaw.lp) : "";
 
     // Уведомление менеджеру в Telegram — КРИТИЧЕСКИЙ канал заявки. Шлём ПЕРВЫМ и
     // независимо от БД: даже если CRM-таблицы недоступны/со старой схемой, заявка
     // всё равно дойдёт до менеджера. (Фон: после обслуживания базы у leads пропала
     // колонка message, у customers — UNIQUE на phone → запись в CRM падала и
     // блокировала всю заявку.)
-    const tgOk = await notifyTelegram({name, phone, comment, lot, vin, auction, lotUrl, source, page}).catch(() => false);
+    const tgOk = await notifyTelegram({name, phone, comment, lot, vin, auction, lotUrl, source, page, channel, campaign, landing}).catch(() => false);
     // Заявка от человека, который уже в кабинете (подтверждённый номер): менеджеру — отдельная короткая строка с кнопкой на его карточку.
     // Жёсткий лимит 3 с: заявка уже ушла, это приятное дополнение, а не критичный канал.
     await Promise.race([leadCabinetNote(phone, name, body.ref), new Promise(r => setTimeout(r, 3000))]).catch(() => {});
@@ -2450,10 +2459,13 @@ async function handleLead(request, response){
           lot ? `LOT: ${lot}` : "",
           auction ? `Аукцион: ${auction.toUpperCase()}` : "",
           lotUrl ? `Ссылка: ${lotUrl}` : "",
-          page ? `Страница: ${page}` : ""
+          page ? `Страница: ${page}` : "",
+          channel ? `Канал: ${channel}${campaign ? " · " + campaign : ""}` : ""
         ].filter(Boolean).join("\n"),
         status:"Новый",
-        source
+        source,
+        // колонки каналов — из миграции 20261204_attribution.sql (insertLenient выбросит их, пока колонок нет)
+        channel:channel || null, first_touch:firstTouch || null, landing:landing || null, campaign:campaign || null
       });
     }catch(_){ /* CRM недоступна — заявка уже у менеджера в Telegram */ }
 

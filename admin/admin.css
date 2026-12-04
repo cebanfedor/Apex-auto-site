@@ -396,6 +396,9 @@ textarea{resize:vertical}
 .anTwoV1{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:14px 0}
 .anTwoV1 .panel{margin:0}
 .anTableV1{width:100%;border-collapse:collapse;font-size:12.5px}
+.anScrollV1{overflow-x:auto}
+.anTableV1 th{padding:6px 4px;font-size:11.5px;font-weight:600;color:var(--muted);text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+.anTableV1 th.num{text-align:right;padding-left:10px}
 .anTableV1 td{padding:8px 4px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .anTableV1 td.num{text-align:right;font-weight:700;white-space:nowrap;padding-left:10px}
 .anTableV1 a{color:var(--accent);text-decoration:none}

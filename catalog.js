@@ -317,6 +317,7 @@
         if(frame) frame.classList.remove("catalog-loading");
         if(!res.ok){ renderError(res.status); return; }
         renderResults(res.data);
+        trackDemand(res.data);
       })
       .catch(function(e){
         if(e && e.name === "AbortError") return;
@@ -324,6 +325,32 @@
         if(frame) frame.classList.remove("catalog-loading");
         renderError(0);
       });
+  }
+  // Спрос (04.12.2026): что ищут и что не находят — анонимно (/api/track, search_q / search_zero), раз за сессию на одинаковый поиск.
+  // Подпись только из марки/модели/годов/топлива (без цен), чтобы поиски группировались.
+  function trackDemand(data){
+    try{
+      if(!window.apexTrack || !state.brands.length) return;
+      var parts = [];
+      state.brands.slice(0, 3).forEach(function(b){
+        var bn = brandNameOf(b); if(!bn) return;
+        var ms = (b.models || []).map(function(m){ return modelNameOf(b, m); }).filter(Boolean);
+        parts.push(bn + (ms.length ? " " + ms.slice(0, 2).join("/") : ""));
+      });
+      if(!parts.length) return;
+      if(state.yearFrom || state.yearTo) parts.push((state.yearFrom || "") + "-" + (state.yearTo || ""));
+      var fuel = state.fuelIds.map(function(id){ var f = FUELS.find(function(x){ return x[0] === id; }); return f ? f[1] : ""; }).filter(Boolean);
+      if(fuel.length) parts.push(fuel.join("/"));
+      var label = parts.join(" · ").slice(0, 62) + (CA ? " [CA]" : " [KR]");
+      var items = (data && data.items) || [], total = Number(data && data.total) || items.length;
+      var zero = !total && !items.length;
+      var key = (zero ? "0|" : "1|") + (CA ? "ca|" : "kr|") + label, seen = [];
+      try{ seen = JSON.parse(sessionStorage.getItem("apexDemandV1") || "[]"); }catch(e){}
+      if(seen.indexOf(key) >= 0) return;
+      seen.push(key);
+      try{ sessionStorage.setItem("apexDemandV1", JSON.stringify(seen.slice(-40))); }catch(e){}
+      window.apexTrack(zero ? "search_zero" : "search_q", {l:label, n:total, s:CA ? "ca" : "kr"});
+    }catch(e){}
   }
   function debounce(fn, ms){ var t; return function(){ clearTimeout(t); t = setTimeout(fn, ms); }; }
   var searchDebounced = debounce(search, 350);
