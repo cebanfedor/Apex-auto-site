@@ -1547,7 +1547,7 @@ function alertable(lot){
   function isSameLotEntry(e, lot){
     return !!(e && e.lot && String(e.lot) === String(lot.lot) && String(e.auction || lot.auction || "").toLowerCase() === String(lot.auction || "").toLowerCase());
   }
-  const HIST_VISIBLE = 5;   // сколько записей истории цены показываем сразу, остальное — по кнопке «Показать все» (Федор 28.09.2026: короче список, кнопка сворачивает обратно)
+  const HIST_VISIBLE = 3;   // сколько записей истории цены показываем сразу, остальное — по кнопке «Показать все» (Федор 28.09.2026: короче список, кнопка сворачивает обратно)
   function renderPriceHistory(rawHistory, isCad, curLot){
     // Запись текущих торгов (h.current) — не история продаж: снапшоты
     // незавершённого аукциона не должны выглядеть как прошлые торги
@@ -1582,7 +1582,7 @@ function alertable(lot){
       </div>`;
     }).join("");
     const range = bids.length ? `${fmt(min)} – ${fmt(hi)}` : "";
-    return `<section class="dSec">
+    return `<section class="dSec histSecV1">
       <div class="dSecHead">${L("История цены")} <span class="histCountV1">${history.length} ${recordsWord(history.length)}${range ? ` · ${escapeHtml(range)}` : ""}</span></div>
       <div class="histListV1">${rows}</div>
       ${history.length > HIST_VISIBLE ? `<button type="button" class="histMoreBtnV1" data-hist-more data-hist-total="${history.length}">${escapeHtml(L("Показать все"))} (${history.length})</button>` : ""}

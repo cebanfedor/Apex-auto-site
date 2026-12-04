@@ -734,7 +734,7 @@ body.leadModalOpenV1 { overflow:hidden; }
   .lotDetailCenterV1 > .dExportBanV1, .lotDetailCenterV1 > .dRecoV2 { order:4; }
   .lotDetailCenterV1 > section.dSec:nth-of-type(2) { order:5; }   /* Аукцион */
   .lotDetailCenterV1 > section.dSec:nth-of-type(3) { order:6; }   /* Описание */
-  .lotDetailCenterV1 > section.dSec:nth-of-type(4) { order:7; }   /* История цены */
+  .lotDetailCenterV1 > section.histSecV1 { order:1; }   /* История цены — сразу после фото, выше «Главного» (04.12.2026) */
   /* .lotDetailCenterV1 раньше сам задавал gap:16px между секциями (flex-колонка); став display:contents,
      эти секции попадают под gap:24px самого .lotDetailGridV1 (было задумано для «фото/центр/калькулятор»
      тремя широкими колонками) — на телефоне, где теперь семь мелких блоков подряд, 24px смотрелись рыхло.
@@ -2314,3 +2314,12 @@ html[data-vt-dir="prev"]::view-transition-new(root) { animation:vtInL .22s ease 
 .vhSimilarV1 li { margin:0; }
 .vhSimilarV1 a { display:block; padding:10px 14px; background:var(--aSurf); border:1px solid var(--aLine); border-radius:12px; color:inherit; text-decoration:none; font-size:14px; line-height:1.4; overflow-wrap:anywhere; }
 .vhSimilarV1 a:hover { border-color:var(--red,#ed0012); }
+
+/* 04.12.2026 (Федор: «поднять историю продаж наверх, чтобы клиент видел»): блок «История цены» — первый в колонке
+   характеристик (на ПК рядом с фото на первом экране, на телефоне сразу после галереи). По умолчанию 3 записи, остальное — «Показать все». */
+.lotDetailCenterV1 > section.histSecV1 { order:-1; }
+.lotDetailCenterV1 > section.histSecV1 .dSecHead { display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+@media (max-width:1100px) {
+  .lotDetailCenterV1 > section.histSecV1 { order:1; }
+}
+.histMoreBtnV1 { grid-column:1/-1; }   /* кнопка «Показать все» — на всю ширину блока, а не в узкой первой колонке */
