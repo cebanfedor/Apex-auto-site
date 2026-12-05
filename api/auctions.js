@@ -7759,6 +7759,14 @@ const handlerInner = async function handler(request, response){
     }
     // 26.11.2026 (SEO): сводка продаж модели для страницы /models/<slug> — ТОЛЬКО из нашей базы (api_lots), без провайдера.
     // Берём проданные лоты США (без CAD), 2010+, без утиля (JUNK_*), цену молотка — не сборы. Кэш в памяти 6 ч, CDN 6 ч.
+    // 06.12.2026: {model_id: slug} страниц /models/<slug>, которые индексируются (≥60 продаж в архиве) — клиент ссылается на них из архива и страницы лота
+    if(action === "modelindex"){
+      const {MODELS} = require("../server/model-index");
+      const models = {};
+      for(const m of MODELS) if(m.n == null || m.n >= 60) models[m.modelId] = m.slug;
+      sendJson(response, 200, {ok:true, models}, {"cache-control":"public, s-maxage=86400, stale-while-revalidate=604800"});
+      return;
+    }
     if(action === "modelstats"){
       const makeId = String(query.get("make_id") || "").replace(/[^0-9]/g, "");
       const modelId = String(query.get("model_id") || "").replace(/[^0-9]/g, "");

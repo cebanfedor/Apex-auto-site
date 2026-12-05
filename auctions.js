@@ -2561,6 +2561,14 @@ function alertable(lot){
   // (до 100) состоявшимся продажам с ТЕМИ ЖЕ фильтрами, что в выдаче: середина рынка p25–p75,
   // медиана, число продаж. Только когда выбрана модель — по всей марке цифра бессмысленна.
   let archStatsSeq = 0;
+  // Страница модели /models/<slug> (цены продаж по годам и повреждениям) — только если она индексируется; карта {model_id: slug} с сервера, один раз
+  let modelIndexP = null;
+  function modelSlugFor(modelId){
+    if(!modelId) return Promise.resolve("");
+    if(!modelIndexP) modelIndexP = api("/api/auctions?action=modelindex").then(r => (r && r.models) || {}).catch(() => ({}));
+    return modelIndexP.then(m => m[String(modelId)] || "");
+  }
+  const langQsArch = () => (window.APEX_LANG === "ro" || window.APEX_LANG === "en") ? `&lang=${window.APEX_LANG}` : "";
   async function updateArchiveStats(){
     const seq = ++archStatsSeq;
     const cards = document.getElementById("auctionCards");
@@ -2580,11 +2588,21 @@ function alertable(lot){
       const q = f => { const i = (bids.length - 1) * f, lo = Math.floor(i), hi = Math.ceil(i); return bids[lo] + (bids[hi] - bids[lo]) * (i - lo); };
       const lo = Math.floor(q(.25) / 100) * 100, hi = Math.ceil(q(.75) / 100) * 100, med = Math.round(q(.5) / 50) * 50;
       if(!box){ box = document.createElement("div"); box.id = "archStatsV1"; box.className = "archStatsV1"; cards.parentNode.insertBefore(box, cards); }
+      const totalN = Number(r.total) || 0;
       box.innerHTML = `
         <div><span>${L("Обычно продаются за")}</span><b data-no-i18n="true">${money(lo)} – ${money(hi)}</b></div>
-        <div><span>${L("Медиана")}</span><b data-no-i18n="true">${money(med)}</b></div>
-        <div><span>${L("Продаж в выборке")}</span><b data-no-i18n="true">${bids.length}${(r.total || 0) > bids.length ? "+" : ""}</b></div>
-        <p>${L("Цены молотка на аукционе, без сборов и доставки. Разброс зависит от повреждений и пробега — точный расчёт под ключ на странице лота.")}</p>`;
+        <div><span>${L("Медиана последних продаж")}</span><b data-no-i18n="true">${money(med)}</b></div>
+        <div><span>${totalN > bids.length ? L("Всего продаж в архиве") : L("Продаж в выборке")}</span><b data-no-i18n="true">${totalN > bids.length ? totalN.toLocaleString("ru-RU") : bids.length}</b></div>
+        <p>${L("Цены молотка на аукционе, без сборов и доставки. Показаны последние продажи с учётом ваших фильтров. Разброс зависит от повреждений и пробега — точный расчёт под ключ на странице лота.")}<span class="archStatsLinksV1" id="archStatsLinksV1"></span></p>`;
+      // Ссылки: страница модели (цены по годам и повреждениям) и расчёт под ключ — если выбрана ровно одна модель
+      const mid = String(document.getElementById("filterModelIdV2")?.value || "");
+      if(/^\d+$/.test(mid)){
+        modelSlugFor(mid).then(slug => {
+          const hold = document.getElementById("archStatsLinksV1");
+          if(!slug || !hold || seq !== archStatsSeq) return;
+          hold.innerHTML = ` <a href="/models/${slug}${langQsArch().replace("&", "?")}">${escapeHtml(L("Цены по годам и повреждениям →"))}</a> <a href="/#calculator">${escapeHtml(L("Рассчитать под ключ →"))}</a>`;
+        });
+      }
     }catch(e){ if(box) box.remove(); }
   }
 
@@ -4191,6 +4209,16 @@ function alertable(lot){
     if(!cur || !stats || stats.n < 5 || !state.selectedLot || String(state.selectedLot.id) !== String(lot.id)) return;
     cur.innerHTML = lotStatsHtml(lot, stats, ca);
     cur.hidden = false;
+    // Ссылки: весь архив продаж этой модели и страница модели (цены по годам и повреждениям)
+    const hold = document.getElementById("lsLinksV1");
+    if(hold && hold.dataset.model){
+      const name = hold.dataset.name || "", mk = hold.dataset.make, md = hold.dataset.model;
+      hold.innerHTML = `<a href="/auctions?tab=archived&make=${encodeURIComponent(mk)}&model=${encodeURIComponent(md)}">${escapeHtml(L("Весь архив продаж"))} ${escapeHtml(name)} →</a>`;
+      modelSlugFor(md).then(slug => {
+        if(!slug || !document.getElementById("lsLinksV1")) return;
+        hold.insertAdjacentHTML("beforeend", ` <a href="/models/${slug}${langQsArch().replace("&", "?")}">${escapeHtml(L("Цены по годам и повреждениям →"))}</a>`);
+      });
+    }
   }
   function lotStatsHtml(lot, st, ca){
     const fm = ca ? moneyCad : money;
@@ -4243,6 +4271,7 @@ function alertable(lot){
       <div class="lsKpiV1">${tiles}</div>
       ${vs}
       <div class="lsGridV1">${hist}${years}${recent}</div>
+      <p class="lsLinksV1" id="lsLinksV1" data-model="${escapeHtml(String(lot.modelId || ""))}" data-make="${escapeHtml(String(lot.makeId || ""))}" data-name="${escapeHtml([lot.make, displayModel(lot.model)].filter(Boolean).join(" "))}"></p>
       <p class="lsNoteV1">${escapeHtml(L("Цена молотка на аукционах Copart и IAAI — без аукционных сборов, доставки и растаможки. Лоты на утиль, сгоревшие и затопленные в выборку не входят."))}${escapeHtml(fuelNote)}${period}</p>`;
   }
 

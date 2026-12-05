@@ -2384,3 +2384,10 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
 .tabArchV1 li.onlyArchV1 { display:list-item !important; }
 .tabArchV1 .dateQuickV2.onlyArchV1 { display:grid !important; }
 .tabArchV1 .fNoteV2 { display:none; }
+
+/* 06.12.2026: ссылки под статистикой продаж (архив модели, страница модели) и в сводке архива */
+.lsLinksV1 { display:flex; flex-wrap:wrap; gap:6px 18px; margin:14px 0 4px; font-size:14px; font-weight:700; }
+.lsLinksV1 a, .archStatsLinksV1 a { color:var(--aRed,#ed0012); text-decoration:none; white-space:nowrap; }
+.lsLinksV1 a:hover, .archStatsLinksV1 a:hover { text-decoration:underline; }
+.archStatsLinksV1 { display:block; margin-top:6px; font-weight:700; }
+.archStatsLinksV1 a { margin-right:16px; }
