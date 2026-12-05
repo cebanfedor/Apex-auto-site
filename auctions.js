@@ -4186,6 +4186,21 @@ function alertable(lot){
   // 04.12.2026 (Федор: «внизу лота — статистика по истории цен: медиана, самый дорогой, средняя, сколько похожих продано — чтобы клиент
   // понял, почём уходили похожие машины»). Данные — action=lotstats (наша база проданных, без провайдера; тот же кузов и тип топлива).
   const lotStatsCache = new Map();
+  // Где ориентир ставки и резерв продавца относительно статистики прошлых продаж (06.12.2026, Федор: «показывать, где в статистике ориентир и резерв»)
+  function lsRefresh(){
+    const el = document.getElementById("lsRefV1"), lot = state.selectedLot;
+    if(!el || !lot) return;
+    const band = state.lotBand && state.lotBand.hi ? state.lotBand : null;
+    const ca = !!findCanadaLocation(lot), fm = ca ? moneyCad : money;
+    const reserve = Number(lot.sellerReserve) || 0, bid = Number(lot.currentBid) || 0;
+    const items = [];
+    if(band) items.push(`<span><small>${escapeHtml(L("Ориентир ставки"))}</small><b>${escapeHtml(fm(band.lo))} – ${escapeHtml(fm(band.hi))}</b></span>`);
+    if(reserve > 0) items.push(`<span><small>${escapeHtml(L("Резерв продавца"))}</small><b>${escapeHtml(fm(reserve))}</b></span>`);
+    if(bid > 0) items.push(`<span><small>${escapeHtml(L("Текущая ставка"))}</small><b>${escapeHtml(fm(bid))}</b></span>`);
+    if(!items.length){ el.hidden = true; return; }
+    el.innerHTML = `${items.join("")}<p>${escapeHtml(L(band ? "Ориентир может быть выше медианы прошлых продаж: он считается для этого лота (состояние, оценка ACV, резерв), а статистика — по всем похожим, в том числе по самым дешёвым." : "Резерв и ставка — для сравнения с тем, как уходили похожие машины."))}</p>`;
+    el.hidden = false;
+  }
   async function loadLotStats(lot){
     const sec = document.getElementById("lotStatsV1");
     if(!sec || !lot || !lot.makeId || !lot.modelId) return;
@@ -4211,6 +4226,7 @@ function alertable(lot){
     if(!cur || !stats || stats.n < 5 || !state.selectedLot || String(state.selectedLot.id) !== String(lot.id)) return;
     cur.innerHTML = lotStatsHtml(lot, stats, ca);
     cur.hidden = false;
+    lsRefresh();
     // Ссылки: весь архив продаж этой модели и страница модели (цены по годам и повреждениям)
     const hold = document.getElementById("lsLinksV1");
     if(hold && hold.dataset.model){
@@ -4277,8 +4293,10 @@ function alertable(lot){
     const fuelNote = st.fuelNote === "mixed" ? ` ${L("В выборке разное топливо — своего типа продаж мало.")}` : "";
     const period = st.from && st.to ? ` ${L("Период")}: ${escapeHtml(st.from.slice(0, 7))} – ${escapeHtml(st.to.slice(0, 7))}.` : "";
     return `<div class="lsHeadV1"><h2>${L("Статистика продаж похожих машин")}</h2><span>${escapeHtml(sub)}</span></div>
+      <p class="lsSubV1">${escapeHtml(L("Факты: за сколько реально продавались такие машины раньше. Ожидаемую цену именно этого лота показывает «Ориентир ставки»."))}</p>
       <div class="lsKpiV1">${tiles}</div>
       ${scopeNote}
+      <div class="lsRefV1" id="lsRefV1" hidden></div>
       ${vs}
       <div class="lsGridV1">${hist}${years}${recent}</div>
       <p class="lsLinksV1" id="lsLinksV1" data-model="${escapeHtml(String(lot.modelId || ""))}" data-make="${escapeHtml(String(lot.makeId || ""))}" data-name="${escapeHtml([lot.make, displayModel(lot.model)].filter(Boolean).join(" "))}"></p>
@@ -5269,6 +5287,7 @@ function alertable(lot){
         const contradicted = observed > Number(c.p75);
         state.lotBandContradicted = contradicted;   // для поста в Telegram — не показывать опровергнутый ориентир
         bidPlanRender(lot);
+        lsRefresh();
         const warnText = !contradicted ? "" : observed === reserveV && reserveV >= bidV && reserveV >= maxHistBid ? "резерв продавца выше ориентира"
           : observed === maxHistBid && maxHistBid >= bidV && maxHistBid >= reserveV ? "прошлая ставка выше ориентира" : "ставка выше ориентира";
         box.innerHTML = `
@@ -5280,6 +5299,7 @@ function alertable(lot){
         box.hidden = false;
         const marketLine = document.getElementById("lotMarketLineV1");
         if(marketLine){
+          marketLine.title = L("Ожидаемая цена этого лота: считается по формуле с учётом состояния. Статистика прошлых продаж — ниже на странице.");
           marketLine.innerHTML = `${dbIco("chart")}<span>${L("Ориентир ставки")}: <b>${money(c.p25)}–${money(c.p75)}</b></span>${contradicted ? `<i class="marketLineWarnV1">${L(warnText)}</i>` : ""}`;
           marketLine.hidden = false;
         }
