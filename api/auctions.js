@@ -3126,6 +3126,28 @@ async function loadCountSnap(){
   return countSnapBusy;
 }
 const COUNT_SNAP_MAX_AGE = 3 * 3600e3;
+// Точное число продаж архива за период из снимка (куски по дням считает cron `countrefresh`): оценка планировщика по фильтру «период»
+// занижала в 6–8 раз (за неделю показывало 10 тыс. вместо ~100 тыс.). Только полностью посчитанные дневные куски (последние 90 дней);
+// иначе null — работает прежний счёт. from — включительно (YYYY-MM-DD, UTC), to — исключая; auction: all|copart|iaai.
+async function archRangeTotal(auction, from, to){
+  try{
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(from || "") || !/^\d{4}-\d{2}-\d{2}$/.test(to || "")) return null;
+    const snap = await loadCountSnap(); const days = snap && snap.arch && snap.arch.days;
+    if(!days || Date.now() - snap.at > COUNT_SNAP_MAX_AGE) return null;
+    const D = 864e5, f = Date.parse(from + "T00:00:00Z"), t = Date.parse(to + "T00:00:00Z");
+    if(!(t > f) || (t - f) / D > 120) return null;
+    const iso = ms => new Date(ms).toISOString().slice(0, 10);
+    const today = Date.parse(iso(Date.now()) + "T00:00:00Z");
+    let sum = 0;
+    for(let x = f; x < t; x += D){
+      if(x > today) break;   // будущие дни — продаж нет
+      const v = days[iso(x) + "_" + iso(x + D)];
+      if(!v || (auction !== "all" && v.c == null)) return null;
+      sum += auction === "copart" ? v.c : auction === "iaai" ? Math.max(0, v.n - v.c) : v.n;
+    }
+    return sum;
+  }catch(_){ return null; }
+}
 async function tabTotal(tab, auction, vtype, opts = {}){
   // auction приходит из публичного query: только copart|iaai, иначе «все» (иначе `&`/`=` дописывали произвольные параметры в запрос к PostgREST)
   auction = /^(copart|iaai)$/i.test(String(auction || "")) ? String(auction).toLowerCase() : "all";
@@ -3247,7 +3269,7 @@ async function refreshArchiveCount(prevArch, deadline){
   const live = new Set(buckets.map(keyOf));
   for(const k of Object.keys(arch.days)) if(!live.has(k)) delete arch.days[k];   // сетка сместилась (дни ушли в месяцы)
   const recent = b => b[1] > now - 3 * 864e5;
-  const need = buckets.filter(b => { const v = arch.days[keyOf(b)]; return recent(b) || !v || now - v.at > 7 * 864e5; })
+  const need = buckets.filter(b => { const v = arch.days[keyOf(b)]; return recent(b) || !v || v.c == null || now - v.at > 7 * 864e5; })
     .sort((x, y) => (recent(y) - recent(x)) || (((arch.days[keyOf(x)] || {}).at || 0) - ((arch.days[keyOf(y)] || {}).at || 0)));
   // по 3 куска одновременно — иначе первый полный подсчёт растягивался на часы
   let qi = 0;
@@ -3256,14 +3278,22 @@ async function refreshArchiveCount(prevArch, deadline){
       const b = need[qi++];
       const left = deadline - Date.now(); if(left < 2500) return;
       const hi = Math.min(b[1], now);
-      const n = await sbCountExact(`${ARCH_Q}&sale_date=gte.${encodeURIComponent(new Date(b[0]).toISOString())}&sale_date=lt.${encodeURIComponent(new Date(hi).toISOString())}`, Math.min(15000, left - 500));
-      if(n != null) arch.days[keyOf(b)] = {n, at:Date.now()};
+      const rng = `${ARCH_Q}&sale_date=gte.${encodeURIComponent(new Date(b[0]).toISOString())}&sale_date=lt.${encodeURIComponent(new Date(hi).toISOString())}`;
+      const n = await sbCountExact(rng, Math.min(15000, left - 500));
+      if(n != null){
+        // 05.12.2026: отдельно Copart (IAAI = всего − Copart) — счётчики архива по площадке и по периодам из снимка, а не оценкой планировщика (занижала в 6–8 раз)
+        const left2 = deadline - Date.now();
+        const c = left2 > 2500 ? await sbCountExact(rng + "&auction=eq.copart", Math.min(15000, left2 - 500)) : null;
+        const prev = arch.days[keyOf(b)];
+        arch.days[keyOf(b)] = {n, c:c != null ? c : (prev && prev.c != null && prev.n === n ? prev.c : null), at:Date.now()};
+      }
     }
   };
   await Promise.all([worker(), worker(), worker()]);
-  let total = 0, done = 0;
-  for(const b of buckets){ const v = arch.days[keyOf(b)]; if(v){ total += v.n; done++; } }
-  return {arch, total:done === buckets.length ? total : null, done, all:buckets.length};
+  let total = 0, done = 0, copart = 0, copartDone = 0;
+  for(const b of buckets){ const v = arch.days[keyOf(b)]; if(v){ total += v.n; done++; if(v.c != null){ copart += v.c; copartDone++; } } }
+  const full = done === buckets.length;
+  return {arch, total:full ? total : null, copart:full && copartDone === buckets.length ? copart : null, done, all:buckets.length};
 }
 async function refreshCountSnapshot(budget = 50000){
   const prev = await readCountSnapRow();
@@ -3286,6 +3316,7 @@ async function refreshCountSnapshot(budget = 50000){
   }
   const ar = await refreshArchiveCount(prev && prev.arch, deadline).catch(() => ({arch:prev && prev.arch || null, total:null, done:0, all:0}));
   if(ar.total > 0) keys["archived|all"] = ar.total;
+  if(ar.total > 0 && ar.copart != null){ keys["archived|copart"] = ar.copart; keys["archived|iaai"] = Math.max(0, ar.total - ar.copart); }
   else if(prev && Number(prev.keys["archived|all"]) > 0 && Date.now() - prev.at < 24 * 3600e3) keys["archived|all"] = Number(prev.keys["archived|all"]);
   if(!keys["all|all"]) return {ok:false, error:"no_total", failed, archive:{done:ar.done, all:ar.all}};
   const types = {};
@@ -3996,6 +4027,14 @@ async function searchFromDb(query){
     const t = await tabTotal(tab, query.get("auction"), vtQ || undefined).catch(() => 0);
     // buy_now: оценка «без даты» у планировщика иногда 0 (частичного индекса под Buy Now пока нет) — не занижаем.
     if(t > 0) total = tab === "buy_now" ? Math.max(t, total) : t;
+  }
+  // Архив: период (+площадка) без других фильтров — точное число из снимка вместо оценки планировщика (05.12.2026)
+  if(tab === "archived" && (query.get("auctionDateFrom") || query.get("auctionDateTo")) && [...query.keys()].every(k => FILTER_FREE.has(k) || k === "auctionDateFrom" || k === "auctionDateTo" || k === "debug")){
+    const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+    const fr = query.get("auctionDateFrom"), to2 = query.get("auctionDateTo") || tomorrow;
+    const auc2 = /^(copart|iaai)$/i.test(String(query.get("auction") || "")) ? String(query.get("auction")).toLowerCase() : "all";
+    const t = fr ? await archRangeTotal(auc2, fr, to2) : null;
+    if(t != null && t > 0){ total = Math.max(t, offset + rows.length); totalIsFull = true; }
   }
   // Копии продаж перевыставленных под тем же номером лотов — понижаем и убираем из выдачи (архив, поиск по VIN).
   try{ const before = rows.length; rows = await demoteRelistedCopies(rows); total = Math.max(0, total - (before - rows.length)); }catch(_){}
@@ -7172,7 +7211,7 @@ const handlerInner = async function handler(request, response){
   // Supabase, до 6 ч) уже отсортированным, и без соли изменения sortItems /
   // lotQualityScore / окна выборки доходят до людей с опозданием. Поднимать при
   // изменении этой логики.
-  const SEARCH_CACHE_VER = "41";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
+  const SEARCH_CACHE_VER = "42";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
   const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g59" : "";   // g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
   const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + GEN_CACHE_SALT;
   if(freshMode && Date.now() - (freshStamp.get(key) || 0) < FRESH_MIN_MS) freshMode = false;
@@ -8348,3 +8387,5 @@ module.exports.orderLots = orderLots;
 module.exports.sanitizeStoredLot = sanitizeStoredLot;
 module.exports.laneSaleDate = laneSaleDate;
 module.exports.inferLaneDate = inferLaneDate;
+module.exports.archRangeTotal = archRangeTotal;
+module.exports.__setCountSnap = s => { countSnap = s; };
