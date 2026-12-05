@@ -76,7 +76,7 @@ function summarize(rows, {minN = 30, minYearN = 5, minDamageN = 8} = {}){
  * Берём тот же кузов (диапазон лет поколения), страну (США / Канада — валюты разные) и топливо (если таких ≥8).
  * null — если похожих меньше 5.
  */
-function lotStats(pool, {year = 0, odo = 0, country = "us", genFrom = 0, genTo = 0, fuelId = 0, effFuel = r => Number(r.fuel_x) || Number(r.fuel_id) || 0} = {}){
+function lotStats(pool, {year = 0, odo = 0, country = "us", genFrom = 0, genTo = 0, fuelId = 0, effFuel = r => Number(r.fuel_x) || Number(r.fuel_id) || 0, coef = 0, rowCoef = null} = {}){
   let rows = (pool || []).filter(r => Number(r.final_bid) > 0 && !!r.ca === (country === "ca"));
   if(genFrom){
     const top = genTo || 9999;
@@ -107,7 +107,25 @@ function lotStats(pool, {year = 0, odo = 0, country = "us", genFrom = 0, genTo =
       [within(1), {kind:"y", yearFrom:year - 1, yearTo:year + 1}],
       [within(2), {kind:"y", yearFrom:year - 2, yearTo:year + 2}]
     ];
-    for(const [list, sc] of tiers){ if(odo <= 0 && sc.kind === "ymi") continue; if(list.length >= MIN_SIM){ scoped = list; scope = sc; break; } }
+    // Состояние (06.12.2026, Федор: «ориентир ставки правильный, а статистика ниже» — в выборке были сильно битые лоты за $1–2 тыс.):
+    // сужаем по шкале conditionCoef (та же, что у «Ориентира»), окно 0.1 → 0.2 → 0.35, если осталось ≥ MIN_COND. Сначала ступени С состоянием, потом без.
+    const MIN_COND = 8;
+    const narrow = list => {
+      if(!(coef > 0) || typeof rowCoef !== "function") return null;
+      const withC = list.map(r => [r, rowCoef(r)]).filter(x => x[1] != null);
+      if(withC.length < MIN_COND) return null;
+      for(const w of [0.1, 0.2, 0.35]){ const near = withC.filter(x => Math.abs(x[1] - coef) <= w).map(x => x[0]); if(near.length >= MIN_COND) return {rows:near, win:w}; }
+      return null;
+    };
+    let done = false;
+    if(coef > 0 && typeof rowCoef === "function"){
+      for(const [list, sc] of tiers){
+        if(odo <= 0 && sc.kind === "ymi") continue;
+        const nr = narrow(list);
+        if(nr){ scoped = nr.rows; scope = {...sc, cond:true}; done = true; break; }
+      }
+    }
+    if(!done) for(const [list, sc] of tiers){ if(odo <= 0 && sc.kind === "ymi") continue; if(list.length >= MIN_SIM){ scoped = list; scope = sc; break; } }
   }
   rows = scoped;
   const vals = rows.map(r => Number(r.final_bid)).sort((a, b) => a - b);

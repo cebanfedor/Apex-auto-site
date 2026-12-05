@@ -4191,7 +4191,8 @@ function alertable(lot){
     if(!sec || !lot || !lot.makeId || !lot.modelId) return;
     const ca = !!findCanadaLocation(lot);
     const p = new URLSearchParams({action:"lotstats", make_id:String(lot.makeId), model_id:String(lot.modelId), country:ca ? "ca" : "us"});
-    p.set("v", "2");   // 06.12.2026: ответ теперь по похожим машинам (scope) — сбрасываем кэш CDN со старым форматом
+    p.set("v", "3");   // 06.12.2026: ответ по похожим машинам (scope, год/пробег/состояние) — сбрасываем кэш CDN со старым форматом
+    { const cp = compsParamsFor(lot); for(const k of ["dmg", "dmg2", "cond", "run", "doc"]) if(cp.get(k)) p.set(k, cp.get(k)); }   // состояние лота — как у «Ориентира ставки»
     if(lot.year) p.set("year", String(lot.year));
     if(Number(lot.odometer) > 0) p.set("odometer", String(Math.round(lot.odometer / 5000) * 5000));   // шаг 5 тыс. — чтобы CDN-кэш работал
     if(lot.fuel) p.set("fuel", String(lot.fuel));
@@ -4231,7 +4232,7 @@ function alertable(lot){
     const miTxt = v => ca ? `${Math.round(v * 1.609 / 1000)}` : `${Math.round(v / 1000)}`;
     const yrTxt = sc.yearFrom ? (sc.yearFrom === sc.yearTo ? String(sc.yearFrom) : `${sc.yearFrom}–${sc.yearTo}`) : "";
     const mileTxt = sc.kind === "ymi" ? `${miTxt(sc.miFrom)}–${miTxt(sc.miTo)} ${L(ca ? "тыс. км" : "тыс. миль")}` : "";
-    const scopeTxt = sc.kind === "gen" ? (genTxt ? `${L("Тот же кузов")} ${genTxt}` : "") : [`${L("год")} ${yrTxt}`, mileTxt ? `${L("пробег")} ${mileTxt}` : ""].filter(Boolean).join(", ");
+    const scopeTxt = sc.kind === "gen" ? (genTxt ? `${L("Тот же кузов")} ${genTxt}` : "") : [`${L("год")} ${yrTxt}`, mileTxt ? `${L("пробег")} ${mileTxt}` : "", sc.cond ? L("похожее состояние") : ""].filter(Boolean).join(", ");
     const sub = [[lot.make, displayModel(lot.model)].filter(Boolean).join(" "), scopeTxt, `${st.n} ${L("продаж")}`].filter(Boolean).join(" · ");
     const scopeNote = sc.kind !== "gen" && st.gen && st.gen.n > st.n ? `<p class="lsScopeV1">${escapeHtml(L("Считаем по самым похожим машинам"))}: ${escapeHtml(scopeTxt)}. ${escapeHtml(L("Весь кузов"))}${genTxt ? " " + escapeHtml(genTxt) : ""}: ${st.gen.n} ${escapeHtml(L("продаж"))}, ${escapeHtml(L("медиана"))} <b>${escapeHtml(fm(st.gen.median))}</b>.</p>` : "";
     const link = h => h && h.lot && h.auction ? `/auctions/${encodeURIComponent(String(h.auction).toLowerCase())}-${encodeURIComponent(h.lot)}` : "";

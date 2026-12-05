@@ -7749,7 +7749,11 @@ const handlerInner = async function handler(request, response){
         try{ gen = (await resolveGenRange(Number(modelId), year, Number(query.get("generation_id")) || 0)) || {}; }catch(_){}
         const stats = require("../server/model-stats").lotStats(pool, {
           year, odo, country, genFrom:Number(gen.genFrom) || 0, genTo:Number(gen.genTo) || 0,
-          fuelId:fuelTextToId(resolveFuelText(query)), effFuel
+          fuelId:fuelTextToId(resolveFuelText(query)), effFuel,
+          // состояние лота — как у «Ориентира ставки» (conditionCoef): сравниваем с проданными в похожем состоянии
+          coef:priceGuide.conditionCoef({dmg:query.get("dmg"), dmg2:query.get("dmg2"), cond:query.get("cond"),
+            run:query.get("run") === "1" ? true : query.get("run") === "0" ? false : null, doc:query.get("doc")}),
+          rowCoef:r => { if(r.dmg === undefined) return null; const parts = String(r.dmg || "").split(/\s+\/\s+/); return priceGuide.conditionCoef({dmg:parts[0], dmg2:parts[1] || "", run:r.run, doc:r.doc}); }
         });
         sendJson(response, 200, {ok:true, stats}, {"cache-control":"public, s-maxage=1800, stale-while-revalidate=3600"});
       }catch(e){

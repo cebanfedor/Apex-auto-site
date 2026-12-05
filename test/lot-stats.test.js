@@ -66,3 +66,18 @@ test("lotStats: без пробега — по году; мало похожих
   assert.strictEqual(s2.scope.kind, "y");
   assert.strictEqual(s2.n, 12);
 });
+
+test("lotStats: учитывает состояние лота — не сравниваем целую машину с убитыми", () => {
+  const pool = [];
+  // 12 лёгких повреждений (дорого) и 12 тяжёлых (дёшево), один год и пробег
+  for(let i = 0; i < 12; i++) pool.push(mk(9000 + i * 100, 2024, {dmg:"Minor Dent/Scratches", run:true, doc:"", odometer_mi:60000}));
+  for(let i = 0; i < 12; i++) pool.push(mk(1500 + i * 100, 2024, {dmg:"Front End / Rear End", run:false, doc:"", odometer_mi:60000}));
+  const rowCoef = r => (/minor/i.test(r.dmg) ? 1.0 : 0.6);
+  const light = lotStats(pool, {year:2024, odo:60000, genFrom:2019, genTo:2026, coef:1.0, rowCoef});
+  assert.ok(light.scope.cond, "выборка сужена по состоянию");
+  assert.strictEqual(light.n, 12);
+  assert.ok(light.median > 9000, "медиана по похожему состоянию: " + light.median);
+  const noCond = lotStats(pool, {year:2024, odo:60000, genFrom:2019, genTo:2026});
+  assert.strictEqual(noCond.n, 24);
+  assert.ok(noCond.median < light.median);
+});
