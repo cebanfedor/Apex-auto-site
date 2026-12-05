@@ -57,10 +57,14 @@ function summarize(rows, {minN = 30, minYearN = 5, minDamageN = 8} = {}){
   const dates = sales.map(r => Date.parse(r.sale_date)).filter(Number.isFinite).sort((a, b) => a - b);
   const auctions = {copart:0, iaai:0};
   for(const r of sales){ const a = String(r.auction || "").toLowerCase(); if(a in auctions) auctions[a]++; }
+  // Последние продажи (строки приходят от новых к старым): ссылки на страницы лотов — внутренняя перелинковка и свежий уникальный контент
+  const recent = sales.filter(r => r.lot && /^(copart|iaai)$/i.test(String(r.auction || ""))).slice(0, 10)
+    .map(r => ({price:round50(Number(r.final_bid)), year:Number(r.year) || 0, miles:Number(r.odometer_mi) > 100 ? Math.round(Number(r.odometer_mi) / 100) * 100 : 0,
+      date:String(r.sale_date || "").slice(0, 10), damage:damageKey(r.damage), auction:String(r.auction).toLowerCase(), lot:String(r.lot), title:String(r.title || ""), vin:String(r.vin || "")}));
   return {
     n:all.n, median:all.median, p25:all.p25, p75:all.p75,
     medianMiles:miles.length >= 10 ? Math.round(pct(miles, 0.5) / 100) * 100 : 0,
-    years, damages, auctions,
+    years, damages, auctions, recent,
     from:dates.length ? new Date(dates[0]).toISOString().slice(0, 10) : "",
     to:dates.length ? new Date(dates[dates.length - 1]).toISOString().slice(0, 10) : ""
   };

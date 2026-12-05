@@ -36,9 +36,9 @@ test("damageKey", () => {
   assert.strictEqual(damageKey("unknown"), "");
 });
 
-test("model-index: 50 моделей, уникальные slug, известные имена", () => {
-  assert.strictEqual(MODELS.length, 50);
-  assert.strictEqual(new Set(MODELS.map(m => m.slug)).size, 50);
+test("model-index: уникальные slug, прежние 50 на месте, известные имена", () => {
+  assert.ok(MODELS.length >= 50);
+  assert.strictEqual(new Set(MODELS.map(m => m.slug)).size, MODELS.length);
   assert.strictEqual(bySlug("toyota-camry").modelId, 872);
   assert.strictEqual(bySlug("toyota-rav4").name, "Toyota RAV4");
   assert.strictEqual(bySlug("tesla-model-3").name, "Tesla Model 3");
@@ -104,7 +104,7 @@ test("хаб /models и карта сайта", async () => {
   assert.match(hub.body, /\/models\/toyota-camry/);
   const sm = await run(require("../api/models-sitemap"), {});
   assert.match(sm.body, /<loc>https:\/\/apexauto\.md\/models\/toyota-camry<\/loc>/);
-  assert.strictEqual((sm.body.match(/<url>/g) || []).length, 51);
+  assert.strictEqual((sm.body.match(/<url>/g) || []).length, MODELS.filter(m => m.n == null || m.n >= 60).length + 1);   // хаб + индексируемые модели
 });
 
 // --- action=modelstats в api/auctions.js (через настоящий handler, база подменена)
@@ -129,4 +129,19 @@ test("action=modelstats: фильтрует утиль и ещё не сыгра
   assert.strictEqual(out.payload.stats.n, 40);   // будущие торги, огонь и утиль отброшены
   assert.ok(out.payload.stats.median > 5000 && out.payload.stats.median < 7000);
   assert.match(paths.find(p => /api_lots/.test(p)), /make_id=eq\.140&model_id=eq\.872&archived=eq\.true&status_id=eq\.6&final_bid=gt\.0&country=eq\.us/);
+});
+
+test("summarize: последние продажи со ссылками на лоты (recent)", () => {
+  const rows = sales(40).map((r, i) => ({...r, lot:String(60000000 + i), vin:"", title:`2019 Toyota Camry ${i}`}));
+  const s = summarize(rows);
+  assert.strictEqual(s.recent.length, 10);
+  assert.ok(s.recent[0].lot === "60000000" && /^(copart|iaai)$/.test(s.recent[0].auction));
+  assert.ok(s.recent.every(r => r.price > 0 && r.date));
+});
+
+test("список моделей расширен по реальным продажам и без дублей slug", () => {
+  assert.ok(MODELS.length >= 150, "ожидали ≥150 моделей, есть " + MODELS.length);
+  assert.strictEqual(new Set(MODELS.map(m => m.slug)).size, MODELS.length);
+  assert.ok(bySlug("toyota-camry"));
+  assert.ok(MODELS.every(m => m.n == null || m.n >= 60), "в списке нет моделей без достаточного числа продаж");
 });

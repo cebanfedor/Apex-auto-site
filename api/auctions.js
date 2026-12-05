@@ -7770,7 +7770,7 @@ const handlerInner = async function handler(request, response){
         return;
       }
       try{
-        const rows = await syncSbFetch(`/api_lots?make_id=eq.${makeId}&model_id=eq.${modelId}&archived=eq.true&status_id=eq.6&final_bid=gt.0&country=eq.us&year=gte.2010&select=final_bid,year,odometer_mi,damage,title,document,auction,sale_date&order=sale_date.desc&limit=1500`);
+        const rows = await syncSbFetch(`/api_lots?make_id=eq.${makeId}&model_id=eq.${modelId}&archived=eq.true&status_id=eq.6&final_bid=gt.0&country=eq.us&year=gte.2010&select=final_bid,year,odometer_mi,damage,title,document,auction,sale_date,lot,vin&order=sale_date.desc&limit=1500`);
         const soldBefore = Date.now() - 12 * 3600e3;
         const clean = (Array.isArray(rows) ? rows : []).filter(r => {
           const ts = r.sale_date ? Date.parse(r.sale_date) : NaN;

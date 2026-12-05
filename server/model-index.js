@@ -20,10 +20,18 @@ function slugify(s){
   return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
+// 06.12.2026: список расширен по РЕАЛЬНОМУ числу проданных лотов в архиве (США, 2010+): server/model-counts.json = {model_id: продаж}.
+// Берём все модели справочника с ≥ MIN_SALES продаж; прежние 50 остаются всегда (их адреса уже в Google).
+// Обновлять файл раз в квартал (скрипт-замер — см. CLAUDE.md, раздел «Страницы моделей»).
+let COUNTS = {};
+try{ COUNTS = require("./model-counts.json"); }catch(_){}
+const MIN_SALES = 120;
+
 function build(){
   const list = [];
   const seen = new Set();
-  for(const id of TOP_MODEL_IDS){
+  const extra = Object.keys(COUNTS).map(Number).filter(id => GM[id] && COUNTS[id] >= MIN_SALES && !TOP_MODEL_IDS.includes(id)).sort((a, b) => COUNTS[b] - COUNTS[a]);
+  for(const id of [...TOP_MODEL_IDS, ...extra]){
     const e = GM[id];
     if(!e) continue;
     const [makeId, make, model] = e;
@@ -31,7 +39,7 @@ function build(){
     const slug = slugify(`${make}-${display}`);
     if(!slug || seen.has(slug)) continue;
     seen.add(slug);
-    list.push({slug, makeId, modelId:id, make, model:display, name:`${make} ${display}`});
+    list.push({slug, makeId, modelId:id, make, model:display, name:`${make} ${display}`, n:COUNTS[id] == null ? null : COUNTS[id]});
   }
   return list;
 }

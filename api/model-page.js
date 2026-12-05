@@ -2,6 +2,7 @@ const fs = require("fs");
 const path = require("path");
 const {MODELS, bySlug} = require("../server/model-index");
 const {money} = require("../server/og-card");
+const {lotSlug} = require("../server/slug");
 
 // SSR-страница /models/<slug> (26.11.2026): «Toyota Camry с аукционов США — цены продаж и доставка в Молдову».
 // Данные — реальные продажи из нашей базы (action=modelstats, без запросов к провайдеру). Цифры не выдумываем:
@@ -91,11 +92,15 @@ module.exports = async function(req, res){
   if(!slug){
     const title = L3("Цены на авто с аукционов США по моделям | Apex Auto", "Prețuri auto de la licitațiile din SUA pe modele | Apex Auto", "Auction car prices by model (USA) | Apex Auto");
     const description = L3("Реальные цены продаж популярных моделей на Copart и IAAI: Toyota Camry, Honda Civic, Tesla Model 3 и другие. Доставка в Молдову под ключ.", "Prețuri reale de vânzare pentru modelele populare la Copart și IAAI: Toyota Camry, Honda Civic, Tesla Model 3 și altele. Livrare la cheie în Moldova.", "Real sale prices of popular models at Copart and IAAI: Toyota Camry, Honda Civic, Tesla Model 3 and more. Turnkey delivery to Moldova.");
-    const items = MODELS.map(m => `<li><a href="/models/${m.slug}${langQs}" data-no-i18n="true">${escHtml(m.name)}</a></li>`).join("");
+    // По маркам (алфавит), модели внутри — по числу продаж; только модели, у которых страница индексируется
+    const byMake = new Map();
+    for(const m of MODELS.filter(x => x.n == null || x.n >= 60)){ if(!byMake.has(m.make)) byMake.set(m.make, []); byMake.get(m.make).push(m); }
+    const items = [...byMake.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([mk, list]) =>
+      `<li style="break-inside:avoid;margin-bottom:10px"><b data-no-i18n="true">${escHtml(mk)}</b><br>${list.sort((a, b) => (b.n || 0) - (a.n || 0)).map(m => `<a href="/models/${m.slug}${langQs}" data-no-i18n="true" style="display:inline-block;margin:0 12px 0 0">${escHtml(m.model)}</a>`).join("")}</li>`).join("");
     const body = `<nav class="auctionCrumbsV1" aria-label="breadcrumb"><span class="crumbRootV1"><a href="/">${L3("Главная", "Acasă", "Home")}</a> / </span><span class="crumbCurV1">${L3("Модели", "Modele", "Models")}</span></nav>
       <h1>${escHtml(L3("Цены на авто с аукционов США по моделям", "Prețuri auto de la licitațiile din SUA pe modele", "Auction car prices by model (USA)"))}</h1>
       <p class="vhLeadV1">${escHtml(L3("Выберите модель — покажем, за сколько реально продавались такие машины на Copart и IAAI, по каким повреждениям и годам.", "Alegeți modelul — arătăm cu cât s-au vândut de fapt astfel de mașini la Copart și IAAI, pe daune și ani.", "Pick a model to see what such cars actually sold for at Copart and IAAI, by damage and year."))}</p>
-      <ul style="columns:2;column-gap:32px;line-height:2;padding-left:18px">${items}</ul>`;
+      <ul style="columns:2;column-gap:32px;line-height:1.9;padding-left:0;list-style:none">${items}</ul>`;
     const ld = [{"@context":"https://schema.org", "@type":"BreadcrumbList", itemListElement:[
       {"@type":"ListItem", position:1, name:L3("Главная", "Acasă", "Home"), item:"https://apexauto.md/"},
       {"@type":"ListItem", position:2, name:L3("Модели", "Modele", "Models"), item:base}]}];
@@ -168,6 +173,16 @@ module.exports = async function(req, res){
     <table class="vhTableV1"><thead><tr><th>${escHtml(L3("Повреждение", "Daună", "Damage"))}</th><th>${escHtml(L3("Доля", "Pondere", "Share"))}</th><th>${escHtml(L3("Медиана", "Mediană", "Median"))}</th><th>${escHtml(L3("Диапазон", "Interval", "Range"))}</th></tr></thead><tbody>${st.damages.map(d => `<tr><td>${escHtml((DMG[d.key] || DMG.other)[lang])}</td><td data-no-i18n="true">${d.share}%</td><td data-no-i18n="true">${escHtml(money(d.median))}</td><td data-no-i18n="true">${escHtml(money(d.p25))}–${escHtml(money(d.p75))}</td></tr>`).join("")}</tbody></table>
     <p style="font-size:12.5px;color:var(--aMuted,#6b7280)">${L3(`Что значит каждое повреждение и когда оно опасно — в статье <a href="${HREF.damages.ru}">«Какие повреждения опасны, а какие нет»</a>.`, `Ce înseamnă fiecare daună și când este periculoasă — în articolul <a href="${HREF.damages.ro}">„Ce daune sunt periculoase”</a>.`, `What each damage means and when it is dangerous — in <a href="${HREF.damages.en}">our damage guide</a>.`)}</p>` : "";
 
+  // Последние продажи — ссылки на страницы лотов (внутренняя перелинковка, уникальный свежий контент)
+  const archiveHref = `/auctions?tab=archived&make=${m.makeId}&model=${m.modelId}`;
+  const recentHtml = st.recent && st.recent.length >= 3 ? `<h2 class="vhH2V1">${escHtml(L3(`Последние продажи ${name}`, `Ultimele vânzări ${name}`, `Latest ${name} sales`))}</h2>
+    <table class="vhTableV1"><thead><tr><th>${escHtml(L3("Дата", "Data", "Date"))}</th><th>${escHtml(L3("Год", "An", "Year"))}</th><th>${escHtml(L3("Цена продажи", "Preț de vânzare", "Sale price"))}</th><th>${escHtml(L3("Пробег", "Kilometraj", "Mileage"))}</th><th>${escHtml(L3("Повреждение", "Daună", "Damage"))}</th><th>${escHtml(L3("Лот", "Lot", "Lot"))}</th></tr></thead><tbody>${st.recent.map(r => {
+      const href = "/auctions/" + lotSlug({auction:r.auction, lot:r.lot, title:r.title, vin:r.vin}) + langQs;
+      const dn = r.damage ? (DMG[r.damage] || DMG.other)[lang] : "—";
+      return `<tr><td>${escHtml(r.date)}</td><td>${r.year || "—"}</td><td><b>${money(r.price)}</b></td><td>${r.miles ? num(r.miles) + " " + L3("миль", "mile", "mi") : "—"}</td><td>${escHtml(dn)}</td><td><a href="${escAttr(href)}" data-no-i18n="true">${r.auction === "iaai" ? "IAAI" : "Copart"} ${escHtml(r.lot)}</a></td></tr>`;
+    }).join("")}</tbody></table>
+    <p style="margin-top:10px"><a href="${archiveHref}">${escHtml(L3(`Весь архив продаж ${name} — все лоты с ценами →`, `Tot arhiva vânzărilor ${name} — toate loturile cu prețuri →`, `Full ${name} sales archive — every lot with prices →`))}</a></p>` : "";
+
   const topDmg = st.damages && st.damages[0];
   const faq = [
     [L3(`Сколько стоит ${name} на аукционе в США?`, `Cât costă ${name} la licitație în SUA?`, `How much does ${name} cost at a US auction?`),
@@ -182,8 +197,9 @@ module.exports = async function(req, res){
     L3("К цене лота добавляются сборы аукциона, доставка по США и морем, страховка, растаможка и комиссии. Точная сумма зависит от года, объёма двигателя и типа топлива — её считает калькулятор; пример расчёта есть в статье о стоимости.", "La prețul lotului se adaugă taxele licitației, transportul în SUA și pe mare, asigurarea, vămuirea și comisioanele. Suma exactă depinde de an, capacitatea motorului și combustibil — o calculează calculatorul; un exemplu găsiți în articolul despre costuri.", "The lot price is increased by auction fees, shipping in the USA and by sea, insurance, customs and commissions. The exact amount depends on the year, engine size and fuel type — the calculator works it out; the cost article has a worked example.")]);
   const faqHtml = `<section class="vhFaqV1"><h2>${escHtml(L3("Частые вопросы", "Întrebări frecvente", "FAQ"))}</h2>${faq.map(f => `<details><summary>${escHtml(f[0])}</summary><p>${escHtml(f[1])}</p></details>`).join("")}</section>`;
 
-  const sameMake = MODELS.filter(x => x.makeId === m.makeId && x.slug !== m.slug);
-  const others = [...sameMake, ...MODELS.filter(x => x.makeId !== m.makeId)].slice(0, 12);
+  const idx = MODELS.filter(x => x.n == null || x.n >= 60);   // ссылаемся только на страницы, которые индексируются
+  const sameMake = idx.filter(x => x.makeId === m.makeId && x.slug !== m.slug).sort((a, b) => (b.n || 0) - (a.n || 0));
+  const others = [...sameMake.slice(0, 8), ...idx.filter(x => x.makeId !== m.makeId).sort((a, b) => (b.n || 0) - (a.n || 0))].slice(0, 12);
   const othersHtml = `<h2 class="vhH2V1">${escHtml(L3("Другие модели", "Alte modele", "Other models"))}</h2><p>${others.map(x => `<a href="/models/${x.slug}${langQs}" data-no-i18n="true" style="display:inline-block;margin:0 14px 8px 0">${escHtml(x.name)}</a>`).join("")}<a href="/models${langQs}" style="display:inline-block;margin:0 0 8px 0">${escHtml(L3("Все модели →", "Toate modelele →", "All models →"))}</a></p>`;
 
   const body = `${crumbs}
@@ -192,10 +208,12 @@ module.exports = async function(req, res){
     <div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 22px">${boxes}</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px">
       <a class="dbBtnPrimary" href="${catalogHref}">${escHtml(L3(`Смотреть лоты ${name}`, `Vezi loturile ${name}`, `Browse ${name} lots`))} →</a>
+      <a class="dbBtnPrimary" href="${archiveHref}" style="background:#fff;color:#14181f;border:1px solid #d5dae2">${escHtml(L3("Архив продаж", "Arhiva vânzărilor", "Sales archive"))}</a>
       <a class="dbBtnPrimary" href="${calcHref}" style="background:#14181f">${escHtml(L3("Рассчитать под ключ", "Calculează la cheie", "Calculate turnkey price"))}</a>
     </div>
     ${yearsHtml}
     ${dmgHtml}
+    ${recentHtml}
     <h2 class="vhH2V1">${escHtml(L3("Сколько получится под ключ", "Cât costă la cheie", "What it costs turnkey"))}</h2>
     <p>${L3(`К цене лота добавляются сборы аукциона, доставка до порта и морем, страховка, растаможка по правилам Молдовы и комиссии. Четыре примера расчёта — в статье <a href="${importHref}">«Сколько стоит привезти авто из США»</a>, а точную сумму для конкретного лота ${escHtml(name)} считает <a href="${calcHref}">калькулятор</a>. Подробно о сборах — <a href="${HREF.fees.ru}">Auction Fee на Copart и IAAI</a>.`, `La prețul lotului se adaugă taxele licitației, transportul până la port și pe mare, asigurarea, vămuirea conform regulilor din Moldova și comisioanele. Patru exemple de calcul — în articolul <a href="${importHref}">„Cât costă aducerea unei mașini din SUA”</a>, iar suma exactă pentru un lot ${escHtml(name)} o calculează <a href="${calcHref}">calculatorul</a>. Detalii despre taxe — <a href="${HREF.fees.ro}">taxele licitațiilor Copart și IAAI</a>.`, `Auction fees, shipping to the port and by sea, insurance, customs under Moldovan rules and commissions are added to the lot price. Four worked examples are in <a href="${importHref}">our import cost article</a>, and the <a href="${calcHref}">calculator</a> works out the exact amount for a specific ${escHtml(name)} lot. More on fees: <a href="${HREF.fees.en}">Copart and IAAI auction fees</a>.`)}</p>
     ${faqHtml}

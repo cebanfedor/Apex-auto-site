@@ -1,6 +1,6 @@
 const {MODELS} = require("../server/model-index");
 
-// Карта сайта страниц /models/<slug> (50 самых массовых моделей каталога) + хаб /models, с hreflang ru/ro/en.
+// Карта сайта страниц /models/<slug> (модели с достаточным числом продаж в архиве, см. server/model-index.js) + хаб /models, с hreflang ru/ro/en.
 const BASE = "https://apexauto.md";
 module.exports = function(req, res){
   const day = new Date().toISOString().slice(0, 10);
