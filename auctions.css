@@ -2378,3 +2378,9 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
   .lsGridV1 { grid-template-columns:minmax(0,1fr); }
   .lsRecentV1 { grid-column:auto; }
 }
+
+/* 04.12.2026: архив — «Цена продажи» в сортировке и быстрые периоды (видны только на вкладке «Архив») */
+.onlyArchV1 { display:none !important; }
+.tabArchV1 li.onlyArchV1 { display:list-item !important; }
+.tabArchV1 .dateQuickV2.onlyArchV1 { display:grid !important; }
+.tabArchV1 .fNoteV2 { display:none; }

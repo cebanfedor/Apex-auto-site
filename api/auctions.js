@@ -3640,7 +3640,7 @@ async function searchFromDb(query){
 
   const numFilters = [
     ["yearFrom", "year", "gte"], ["yearTo", "year", "lte"],
-    ["bidFrom", "current_bid", "gte"], ["bidTo", "current_bid", "lte"],
+    ["bidFrom", tab === "archived" ? "final_bid" : "current_bid", "gte"], ["bidTo", tab === "archived" ? "final_bid" : "current_bid", "lte"],   // архив: «цена» = цена продажи (04.12.2026)
     ["buyNowFrom", "buy_now", "gte"], ["buyNowTo", "buy_now", "lte"],
     ["mileageFrom", "odometer_mi", "gte"], ["mileageTo", "odometer_mi", "lte"]
   ];
@@ -3816,7 +3816,7 @@ async function searchFromDb(query){
     // desc БЕЗ nullslast: NULL-ы уже отсечены фильтром выше, а «DESC NULLS LAST» обычный btree-индекс
     // обслужить не может → сортировка 600k строк в памяти → таймаут → live-фолбэк на 10 секунд.
     mileage_asc:"odometer_mi.asc", mileage_desc:"odometer_mi.desc",
-    price_asc:"current_bid.asc", price_desc:"current_bid.desc",
+    price_asc:tab === "archived" ? "final_bid.asc" : "current_bid.asc", price_desc:tab === "archived" ? "final_bid.desc" : "current_bid.desc",   // архив — по цене продажи
     buy_now_asc:"buy_now.asc", buy_now_desc:"buy_now.desc"
   };
   // В каталоге показываем ВСЁ, что даёт API (решение Федора, 22.09.2026): никаких отсечений по
@@ -3838,7 +3838,7 @@ async function searchFromDb(query){
     price_desc:  {ok:"current_bid.not.is.null", miss:"current_bid.is.null"},
     price_asc:   {ok:"current_bid.gt.0", miss:"or(current_bid.is.null,current_bid.lte.0)"},
   };
-  const tailSpec = TAIL_SPEC[sortQ] || null;
+  const tailSpec = (tab === "archived" && /^price_(asc|desc)$/.test(sortQ)) ? null : (TAIL_SPEC[sortQ] || null);   // в архиве final_bid>0 у всех — хвост не нужен
   const nullTailCol = tailSpec ? sortQ : "";
   if(tailSpec) ands.push(tailSpec.ok);
   // date_desc на общем каталоге: 11 лотов с «плейсхолдер»-датой 2030 года стояли первыми. Основной набор — до +120 дней,
@@ -7167,7 +7167,7 @@ const handlerInner = async function handler(request, response){
   // Supabase, до 6 ч) уже отсортированным, и без соли изменения sortItems /
   // lotQualityScore / окна выборки доходят до людей с опозданием. Поднимать при
   // изменении этой логики.
-  const SEARCH_CACHE_VER = "38";   // 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
+  const SEARCH_CACHE_VER = "39";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
   const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g59" : "";   // g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
   const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + GEN_CACHE_SALT;
   if(freshMode && Date.now() - (freshStamp.get(key) || 0) < FRESH_MIN_MS) freshMode = false;

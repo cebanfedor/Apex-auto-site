@@ -44,7 +44,7 @@
   <link rel="preload" href="/assets/fonts/onest-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <script src="auc-early.js?v=2"></script>
   <link rel="stylesheet" href="/styles.css?v=v593">
-  <link rel="stylesheet" href="/auctions.css?v=v684">
+  <link rel="stylesheet" href="/auctions.css?v=v685">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -196,6 +196,8 @@
               <li class="sortOptV1" data-sort="year_desc">Год 9-1</li>
               <li class="sortOptV1" data-sort="mileage_asc">Пробег 1-9</li>
               <li class="sortOptV1" data-sort="mileage_desc">Пробег 9-1</li>
+              <li class="sortOptV1 onlyArchV1" data-sort="price_asc">Цена продажи 1-9</li>
+              <li class="sortOptV1 onlyArchV1" data-sort="price_desc">Цена продажи 9-1</li>
               <li class="sortOptV1" data-sort="buy_now_asc">Цена «Купить сейчас» 1-9</li>
               <li class="sortOptV1" data-sort="buy_now_desc">Цена «Купить сейчас» 9-1</li>
             </ul>
@@ -425,6 +427,12 @@
                 <button type="button" data-date-range="today">Сегодня</button>
                 <button type="button" data-date-range="tomorrow">Завтра</button>
               </div>
+              <div class="dateQuickV2 onlyArchV1">
+                <button type="button" data-date-range="yesterday">Вчера</button>
+                <button type="button" data-date-range="past7">7 дней</button>
+                <button type="button" data-date-range="past30">30 дней</button>
+                <button type="button" data-date-range="past90">90 дней</button>
+              </div>
               <p class="fNoteV2">Торги обычно назначают на 2–4 недели вперёд — выбирайте будущие даты.</p>
             </details>
             <div class="filterActionsV1">
@@ -566,7 +574,7 @@
   <script src="/i18n.js?v=multilang-v658" defer></script>
   <script src="/cab-sync.js?v=v4" defer></script>
   <script src="/damage-art.js?v=v2" defer></script>
-<script src="/auctions.js?v=auctions-v526" defer></script>
+<script src="/auctions.js?v=auctions-v527" defer></script>
   <script src="/site-content.js?v=admin-v168" defer></script>
 
 <!-- Exit-intent popup -->

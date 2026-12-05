@@ -2594,6 +2594,7 @@ function alertable(lot){
     if(!el) return;
     const map = {archived:"Архив аукционов", soon:"Торги сегодня и завтра", buy_now:"Купить сейчас", favorites:"Избранное"};
     el.textContent = L(map[state.tab] || "Текущие аукционы");
+    document.documentElement.classList.toggle("tabArchV1", state.tab === "archived");   // «Цена продажи» и периоды — только в архиве
   }
   // Снимок последней выдачи (sessionStorage, ≤2 запроса, 20 мин): «Вернуться в каталог» и обновление страницы показывают список мгновенно,
   // а свежие данные подтягиваются следом (stale-while-revalidate на клиенте).
@@ -6758,9 +6759,12 @@ function alertable(lot){
         if(kind === "tomorrow"){ from.setDate(from.getDate() + 1); to.setDate(to.getDate() + 1); }
         else if(kind === "week"){ to.setDate(to.getDate() + 7); }
         else if(kind === "nextweek"){ from.setDate(from.getDate() + 7); to.setDate(to.getDate() + 14); }
+        else if(kind === "yesterday"){ from.setDate(from.getDate() - 1); to.setDate(to.getDate() - 1); }
+        else if(/^past(7|30|90)$/.test(kind)){ from.setDate(from.getDate() - Number(kind.slice(4))); }   // архив: «за последние N дней»
         if(form.auctionDateFrom) form.auctionDateFrom.value = fmt(from);
         if(form.auctionDateTo) form.auctionDateTo.value = fmt(to);
         dq.closest(".dateQuickV2").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === dq));
+        if(/^(yesterday|past)/.test(kind) && form.requestSubmit) form.requestSubmit();   // периоды архива применяются сразу
       }
       const leadButton = event.target.closest("[data-lead]");
       if(leadButton){
