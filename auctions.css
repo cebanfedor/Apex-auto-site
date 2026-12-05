@@ -2391,3 +2391,7 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
 .lsLinksV1 a:hover, .archStatsLinksV1 a:hover { text-decoration:underline; }
 .archStatsLinksV1 { display:block; margin-top:6px; font-weight:700; }
 .archStatsLinksV1 a { margin-right:16px; }
+
+/* 06.12.2026: пояснение, по каким машинам считана статистика (год/пробег) и справка по всему кузову */
+.lsScopeV1 { margin:10px 0 0; font-size:13.5px; color:var(--aMuted,#667080); line-height:1.5; }
+.lsScopeV1 b { color:var(--aInk,#10141b); }

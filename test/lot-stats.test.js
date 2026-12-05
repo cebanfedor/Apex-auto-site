@@ -8,12 +8,15 @@ test("lotStats: медиана, средняя, самый дорогой/деш
   const pool = [];
   for(let i = 0; i < 20; i++) pool.push(mk(8000 + i * 250, 2019 + (i % 4)));
   const s = lotStats(pool, {year:2020, odo:50000, genFrom:2018, genTo:2022});
-  assert.strictEqual(s.n, 20);
-  assert.strictEqual(s.max.price, 12750);
+  // 2020 — только 5 продаж (<10) → берём год ±1 (2019–2021): 15 продаж; весь кузов (20) — справочно
+  assert.strictEqual(s.n, 15);
+  assert.strictEqual(s.scope.kind, "ymi");
+  assert.deepStrictEqual([s.scope.yearFrom, s.scope.yearTo], [2019, 2021]);
+  assert.strictEqual(s.gen.n, 20);
+  assert.strictEqual(s.max.price, 12500);
   assert.strictEqual(s.min.price, 8000);
-  assert.ok(s.median >= 10000 && s.median <= 10500);
   assert.ok(s.p25 < s.median && s.median < s.p75);
-  assert.strictEqual(s.hist.counts.reduce((a, b) => a + b, 0), 20);
+  assert.strictEqual(s.hist.counts.reduce((a, b) => a + b, 0), 15);
   assert.ok(s.recent.length > 0 && s.recent[0].lot);
   assert.ok(s.years.length >= 2);
 });
@@ -35,4 +38,31 @@ test("lotStats: фильтр по кузову, стране и топливу",
 
 test("lotStats: мало продаж → null", () => {
   assert.strictEqual(lotStats([mk(9000, 2020), mk(9500, 2020)], {year:2020, genFrom:2018, genTo:2022}), null);
+});
+
+test("lotStats: основная статистика — по похожей машине (тот же год и пробег), а не по всему кузову", () => {
+  const pool = [];
+  for(let i = 0; i < 14; i++) pool.push(mk(4000 + i * 50, 2024, {odometer_mi:60000}));     // ровно наш год и пробег — дешёвые
+  for(let i = 0; i < 14; i++) pool.push(mk(4200 + i * 50, 2024, {odometer_mi:180000}));    // тот же год, но пробег сильно выше
+  for(let i = 0; i < 40; i++) pool.push(mk(9000 + i * 100, 2021, {odometer_mi:60000}));    // другой год кузова — дороже
+  const s = lotStats(pool, {year:2024, odo:60000, genFrom:2019, genTo:2026});
+  assert.strictEqual(s.scope.kind, "ymi");
+  assert.deepStrictEqual([s.scope.yearFrom, s.scope.yearTo], [2024, 2024]);
+  assert.strictEqual(s.n, 14);
+  assert.ok(s.median < 5000, "медиана по похожим, не по всему кузову: " + s.median);
+  assert.ok(s.gen.n === 68 && s.gen.median > 5000);
+  assert.ok(s.recent.every(r => r.year === 2024));
+});
+
+test("lotStats: без пробега — по году; мало похожих — расширяем до всего кузова", () => {
+  const few = [];
+  for(let i = 0; i < 6; i++) few.push(mk(7000 + i * 100, 2020));
+  const s1 = lotStats(few, {year:2020, genFrom:2018, genTo:2022});
+  assert.strictEqual(s1.scope.kind, "gen");   // 6 < 10 — берём весь кузов
+  const many = [];
+  for(let i = 0; i < 12; i++) many.push(mk(7000 + i * 100, 2020));
+  for(let i = 0; i < 12; i++) many.push(mk(12000 + i * 100, 2022));
+  const s2 = lotStats(many, {year:2020, genFrom:2018, genTo:2022});
+  assert.strictEqual(s2.scope.kind, "y");
+  assert.strictEqual(s2.n, 12);
 });

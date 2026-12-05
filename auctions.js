@@ -4191,6 +4191,7 @@ function alertable(lot){
     if(!sec || !lot || !lot.makeId || !lot.modelId) return;
     const ca = !!findCanadaLocation(lot);
     const p = new URLSearchParams({action:"lotstats", make_id:String(lot.makeId), model_id:String(lot.modelId), country:ca ? "ca" : "us"});
+    p.set("v", "2");   // 06.12.2026: ответ теперь по похожим машинам (scope) — сбрасываем кэш CDN со старым форматом
     if(lot.year) p.set("year", String(lot.year));
     if(Number(lot.odometer) > 0) p.set("odometer", String(Math.round(lot.odometer / 5000) * 5000));   // шаг 5 тыс. — чтобы CDN-кэш работал
     if(lot.fuel) p.set("fuel", String(lot.fuel));
@@ -4225,7 +4226,14 @@ function alertable(lot){
     const sale = lotSaleState(lot);
     const refBid = sale.isSold ? Number(sale.finalBid) || 0 : Number(lot.currentBid) || 0;
     const genTxt = st.genFrom ? `${st.genFrom}–${st.genTo && st.genTo < new Date().getFullYear() + 1 ? st.genTo : ""}` : "";
-    const sub = [[lot.make, displayModel(lot.model)].filter(Boolean).join(" "), genTxt ? `${L("Тот же кузов")} ${genTxt}` : "", `${st.n} ${L("продаж")}`].filter(Boolean).join(" · ");
+    // Основная статистика — по самым похожим продажам (тот же год, близкий пробег), а не по всему кузову (06.12.2026, Федор)
+    const sc = st.scope || {kind:"gen"};
+    const miTxt = v => ca ? `${Math.round(v * 1.609 / 1000)}` : `${Math.round(v / 1000)}`;
+    const yrTxt = sc.yearFrom ? (sc.yearFrom === sc.yearTo ? String(sc.yearFrom) : `${sc.yearFrom}–${sc.yearTo}`) : "";
+    const mileTxt = sc.kind === "ymi" ? `${miTxt(sc.miFrom)}–${miTxt(sc.miTo)} ${L(ca ? "тыс. км" : "тыс. миль")}` : "";
+    const scopeTxt = sc.kind === "gen" ? (genTxt ? `${L("Тот же кузов")} ${genTxt}` : "") : [`${L("год")} ${yrTxt}`, mileTxt ? `${L("пробег")} ${mileTxt}` : ""].filter(Boolean).join(", ");
+    const sub = [[lot.make, displayModel(lot.model)].filter(Boolean).join(" "), scopeTxt, `${st.n} ${L("продаж")}`].filter(Boolean).join(" · ");
+    const scopeNote = sc.kind !== "gen" && st.gen && st.gen.n > st.n ? `<p class="lsScopeV1">${escapeHtml(L("Считаем по самым похожим машинам"))}: ${escapeHtml(scopeTxt)}. ${escapeHtml(L("Весь кузов"))}${genTxt ? " " + escapeHtml(genTxt) : ""}: ${st.gen.n} ${escapeHtml(L("продаж"))}, ${escapeHtml(L("медиана"))} <b>${escapeHtml(fm(st.gen.median))}</b>.</p>` : "";
     const link = h => h && h.lot && h.auction ? `/auctions/${encodeURIComponent(String(h.auction).toLowerCase())}-${encodeURIComponent(h.lot)}` : "";
     const tile = (label, value, note, extra) => `<div class="lsTileV1${extra ? " " + extra : ""}"><small>${escapeHtml(L(label))}</small><b>${value}</b>${note ? `<span>${note}</span>` : ""}</div>`;
     const hiLink = link(st.max), loLink = link(st.min);
@@ -4269,6 +4277,7 @@ function alertable(lot){
     const period = st.from && st.to ? ` ${L("Период")}: ${escapeHtml(st.from.slice(0, 7))} – ${escapeHtml(st.to.slice(0, 7))}.` : "";
     return `<div class="lsHeadV1"><h2>${L("Статистика продаж похожих машин")}</h2><span>${escapeHtml(sub)}</span></div>
       <div class="lsKpiV1">${tiles}</div>
+      ${scopeNote}
       ${vs}
       <div class="lsGridV1">${hist}${years}${recent}</div>
       <p class="lsLinksV1" id="lsLinksV1" data-model="${escapeHtml(String(lot.modelId || ""))}" data-make="${escapeHtml(String(lot.makeId || ""))}" data-name="${escapeHtml([lot.make, displayModel(lot.model)].filter(Boolean).join(" "))}"></p>

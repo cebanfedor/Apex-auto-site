@@ -91,6 +91,25 @@ function lotStats(pool, {year = 0, odo = 0, country = "us", genFrom = 0, genTo =
     else if(rows.some(r => effFuel(r) && effFuel(r) !== Number(fuelId))) fuelNote = "mixed";
   }
   if(rows.length < 5) return null;
+  const genRows = rows;
+  // 06.12.2026 (Федор: «медиана по всей модели, а нужно по ПОХОЖЕЙ машине — год как минимум»): основная статистика — по самым похожим продажам.
+  // Ступени: тот же год + близкий пробег → тот же год → год ±1 (с пробегом) → год ±1 → год ±2 → весь кузов. Берём первую, где ≥ MIN_SIM продаж.
+  const MIN_SIM = 10;
+  const miLo = odo > 0 ? Math.max(0, Math.round(odo * 0.6 - 8000)) : 0, miHi = odo > 0 ? Math.round(odo * 1.5 + 8000) : 0;
+  const byMi = r => odo > 0 && Number(r.odometer_mi) > 100 && Number(r.odometer_mi) >= miLo && Number(r.odometer_mi) <= miHi;
+  const within = d => genRows.filter(r => Math.abs((Number(r.year) || 0) - year) <= d);
+  let scoped = genRows, scope = {kind:"gen"};
+  if(year){
+    const tiers = [
+      [within(0).filter(byMi), {kind:"ymi", yearFrom:year, yearTo:year, miFrom:miLo, miTo:miHi}],
+      [within(0), {kind:"y", yearFrom:year, yearTo:year}],
+      [within(1).filter(byMi), {kind:"ymi", yearFrom:year - 1, yearTo:year + 1, miFrom:miLo, miTo:miHi}],
+      [within(1), {kind:"y", yearFrom:year - 1, yearTo:year + 1}],
+      [within(2), {kind:"y", yearFrom:year - 2, yearTo:year + 2}]
+    ];
+    for(const [list, sc] of tiers){ if(odo <= 0 && sc.kind === "ymi") continue; if(list.length >= MIN_SIM){ scoped = list; scope = sc; break; } }
+  }
+  rows = scoped;
   const vals = rows.map(r => Number(r.final_bid)).sort((a, b) => a - b);
   const cut = Math.floor(vals.length * 0.05);
   const trimmed = vals.slice(cut, vals.length - cut);
@@ -103,23 +122,23 @@ function lotStats(pool, {year = 0, odo = 0, country = "us", genFrom = 0, genTo =
   const buckets = 8, step = (highB - lowB) / buckets;
   const counts = new Array(buckets).fill(0);
   for(const v of vals){ counts[Math.max(0, Math.min(buckets - 1, Math.floor((v - lowB) / step)))]++; }
-  // По годам выпуска (≥3 продаж)
+  // По годам выпуска (≥3 продаж) — по ВСЕМУ кузову: контекст «как цена зависит от года»
   const byYear = new Map();
-  for(const r of rows){ if(!(r.year >= 1990)) continue; if(!byYear.has(r.year)) byYear.set(r.year, []); byYear.get(r.year).push(Number(r.final_bid)); }
+  for(const r of genRows){ if(!(r.year >= 1990)) continue; if(!byYear.has(r.year)) byYear.set(r.year, []); byYear.get(r.year).push(Number(r.final_bid)); }
   const years = [...byYear.entries()].filter(([, v]) => v.length >= 3).map(([y, v]) => ({year:y, ...stat(v)})).sort((a, b) => b.year - a.year).slice(0, 8);
-  // Тот же год ±1
-  const near = year ? rows.filter(r => Math.abs(r.year - year) <= 1) : [];
-  const nearStat = near.length >= 5 ? stat(near.map(r => Number(r.final_bid))) : null;
   // Самые похожие недавние продажи (год и пробег ближе — выше), 8 шт.
   const score = r => Math.abs((r.year || year) - year) + (odo && r.odometer_mi ? Math.abs(r.odometer_mi - odo) / 40000 : 0);
-  const recent = rows.filter(r => r.lot && r.auction).slice().sort((a, b) => score(a) - score(b) || String(b.date).localeCompare(String(a.date))).slice(0, 8).map(pick);
+  const recentPool = rows.length >= 8 ? rows : genRows;
+  const recent = recentPool.filter(r => r.lot && r.auction).slice().sort((a, b) => score(a) - score(b) || String(b.date).localeCompare(String(a.date))).slice(0, 8).map(pick);
   const dates = rows.map(r => Date.parse(r.date)).filter(Number.isFinite).sort((a, b) => a - b);
   const yearAgo = Date.now() - 365 * 86400e3;
+  const genVals = genRows.map(r => Number(r.final_bid)).sort((a, b) => a - b);
   return {
     n:rows.length, median:round50(pct(vals, 0.5)), mean:round50(mean), p25:round50(pct(vals, 0.25)), p75:round50(pct(vals, 0.75)),
     max:pick(hi), min:pick(lo), last12m:dates.filter(t => t >= yearAgo).length,
     from:dates.length ? new Date(dates[0]).toISOString().slice(0, 10) : "", to:dates.length ? new Date(dates[dates.length - 1]).toISOString().slice(0, 10) : "",
-    hist:{from:Math.round(lowB), to:Math.round(highB), counts}, years, near:nearStat && {...nearStat, years:[year - 1, year + 1]},
+    hist:{from:Math.round(lowB), to:Math.round(highB), counts}, years, near:null,
+    scope, gen:{n:genRows.length, median:round50(pct(genVals, 0.5))},
     genFrom, genTo, fuelNote, recent
   };
 }
