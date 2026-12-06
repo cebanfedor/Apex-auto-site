@@ -1577,7 +1577,20 @@ function alertable(lot){
   // 27.11.2026 (Федор, IAAI 46423375: «продан на другом аукционе», а аукцион один): запись с ТЕМ ЖЕ номером лота и площадкой — это раунды этого же лота
   // (Timed закрывается по раундам, фид мог пометить промежуточный «sold»), а не продажа «на другом аукционе»/«ранее». Предупреждение и «Продан ранее» — только для других лотов.
   function isSameLotEntry(e, lot){
-    return !!(e && e.lot && String(e.lot) === String(lot.lot) && String(e.auction || lot.auction || "").toLowerCase() === String(lot.auction || "").toLowerCase());
+    if(!e) return false;
+    if(e.lot && String(e.lot) === String(lot.lot) && String(e.auction || lot.auction || "").toLowerCase() === String(lot.auction || "").toLowerCase()) return true;
+    // 06.12.2026 (Федор, IAAI 46567929, Timed: «продан на другом аукционе 05.12 · $7 000», а это ЭТОТ ЖЕ лот — его собственная продажа):
+    // раунд Timed закрывается за сутки до даты продажи лота, а номер лота в записи истории мог не совпасть (внутренний/внешний номер IAAI,
+    // пусто в запасной копии). Запись «продан» с той же ценой, что и продажа этого лота, в пределах 3 суток от его торгов — это он сам.
+    // Настоящая перепродажа (другой номер лота, другая цена/дата) под правило не попадает: перекуп = номер лота менялся.
+    try{
+      const sold = String(e.status || "").toLowerCase();
+      if(!sold.includes("sold") || sold.includes("not") || !lotSaleState(lot).isSold) return false;
+      const own = Number(lot.finalBid) || Number(lot.currentBid) || 0, eb = Number(e.bid) || 0;
+      const t1 = Date.parse(e.date), t2 = Date.parse(lot.auctionDate || "");
+      if(!(own > 0) || !(eb > 0) || !Number.isFinite(t1) || !Number.isFinite(t2)) return false;
+      return Math.abs(eb - own) <= own * 0.02 && Math.abs(t1 - t2) <= 3 * 864e5;
+    }catch(_){ return false; }
   }
   const HIST_VISIBLE = 3;   // сколько записей истории цены показываем сразу, остальное — по кнопке «Показать все» (Федор 28.09.2026: короче список, кнопка сворачивает обратно)
   function renderPriceHistory(rawHistory, isCad, curLot){
