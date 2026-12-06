@@ -4139,23 +4139,35 @@ async function fetchSoldCompsFromDb(makeId, modelId, opts = {}){
   // без ORDER BY не гарантирует стабильный список) — задний план: живая оценка это не портит (берёт ВЕСЬ
   // ответ), а вот ?action=compstest каждый раз тестировал разные 400 строк из пула, давая несравнимые прогоны.
   p.set("order", "sale_date.desc,id.asc");   // id — стабильный порядок между страницами (без него при одинаковой дате строки дублировались/терялись на стыке)
+  // Диапазон лет (для статистики лота — только кузов лота): та же глубина в 6000 строк покрывает больший срок по нужным годам
+  if(opts.yearFrom) p.set("and", `(year.gte.${Number(opts.yearFrom) || 0},year.lte.${Number(opts.yearTo) || 2100})`);
   const t0 = Date.now();
   const rows = [];
-  for(let off = 0; off < SOLD_POOL_MAX && Date.now() - t0 < SOLD_POOL_BUDGET_MS; off += SOLD_POOL_PAGE){
+  // Страницы грузим параллельно (по 3), а не по одной: холодный расчёт массовой модели был 11–17 с (6 страниц подряд)
+  const getPage = async off => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 10000);
-    let response;
     try{
-      response = await fetch(`${url}/rest/v1/api_lots?${p}`, {
+      const response = await fetch(`${url}/rest/v1/api_lots?${p}`, {
         headers:{apikey:key, authorization:`Bearer ${key}`, range:`${off}-${off + SOLD_POOL_PAGE - 1}`, "range-unit":"items"},
         signal:controller.signal
       });
-    }catch(e){ break; }finally{ clearTimeout(timer); }
-    if(!response || !response.ok) break;
-    let page; try{ page = await response.json(); }catch(e){ break; }
-    if(!Array.isArray(page) || !page.length) break;
-    rows.push(...page);
-    if(page.length < SOLD_POOL_PAGE) break;   // дошли до конца — следующей страницы нет
+      if(!response || !response.ok) return null;
+      const page = await response.json();
+      return Array.isArray(page) ? page : null;
+    }catch(e){ return null; }finally{ clearTimeout(timer); }
+  };
+  const PAR = 3;
+  for(let off = 0; off < SOLD_POOL_MAX && Date.now() - t0 < SOLD_POOL_BUDGET_MS; off += SOLD_POOL_PAGE * PAR){
+    const offs = Array.from({length:PAR}, (_, k) => off + k * SOLD_POOL_PAGE).filter(o => o < SOLD_POOL_MAX);
+    const pages = await Promise.all(offs.map(getPage));
+    let last = false;
+    for(const pg of pages){
+      if(!pg){ last = true; break; }                 // сбой страницы — дальше глубже не идём (частичный пул лучше, чем ничего)
+      rows.push(...pg);
+      if(pg.length < SOLD_POOL_PAGE){ last = true; break; }   // дошли до конца — следующих страниц нет
+    }
+    if(last) break;
   }
   if(!rows.length) return null;
   const soldBefore = Date.now() - 12 * 3600e3;
@@ -4176,8 +4188,8 @@ async function fetchSoldCompsFromDb(makeId, modelId, opts = {}){
   }
   return out.length ? out : null;
 }
-async function fetchSoldComps(makeId, modelId){
-  const ck = `${makeId}:${modelId}`;
+async function fetchSoldComps(makeId, modelId, opts = {}){
+  const ck = `${makeId}:${modelId}` + (opts.yearFrom ? `:${opts.yearFrom}-${opts.yearTo || ""}` : "");
   const cc = soldPoolCache.get(ck);
   if(cc){
     if(cc.promise) return cc.promise;   // уже в полёте (другой лот того же make+model в этом же батче) — ждём тот же промис
@@ -4187,7 +4199,7 @@ async function fetchSoldComps(makeId, modelId){
   // часто содержит несколько одной модели) не должны бить в базу N раз одновременно.
   const p = (async () => {
     let rowsOut = null;
-    try{ rowsOut = await fetchSoldCompsFromDb(makeId, modelId); }catch(e){ rowsOut = null; }
+    try{ rowsOut = await fetchSoldCompsFromDb(makeId, modelId, opts); }catch(e){ rowsOut = null; }
     // 27.11.2026 (Федор: «статистику делай из нашей базы проданных»): платный живой /cars?status=6 больше НЕ дёргаем —
     // оценка строится только из api_lots. Нет базы/нет продаж — пул пуст, клиент покажет ориентир по другим сигналам.
     // Пустой результат помним недолго (2 мин), чтобы не бить базу на каждый лот той же модели.
@@ -7755,10 +7767,11 @@ const handlerInner = async function handler(request, response){
       const country = query.get("country") === "ca" ? "ca" : "us";
       if(!makeId || !modelId){ sendJson(response, 400, {ok:false, error:"bad ids"}, {"cache-control":"no-store"}); return; }
       try{
-        const pool = await fetchSoldComps(makeId, modelId);
-        if(!pool || !pool.length){ sendJson(response, 200, {ok:true, stats:null}, {"cache-control":"public, s-maxage=300"}); return; }
         let gen = {};
         try{ gen = (await resolveGenRange(Number(modelId), year, Number(query.get("generation_id")) || 0)) || {}; }catch(_){}
+        // Пул — только годы кузова лота (6000 строк тогда покрывают больший срок продаж, а запрос легче)
+        const pool = await fetchSoldComps(makeId, modelId, gen.genFrom ? {yearFrom:Number(gen.genFrom), yearTo:Number(gen.genTo) || 2100} : {});
+        if(!pool || !pool.length){ sendJson(response, 200, {ok:true, stats:null}, {"cache-control":"public, s-maxage=300"}); return; }
         const stats = require("../server/model-stats").lotStats(pool, {
           year, odo, country, modelId:Number(modelId) || 0, genFrom:Number(gen.genFrom) || 0, genTo:Number(gen.genTo) || 0,
           fuelId:fuelTextToId(resolveFuelText(query)), effFuel,
