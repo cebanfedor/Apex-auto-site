@@ -3577,8 +3577,12 @@ async function searchFromDb(query){
   // у остальных — окно 30 мин после старта. wide — только «драйвер» диапазона для индекса по sale_date.
   const liveOk = await liveColReady();
   const _now = new Date().toISOString(), _wide = new Date(Date.now() - 6 * 3600e3).toISOString(), _grace = new Date(Date.now() - LIVE_GRACE_MS).toISOString();
-  const datedLive = () => liveOk ? `and(sale_date.gte.${_wide},or(sale_date.gte.${_now},live_until.gte.${_now},and(live_until.is.null,sale_date.gte.${_grace})))` : `sale_date.gte.${_grace}`;
-  const datedOrNull = () => liveOk ? `or(sale_date.gte.${_now},live_until.gte.${_now},and(live_until.is.null,sale_date.gte.${_grace}),sale_date.is.null)` : `or(sale_date.gte.${_grace},sale_date.is.null)`;
+  // 06.12.2026 (аудит): для редких типов техники (мото 2, грузовые 4, квадро 5, спец. 7) условие с live_until (OR по двум колонкам) не позволяло
+  // использовать индекс (vehicle_type_id, sale_date) — запрос падал по таймауту 8 с, и секции мото/ATV/спецтехники на /auctions не показывались.
+  // Для них — простое окно «после старта −30 мин» (идущие онлайн-торги у редких типов не критичны), запрос идёт по индексу за ~0,2 с.
+  const _vtRare = /^(2|4|5|7)$/.test(String(query.get("vehicleType") || "").replace(/[^0-9,]/g, ""));
+  const datedLive = () => liveOk && !_vtRare ? `and(sale_date.gte.${_wide},or(sale_date.gte.${_now},live_until.gte.${_now},and(live_until.is.null,sale_date.gte.${_grace})))` : `sale_date.gte.${_grace}`;
+  const datedOrNull = () => liveOk && !_vtRare ? `or(sale_date.gte.${_now},live_until.gte.${_now},and(live_until.is.null,sale_date.gte.${_grace}),sale_date.is.null)` : `or(sale_date.gte.${_grace},sale_date.is.null)`;
   let datedOnly = false, datedOnlyFull = null;   // общий каталог: основная выборка — только назначенные торги (см. ниже)
   // Архив = только СОСТОЯВШИЕСЯ торги. Фид помечает sold/archived и лоты с будущей датой,
   // где final_bid — всего лишь пред-ставка: они вставали первыми («23 сент., финальная $975»).
