@@ -4121,13 +4121,15 @@ const SOLD_POOL_TTL = 30 * 60e3;
 const SOLD_POOL_PAGE = 1000;
 const SOLD_POOL_MAX = 6000;
 const SOLD_POOL_BUDGET_MS = 20000;
-async function fetchSoldCompsFromDb(makeId, modelId){
+async function fetchSoldCompsFromDb(makeId, modelId, opts = {}){
   if(!(await lotsDbReady())) return null;
   const url = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
   if(!url || !key) return null;
   const p = new URLSearchParams();
-  p.set("select", "auction,lot,country,year,fuel_id,fuel_x,odometer_mi,final_bid,generation_id,condition_id,damage,title,document,sale_date,acv:payload->>estimatedRetailValue,airbags:payload->>airbags,keys:payload->>keys");
+  // 06.12.2026: поля из payload (ACV, подушки, ключи) нужны ТОЛЬКО диагностике compstest — выдёргивание JSON на каждой строке
+  // делало страницу в 1000 строк медленной (холодный расчёт для Camry/Accord 11–16 с или таймаут). В обычном пути их не берём.
+  p.set("select", "auction,lot,country,year,fuel_id,fuel_x,odometer_mi,final_bid,generation_id,condition_id,damage,title,document,sale_date" + (opts.withAcv ? ",acv:payload->>estimatedRetailValue,airbags:payload->>airbags,keys:payload->>keys" : ""));
   p.set("make_id", `eq.${String(makeId).replace(/[^0-9]/g, "")}`);
   p.set("model_id", `eq.${String(modelId).replace(/[^0-9]/g, "")}`);
   p.set("archived", "eq.true");
@@ -7965,7 +7967,7 @@ const handlerInner = async function handler(request, response){
     if(action === "compstest"){
       const makeId = String(query.get("manufacturer_id") || "").replace(/[^0-9]/g, "");
       const modelId = String(query.get("model_id") || "").replace(/[^0-9]/g, "");
-      const rows = (makeId && modelId) ? await fetchSoldCompsFromDb(makeId, modelId) : null;
+      const rows = (makeId && modelId) ? await fetchSoldCompsFromDb(makeId, modelId, {withAcv:true}) : null;
       if(!rows){ sendJson(response, 200, {ok:false, reason:"no db rows"}); return; }
       const genCache = new Map();
       // Проверка ТАБЛИЦЫ Федора на тех же продажах (только агрегаты — цифры таблицы наружу не уходят).
