@@ -6540,7 +6540,12 @@ async function runResaleCheck(budgetMs){
   const until = encodeURIComponent(new Date(Date.now() + 36 * 3600e3).toISOString());
   let rows;
   try{
-    rows = await syncSbFetch(`/api_lots?archived=eq.false&or=(resale_at.is.null,resale_at.lt.${RESALE_RULES_AT})&vin=not.is.null&year=gte.2017&sale_date=gte.${since}&sale_date=lte.${until}&select=id,vin,lot,sale_date,buy_now,erv:payload-%3E%3EestimatedRetailValue,seller:payload-%3E%3Eseller,sellerType:payload-%3E%3EsellerType&order=sale_date.asc&limit=100`);
+    // 06.12.2026 (Федор: «проверяй перекупов»): замер показал, что Clean Select не скрыл НИ ОДНОГО из 11 лотов с прошлой продажей — очередь (100 лотов за тик, всё подряд по дате)
+    // не успевала за ~7–14 тыс. лотов окна, а ~85% из них страховые, где перекупов почти нет. Теперь в фоне проверяем в первую очередь дилеров/частников и неизвестных
+    // (`seller_kind` 2 и 0; страховые и прокат — при открытии лота/карточки или по правилу 8+ заходов), окно 72 ч (замер: за пределами 36 ч Clean Select пропускал ~10% перекупов), 150 лотов за тик.
+    const skFilter = (await sellerKindReady().catch(() => false)) ? "&seller_kind=in.(0,2)" : "";
+    const until48 = encodeURIComponent(new Date(Date.now() + 72 * 3600e3).toISOString());
+    rows = await syncSbFetch(`/api_lots?archived=eq.false&or=(resale_at.is.null,resale_at.lt.${RESALE_RULES_AT})&vin=not.is.null&year=gte.2017${skFilter}&sale_date=gte.${since}&sale_date=lte.${skFilter ? until48 : until}&select=id,vin,lot,sale_date,buy_now,erv:payload-%3E%3EestimatedRetailValue,seller:payload-%3E%3Eseller,sellerType:payload-%3E%3EsellerType&order=sale_date.asc&limit=${skFilter ? 150 : 100}`);
   }catch(e){ return {ok:false, error:String(e.message || e).slice(0, 160)}; }
   const buckets = {0:[], 1:[], 2:[]};
   const storedMap = {};
