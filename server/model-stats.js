@@ -76,7 +76,7 @@ function summarize(rows, {minN = 30, minYearN = 5, minDamageN = 8} = {}){
  * Берём тот же кузов (диапазон лет поколения), страну (США / Канада — валюты разные) и топливо (если таких ≥8).
  * null — если похожих меньше 5.
  */
-function lotStats(pool, {year = 0, odo = 0, country = "us", genFrom = 0, genTo = 0, fuelId = 0, effFuel = r => Number(r.fuel_x) || Number(r.fuel_id) || 0, coef = 0, rowCoef = null} = {}){
+function lotStats(pool, {year = 0, odo = 0, country = "us", genFrom = 0, genTo = 0, fuelId = 0, effFuel = r => Number(r.fuel_x) || Number(r.fuel_id) || 0, coef = 0, rowCoef = null, modelId = 0} = {}){
   let rows = (pool || []).filter(r => Number(r.final_bid) > 0 && !!r.ca === (country === "ca"));
   if(genFrom){
     const top = genTo || 9999;
@@ -91,6 +91,11 @@ function lotStats(pool, {year = 0, odo = 0, country = "us", genFrom = 0, genTo =
     else if(rows.some(r => effFuel(r) && effFuel(r) !== Number(fuelId))) fuelNote = "mixed";
   }
   if(rows.length < 5) return null;
+  // Рестайлинг: сравниваем дорестайлинг с дорестайлингом, рестайлинг с рестайлингом (≥ 6 продаж на своей стороне, иначе не режем)
+  const FL = require("./facelifts");
+  const flNarrow = year && modelId ? FL.narrow(rows, modelId, year, 6) : {rows, matched:false};
+  if(flNarrow.matched) rows = flNarrow.rows;
+  const flLabel = year && modelId ? FL.label(modelId, year, genFrom, genTo) : "";
   const genRows = rows;
   // 06.12.2026 (Федор: «медиана по всей модели, а нужно по ПОХОЖЕЙ машине — год как минимум»): основная статистика — по самым похожим продажам.
   // Ступени: тот же год + близкий пробег → тот же год → год ±1 (с пробегом) → год ±1 → год ±2 → весь кузов. Берём первую, где ≥ MIN_SIM продаж.
@@ -156,7 +161,7 @@ function lotStats(pool, {year = 0, odo = 0, country = "us", genFrom = 0, genTo =
     max:pick(hi), min:pick(lo), last12m:dates.filter(t => t >= yearAgo).length,
     from:dates.length ? new Date(dates[0]).toISOString().slice(0, 10) : "", to:dates.length ? new Date(dates[dates.length - 1]).toISOString().slice(0, 10) : "",
     hist:{from:Math.round(lowB), to:Math.round(highB), counts}, years, near:null,
-    scope, gen:{n:genRows.length, median:round50(pct(genVals, 0.5))},
+    scope:{...scope, facelift:flNarrow.matched ? flLabel : ""}, gen:{n:genRows.length, median:round50(pct(genVals, 0.5))},
     genFrom, genTo, fuelNote, recent
   };
 }

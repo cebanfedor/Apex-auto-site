@@ -4248,7 +4248,7 @@ function alertable(lot){
     const miTxt = v => ca ? `${Math.round(v * 1.609 / 1000)}` : `${Math.round(v / 1000)}`;
     const yrTxt = sc.yearFrom ? (sc.yearFrom === sc.yearTo ? String(sc.yearFrom) : `${sc.yearFrom}–${sc.yearTo}`) : "";
     const mileTxt = sc.kind === "ymi" ? `${miTxt(sc.miFrom)}–${miTxt(sc.miTo)} ${L(ca ? "тыс. км" : "тыс. миль")}` : "";
-    const scopeTxt = sc.kind === "gen" ? (genTxt ? `${L("Тот же кузов")} ${genTxt}` : "") : [`${L("год")} ${yrTxt}`, mileTxt ? `${L("пробег")} ${mileTxt}` : "", sc.cond ? L("похожее состояние") : ""].filter(Boolean).join(", ");
+    const scopeTxt = sc.kind === "gen" ? [genTxt ? `${L("Тот же кузов")} ${genTxt}` : "", sc.facelift === "post" ? L("рестайлинг") : sc.facelift === "pre" ? L("до рестайлинга") : ""].filter(Boolean).join(", ") : [`${L("год")} ${yrTxt}`, mileTxt ? `${L("пробег")} ${mileTxt}` : "", sc.cond ? L("похожее состояние") : "", sc.facelift === "post" ? L("рестайлинг") : sc.facelift === "pre" ? L("до рестайлинга") : ""].filter(Boolean).join(", ");
     const sub = [[lot.make, displayModel(lot.model)].filter(Boolean).join(" "), scopeTxt, `${st.n} ${L("продаж")}`].filter(Boolean).join(" · ");
     const scopeNote = sc.kind !== "gen" && st.gen && st.gen.n > st.n ? `<p class="lsScopeV1">${escapeHtml(L("Считаем по самым похожим машинам"))}: ${escapeHtml(scopeTxt)}. ${escapeHtml(L("Весь кузов"))}${genTxt ? " " + escapeHtml(genTxt) : ""}: ${st.gen.n} ${escapeHtml(L("продаж"))}, ${escapeHtml(L("медиана"))} <b>${escapeHtml(fm(st.gen.median))}</b>.</p>` : "";
     const link = h => h && h.lot && h.auction ? `/auctions/${encodeURIComponent(String(h.auction).toLowerCase())}-${encodeURIComponent(h.lot)}` : "";

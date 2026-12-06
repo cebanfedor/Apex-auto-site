@@ -4333,6 +4333,13 @@ function computeComps(rows, meta){
     const f = base.filter(r => effFuel(r) === fuel);
     if(f.length >= 3){ base = f; fuelMatched = true; }   // топливо: гибрид→гибрид (порог 3)
   }
+  // Рестайлинг (06.12.2026): дорестайлинг сравниваем с дорестайлингом, рестайлинг — с рестайлингом (≥ 6 продаж на своей стороне).
+  // Границы — server/facelifts.json (подтверждены Федором). Нет модели в таблице / мало продаж — пул не режем.
+  let faceliftMatched = false;
+  if(meta.modelId && yr){
+    const fln = require("../server/facelifts").narrow(base, meta.modelId, yr, 6);
+    if(fln.matched){ base = fln.rows; faceliftMatched = true; }
+  }
   // Мало продаж своего поколения → не выдумываем, отдаём агрегату /statistics.
   // 29.09.2026 (BMW 530e IAAI 46145648, facelift 2021-2023): было <4 — у свежеразделённого
   // facelift-поколения всего 3 реальные PHEV-продажи (fuelMatched уже сузил base до них,
@@ -4441,7 +4448,7 @@ function computeComps(rows, meta){
     trueMedian:wPct(50),
     min:Math.min(...prices), max:Math.max(...prices),
     p25:wPct(loP), p75:wPct(hiP),
-    match:{fuel:fuelMatched, year:yearMatched, mileage:!!odo, gen:hasGenRange, condition:coefMatched},
+    match:{fuel:fuelMatched, year:yearMatched, mileage:!!odo, gen:hasGenRange, condition:coefMatched, facelift:faceliftMatched},
     samples
   };
 }
@@ -4588,7 +4595,7 @@ async function computeCompsForQ(q){
     if(!band && hasCond && yearG){
       const pool = await fetchSoldComps(makeId, modelId);
       const g = await resolveGenRange(modelId, yearG, "");
-      const cc = (g && g.genFrom) ? computeComps(pool, {year:yearG, odometer:String(q.get("odometer") || "").replace(/[^0-9]/g, ""),
+      const cc = (g && g.genFrom) ? computeComps(pool, {modelId:Number(modelId) || 0, year:yearG, odometer:String(q.get("odometer") || "").replace(/[^0-9]/g, ""),
         fuelId:fuelTextToId(fuelText), genFrom:g.genFrom, genTo:g.genTo, cq:String(q.get("cq") || "mid"), coef}) : null;
       // 29.09.2026 (Федор, BMW 530e IAAI 46145648, facelift 2021+): порог был 6 — у свежеразделённого
       // поколения (см. gen-table.js) реальных проданных facelift-530e в базе всего 3 ($12.6к-$29.75к),
@@ -4627,7 +4634,7 @@ async function computeCompsForQ(q){
         try{
           const pool = await fetchSoldComps(makeId, modelId);
           const g = await resolveGenRange(modelId, yearG, "");
-          const cc = (g && g.genFrom) ? computeComps(pool, {year:yearG, odometer:String(q.get("odometer") || "").replace(/[^0-9]/g, ""),
+          const cc = (g && g.genFrom) ? computeComps(pool, {modelId:Number(modelId) || 0, year:yearG, odometer:String(q.get("odometer") || "").replace(/[^0-9]/g, ""),
             fuelId:fuelTextToId(fuelText), genFrom:g.genFrom, genTo:g.genTo, cq:"good", coef}) : null;
           if(cc && cc.count >= 4 && cc.median > band.mid * 1.15){
             const w = 0.6, mid = band.mid * (1 - w) + cc.median * w;
@@ -4670,7 +4677,7 @@ async function computeCompsForQ(q){
         try{
           const poolA = await fetchSoldComps(makeId, modelId);
           const gA = await resolveGenRange(modelId, yearG, "");
-          const ccA = (gA && gA.genFrom) ? computeComps(poolA, {year:yearG, odometer:String(q.get("odometer") || "").replace(/[^0-9]/g, ""),
+          const ccA = (gA && gA.genFrom) ? computeComps(poolA, {modelId:Number(modelId) || 0, year:yearG, odometer:String(q.get("odometer") || "").replace(/[^0-9]/g, ""),
             fuelId:fuelTextToId(fuelText), genFrom:gA.genFrom, genTo:gA.genTo, cq:String(q.get("cq") || "mid"), coef}) : null;
           const cal = calibrateToArchive(band, ccA);
           if(cal){ band = {lo:cal.lo, mid:cal.mid, hi:cal.hi}; if(cal.changed) src += "+arch"; }
@@ -4703,7 +4710,7 @@ async function computeCompsForQ(q){
       // отсюда), для довеса пула по состоянию (см. wOf в computeComps). Эта ветка — последний резерв
       // (основной расчёт с таблицей/ACV не сработал), но пул похожих продаж строим так же аккуратно.
       const coefQ = priceGuide.conditionCoef({dmg:q.get("dmg"), dmg2:q.get("dmg2"), cond:q.get("cond"), run, doc:q.get("doc")});
-      const stats = computeComps(rows, {year:yearQ, odometer:q.get("odometer"), fuelId:fuelTextToId(resolveFuelText(q)), genId:genIdQ, genFrom, genTo, run, cq:cqQ, coef:coefQ});
+      const stats = computeComps(rows, {modelId:Number(modelId) || 0, year:yearQ, odometer:q.get("odometer"), fuelId:fuelTextToId(resolveFuelText(q)), genId:genIdQ, genFrom, genTo, run, cq:cqQ, coef:coefQ});
       if(stats) return stats;
     }
   }catch(e){ /* база недоступна — выше уровень (compsbatch) откатится на /statistics */ }
@@ -7748,7 +7755,7 @@ const handlerInner = async function handler(request, response){
         let gen = {};
         try{ gen = (await resolveGenRange(Number(modelId), year, Number(query.get("generation_id")) || 0)) || {}; }catch(_){}
         const stats = require("../server/model-stats").lotStats(pool, {
-          year, odo, country, genFrom:Number(gen.genFrom) || 0, genTo:Number(gen.genTo) || 0,
+          year, odo, country, modelId:Number(modelId) || 0, genFrom:Number(gen.genFrom) || 0, genTo:Number(gen.genTo) || 0,
           fuelId:fuelTextToId(resolveFuelText(query)), effFuel,
           // состояние лота — как у «Ориентира ставки» (conditionCoef): сравниваем с проданными в похожем состоянии
           coef:priceGuide.conditionCoef({dmg:query.get("dmg"), dmg2:query.get("dmg2"), cond:query.get("cond"),
@@ -7976,7 +7983,7 @@ const handlerInner = async function handler(request, response){
         // что уходит в computeComps как meta.coef для довеса пула по состоянию, см. 28.09.2026 выше).
         const rParts = String(r.dmg || "").split(/\s+\/\s+/);
         const rCoef = priceGuide.conditionCoef({dmg:rParts[0], dmg2:rParts[1] || "", run:r.run, doc:r.doc});
-        const st = computeComps(rest, {year:r.year, odometer:r.odometer_mi, fuelId:effFuel(r), genId:"", genFrom:g.genFrom, genTo:g.genTo, run:r.run, cq:r.run ? "good" : "poor", coef:rCoef});
+        const st = computeComps(rest, {modelId:Number(modelId) || 0, year:r.year, odometer:r.odometer_mi, fuelId:effFuel(r), genId:"", genFrom:g.genFrom, genTo:g.genTo, run:r.run, cq:r.run ? "good" : "poor", coef:rCoef});
         if(!st || !st.median){ nulls++; continue; }
         errs.push(Math.abs(st.median - r.final_bid) / r.final_bid);
         if(mkName && guideRows.length){
