@@ -5256,6 +5256,8 @@ async function syncUpsertRows(rows, deadline, opts = {}){
       const degrading = r => {
         const e = map.get(r.id); if(!isSaleRow(e)) return false;
         if(r.sale_date && Date.parse(r.sale_date) > Date.now()) return false;   // будущие торги — релист, не деградация
+        // 06.12.2026 (Федор: «если фид снова даёт активность по лоту — новая дата торгов или Buy Now»): живая строка (не продан, не архив) с ценой выкупа — тоже релист
+        if(r.archived !== true && Number(r.status_id) !== 6 && Number(r.buy_now) > 0) return false;
         if(!(Number(r.final_bid) > 0)) return true;
         return Number(r.final_bid) < Number(e.final_bid);
       };

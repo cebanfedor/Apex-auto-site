@@ -3276,7 +3276,9 @@ function alertable(lot){
     // аукционе лот уже снят) — не показываем его как активный/торгуемый.
     const aucTs = lot.auctionDate ? new Date(lot.auctionDate).getTime() : NaN;
     const timedEnded = !isSold && !!lot.timed && Number.isFinite(aucTs) && aucTs < Date.now() - 90 * 60 * 1000;
-    const reserveMet = Number(lot.currentBid) > 0 && Number(lot.sellerReserve) > 0 && Number(lot.currentBid) >= Number(lot.sellerReserve);
+    // 06.12.2026 (Федор): показанный резерв бывает выше реального на $50–200 — ставка в пределах допуска считается достигшей резерва (как на сервере, reserveSlack)
+    const reserveSlack = Math.min(200, (Number(lot.sellerReserve) || 0) * 0.03);
+    const reserveMet = Number(lot.currentBid) > 0 && Number(lot.sellerReserve) > 0 && Number(lot.currentBid) >= Number(lot.sellerReserve) - reserveSlack;
     // isSold теперь всегда уходит в отдельный calcSoldCardV1 (см. ниже) — эта метка только для активных торгов.
     const bidLabel = timedEnded ? "Ставка на закрытии Timed" : isLive ? "Ставка на торгах" : "Текущая ставка";
     const kind = vehicleKind(lot);
@@ -3337,7 +3339,7 @@ function alertable(lot){
       ${(() => {
         if(isSold) return "";
         if(Number(lot.sellerReserve) > 0){
-          const isTimed = !!lot.timed, belowReserve = Number(lot.currentBid) > 0 && Number(lot.currentBid) < Number(lot.sellerReserve);
+          const isTimed = !!lot.timed, belowReserve = Number(lot.currentBid) > 0 && Number(lot.currentBid) < Number(lot.sellerReserve) - reserveSlack;
           const sub = [isTimed ? `<em>${L("Timed аукцион")}</em>` : "", belowReserve ? `<span>${L("ставка ниже резерва")}</span>` : (reserveMet ? `<span>${L("резерв достигнут")}</span>` : "")].filter(Boolean).join(`<i class="crDotV1">·</i>`);
           // Надпись о резерве: раньше «не достигнут» висела у ЛЮБОГО timed, даже когда резерв достигнут.
           // Теперь по факту: завершённый timed → «вероятно продан» (резерв достигнут) / «уходит на онлайн» (не достигнут);
