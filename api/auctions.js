@@ -1937,6 +1937,20 @@ async function lotFromDbRow(auction, lotNo){
     l.title = powertrain.cleanTitle(l.title);
     if(r.fuel_x){ l.fuelKind = r.fuel_x; l.fuelSrc = r.fuel_src || 0; }
     if(r.vin_trim !== undefined && r.vin_trim !== null) l.title = powertrain.fullTitle(l.title, {trim:r.vin_trim, kind:l.fuelKind === 3 && l.fuelSrc !== 4 ? 3 : l.fuelKind});
+    // 06.12.2026 (Федор, Lucid Air 79180436): лот из базы приходил с 2 раундами ТЕКУЩЕГО номера и без истории по VIN — клиент уверенно писал
+    // «выставлялась ранее, не продана», хотя тот же VIN продан под лотом 93097285. Подмешиваем сохранённую историю по VIN (vin_hist, без запроса к провайдеру);
+    // нет её — честно «история недоступна» (клиент перезапросит), а не «не продавалась».
+    try{
+      if(isValidVin(String(l.vin || ""))){
+        const st = await loadVinHist(String(l.vin).toUpperCase(), 30 * 864e5);
+        if(st && Array.isArray(st.entries) && st.entries.length){
+          const curDay = String(l.auctionDate || "").slice(0, 10);
+          l.priceHistory = st.entries.map(x => ({...x, ...(String(x.date).slice(0, 10) === curDay ? {current:true} : {})}));
+          const rel = relistedFor(l, st.latest); if(rel) l.relisted = rel;
+          l.vinChecked = true; l.vinStale = st.checked_at;
+        }else if(!(Array.isArray(l.priceHistory) && l.priceHistory.some(h => h && h.lot && String(h.lot) !== String(l.lot)))) l.vinChecked = false;
+      }
+    }catch(_){}
     return l;
   }catch(_){ return null; }
 }
@@ -2059,6 +2073,7 @@ async function attachVinHistory(lot){
     // может быть у разных машин на Copart и IAAI), поэтому историю текущего номера НЕ используем —
     // берём всё, что фид знает по этому VIN, включая текущий заход, и пересобираем с нуля.
     const entries = [];
+    const skipRound = new Set();   // раунды, уже учтённые как продажа (см. inferred ниже)
     const curDay = String(lot.auctionDate || "").slice(0, 10);
     // Диагностика (detail&debug=1): сырые заходы и раунды по VIN — чтобы видеть, что именно отдаёт фид.
     attachVinHistory.lastRaw = lotsArr.slice(0, 6).map(l => ({lot:l?.lot, sale_date:l?.sale_date, status:safeName(l?.status), final_bid:l?.final_bid, bid:l?.bid, timed:l?.is_timed_auction,
@@ -2081,10 +2096,26 @@ async function attachVinHistory(lot){
         const sdMs = Date.parse(sd);
         const firstOf = o => { const ds = [o?.sale_date, ...(Array.isArray(o?.prices) ? o.prices.map(x => x?.sale_date) : [])].map(x => Date.parse(x || "")).filter(Number.isFinite); return ds.length ? Math.min(...ds) : NaN; };
         const later = lotsArr.some(o => String(o?.lot || o?.lot_number || o?.external_id || "").replace(/~.*/, "") !== lotNo && firstOf(o) > sdMs);
-        if(later) entries.push({bid:0, buyNow:0, date:new Date(sd).toISOString(), status:"sold", lot:lotNo, auction:dom, timed:lotTimed, noPrice:true});
+        if(later){
+          // 06.12.2026 (Федор, Copart 79180436 / VIN 50EA1TEA3SA005996: DreamBid «продан по Buy Now 13 000 $ 25.05», у нас «цена не указана»):
+          // фид помечает ЗАХОД проданным без цены, а закрывающая ставка лежит в его последнем раунде — с «живым» временем (секунды ≠ 0:
+          // Buy Now/закрытие Timed) за несколько суток до даты захода. Берём её как цену продажи (раунд помечаем inferred и не дублируем как «не продан»).
+          // Раунды со слотовым временем (:00/:15/:30/:45) не трогаем — там цену не угадать.
+          let guess = null;
+          for(const p of (Array.isArray(l?.prices) ? l.prices : [])){
+            const pms = Date.parse(p?.sale_date || ""), pbid = safeNumber(p?.bid || p?.final_bid || p?.current_bid);
+            if(!Number.isFinite(pms) || !(pbid > 0) || pms > sdMs || sdMs - pms > 7 * 864e5 || new Date(pms).getUTCSeconds() === 0) continue;
+            if(!guess || pms > guess.ms) guess = {ms:pms, bid:pbid, date:p.sale_date};
+          }
+          if(guess){
+            skipRound.add(lotNo + "|" + new Date(guess.ms).toISOString());
+            entries.push({bid:guess.bid, buyNow:0, date:new Date(guess.ms).toISOString(), status:"sold", lot:lotNo, auction:dom, timed:true, inferred:true});
+          }else entries.push({bid:0, buyNow:0, date:new Date(sd).toISOString(), status:"sold", lot:lotNo, auction:dom, timed:lotTimed, noPrice:true});
+        }
       }
       for(const p of (Array.isArray(l?.prices) ? l.prices : [])){
         const pd = p?.sale_date || ""; const pb = safeNumber(p?.bid || p?.final_bid || p?.current_bid);
+        if(pd && skipRound.has(lotNo + "|" + new Date(pd).toISOString())) continue;
         const noBidRound = !(pb > 0) && /not_sold/.test(safeName(p?.status).toLowerCase());
         if(!((pb > 0 || noBidRound) && pd && Date.parse(pd) < Date.now())) continue;
         if(p && typeof p === "object" && !attachVinHistory.rawKeys) attachVinHistory.rawKeys = {price:Object.keys(p), lot:Object.keys(l || {})};
@@ -7324,7 +7355,7 @@ const handlerInner = async function handler(request, response){
   // lotQualityScore / окна выборки доходят до людей с опозданием. Поднимать при
   // изменении этой логики.
   const SEARCH_CACHE_VER = "42";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
-  const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g59" : "";   // g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
+  const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g60" : "";   // g60: прошлая продажа без цены — цена из закрывающего раунда, история по VIN у лота из базы; g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
   const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + GEN_CACHE_SALT;
   if(freshMode && Date.now() - (freshStamp.get(key) || 0) < FRESH_MIN_MS) freshMode = false;
   const cached = getCached(key);

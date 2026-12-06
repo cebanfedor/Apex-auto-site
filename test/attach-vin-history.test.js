@@ -124,3 +124,24 @@ test("attachVinHistory: невалидный VIN — лот возвращает
     assert.strictEqual(lot.vinChecked, undefined);
   }finally{ global.fetch = orig; }
 });
+
+test("attachVinHistory: прошлый заход «sold» без цены — цена из закрывающего раунда с живым временем (Lucid Air 93097285 → 79180436, 06.12.2026)", async () => {
+  // DreamBid: «25 мая 2026 продан по Buy Now 13 000 $». В фиде заход sold/final_bid:null, а раунд 25.05 16:32:20 (секунды ≠ 0) со ставкой 13 000.
+  const payload = {lots:[
+    {lot:"79180436", domain:"copart_com", status:"sale", final_bid:null, sale_date:"2026-12-07T15:00:00Z",
+      prices:[{sale_date:"2026-11-30T15:00:00Z", status:"not_sold", bid:16300}]},
+    {lot:"93097285", domain:"copart_com", status:"sold", final_bid:null, sale_date:"2026-05-29T14:00:00Z",
+      prices:[{sale_date:"2026-05-25T16:32:20Z", status:"not_sold", bid:13000}, {sale_date:"2026-05-15T13:35:44Z", status:"not_sold", bid:9600}]}
+  ]};
+  const restore = mockFetchOnce(payload);
+  try{
+    const lot = await attachVinHistory({vin:"50EA1TEA3SA005996", lot:"79180436", auction:"copart", auctionDate:"2026-12-07T15:00:00Z", estimatedRetailValue:0, buyNow:28000});
+    const sold = lot.priceHistory.filter(e => e.status === "sold");
+    assert.strictEqual(sold.length, 1);
+    assert.strictEqual(sold[0].lot, "93097285");
+    assert.strictEqual(sold[0].bid, 13000);
+    assert.ok(!sold[0].noPrice);
+    assert.strictEqual(sold[0].date.slice(0, 10), "2026-05-25");
+    assert.ok(!lot.priceHistory.some(e => e.status === "not_sold" && e.bid === 13000), "тот же раунд не дублируется как «не продан»");
+  }finally{ restore(); }
+});
