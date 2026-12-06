@@ -77,9 +77,9 @@ function compsQuery(lot){
 
 // Сигналы выгоды (06.12.2026, Федор выбрал «оба сигнала»; первое правило «ориентир ниже средней цены похожих» на 31 лоте не нашло ничего —
 // ориентир у «хороших» лотов выше средней, т.к. в средней есть и убитые машины):
-//  A) цена ниже ориентира: Buy Now ≤ 85% низа вилки (можно взять сразу), либо за ≤6 ч до торгов ставка ≤ 50% низа вилки;
-//  B) запас до ACV: (ориентир + оценка ремонта) ≤ 35% ACV и запас ≥ $4000 — целая машина стоит намного больше, чем мы за неё заплатим.
-const SIG = {buyNowMax: 0.85, bidMax: 0.5, bidWindowMs: 6 * 3600e3, acvRatioMax: 0.35, acvMarginMin: 4000, acvMin: 8000};
+//  A) цена ниже ориентира: Buy Now ≤ 70% низа вилки (можно взять сразу), либо за ≤6 ч до торгов ставка ≤ 50% низа вилки, запас ≥ $1000;
+//  B) запас до ACV: (ориентир + оценка ремонта) ≤ 25% ACV и запас ≥ $8000 (обычно отношение 0.28–0.45, медиана 0.35) — целая машина стоит намного больше, чем мы за неё заплатим.
+const SIG = {buyNowMax: 0.7, bidMax: 0.5, bidWindowMs: 6 * 3600e3, acvRatioMax: 0.25, acvMarginMin: 8000, acvMin: 12000, savingMin: 1000};   // пороги по debug-прогону 06.12: при 0.85/0.35 срабатывало ~50% лотов
 function acvOf(lot){
   const a = num(lot.estimatedRetailValue);
   if(a > 1000) return a;
@@ -93,8 +93,8 @@ function evaluate(lot, band, typical, nowMs){
   const bn = num(lot.buyNow), bid = num(lot.currentBid), acv = acvOf(lot), rep = num(lot.repairCost);
   const left = Date.parse(lot.auctionDate || "") - nowMs;
   const sig = [];
-  if(bn > 0 && bn <= lo * SIG.buyNowMax) sig.push({kind:"buynow", price:bn, saving:Math.round(mid - bn)});
-  if(bid > 0 && left > 0 && left <= SIG.bidWindowMs && bid <= lo * SIG.bidMax) sig.push({kind:"bid", price:bid, saving:Math.round(mid - bid)});
+  if(bn > 0 && bn <= lo * SIG.buyNowMax && mid - bn >= SIG.savingMin) sig.push({kind:"buynow", price:bn, saving:Math.round(mid - bn)});
+  if(bid > 0 && left > 0 && left <= SIG.bidWindowMs && bid <= lo * SIG.bidMax && mid - bid >= SIG.savingMin) sig.push({kind:"bid", price:bid, saving:Math.round(mid - bid)});
   const ratio = acv > 0 ? (mid + rep) / acv : 0;
   if(acv >= SIG.acvMin && ratio > 0 && ratio <= SIG.acvRatioMax && acv - (mid + rep) >= SIG.acvMarginMin) sig.push({kind:"acv", acv, repair:rep, margin:Math.round(acv - (mid + rep)), ratio:+ratio.toFixed(2)});
   if(!sig.length) return null;

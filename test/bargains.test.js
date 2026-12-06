@@ -23,8 +23,8 @@ test("reject: фильтры", () => {
 });
 const BAND = {p25:5000, p75:6500, median:5600};
 test("evaluate: Buy Now ниже ориентира — сигнал", () => {
-  const d = bg.evaluate(lot({buyNow:4000, currentBid:0}), BAND, null, NOW);
-  assert.ok(d); assert.strictEqual(d.sig[0].kind, "buynow"); assert.strictEqual(d.sig[0].saving, 1600);
+  const d = bg.evaluate(lot({buyNow:3000, currentBid:0, estimatedRetailValue:0}), BAND, null, NOW);
+  assert.ok(d); assert.strictEqual(d.sig[0].kind, "buynow"); assert.strictEqual(d.sig[0].saving, 2600);
 });
 test("evaluate: Buy Now почти как ориентир — нет сигнала", () => {
   assert.strictEqual(bg.evaluate(lot({buyNow:4800, currentBid:0, estimatedRetailValue:0}), BAND, null, NOW), null);
@@ -37,18 +37,18 @@ test("evaluate: низкая ставка за несколько часов д�
   assert.strictEqual(bg.evaluate(lot({currentBid:2000, estimatedRetailValue:0, auctionDate:new Date(NOW + 10 * 3600e3).toISOString()}), BAND, null, NOW), null);
 });
 test("evaluate: запас до ACV", () => {
-  const d = bg.evaluate(lot({estimatedRetailValue:30000, repairCost:2000, currentBid:0}), BAND, null, NOW);
-  assert.ok(d); assert.strictEqual(d.sig[0].kind, "acv"); assert.strictEqual(d.sig[0].margin, 22400);
-  assert.strictEqual(bg.evaluate(lot({estimatedRetailValue:12000, repairCost:2000, currentBid:0}), BAND, null, NOW), null);   // (5600+2000)/12000 = 63%
+  const d = bg.evaluate(lot({estimatedRetailValue:40000, repairCost:2000, currentBid:0}), BAND, null, NOW);
+  assert.ok(d); assert.strictEqual(d.sig[0].kind, "acv"); assert.strictEqual(d.sig[0].margin, 32400);
+  assert.strictEqual(bg.evaluate(lot({estimatedRetailValue:20000, repairCost:2000, currentBid:0}), BAND, null, NOW), null);   // (5600+2000)/20000 = 38%
 });
 test("evaluate: ставка выше вилки — нет", () => {
-  assert.strictEqual(bg.evaluate(lot({estimatedRetailValue:30000, currentBid:9000}), BAND, null, NOW), null);
+  assert.strictEqual(bg.evaluate(lot({estimatedRetailValue:40000, currentBid:9000}), BAND, null, NOW), null);
 });
 test("message: экранирует и содержит сигналы", () => {
-  const l = lot({title:"2020 <b>Toyota</b>", buyNow:4000, currentBid:0});
+  const l = lot({title:"2020 <b>Toyota</b>", buyNow:3000, currentBid:0, estimatedRetailValue:0});
   const d = bg.evaluate(l, BAND, {count:30, trueMedian:4000}, NOW);
   const m = bg.message(l, d);
-  assert.ok(m.includes("&lt;b&gt;Toyota")); assert.ok(m.includes("$5,000–$6,500")); assert.ok(m.includes("Buy Now $4,000")); assert.ok(m.includes("$4,000"));
+  assert.ok(m.includes("&lt;b&gt;Toyota")); assert.ok(m.includes("$5,000–$6,500")); assert.ok(m.includes("Buy Now $3,000")); assert.ok(m.includes("$4,000"));
 });
 test("compsQuery: не шлёт bid/reserve, берёт ACV и ремонт", () => {
   const q = bg.compsQuery(lot());
