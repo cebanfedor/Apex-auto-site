@@ -3562,7 +3562,8 @@ async function searchFromDb(query){
   p.set("select", "id,sale_date," + (fxOk ? "payload,fuel_x,fuel_src" + (trimOk ? ",vin_trim" : "") : "payload"));   // id/sale_date — для demoteRelistedCopies
   const ands = [];
   // Страховка от Encar/Кореи, попавшей в базу до доменного фильтра синка
-  ands.push("or(country.neq.kr,country.is.null)");
+  // 06.12.2026: у редких типов техники (мото/ATV/спец.) эта страховка (OR по country) меняла план запроса и роняла его по таймауту 8 с (замер: 9 с против 0,5 с без неё)
+  if(!/^(2|4|5|7)$/.test(String(query.get("vehicleType") || "").replace(/[^0-9,]/g, ""))) ands.push("or(country.neq.kr,country.is.null)");
   ands.push(FAKE_LOT_ID_FILTER);   // фиктивные лоты Copart 99xxxxxxx
 
   // Внутреннее: «новые лоты» для уведомлений (first_seen проставляет БД при первой вставке лота)
@@ -7369,7 +7370,7 @@ const handlerInner = async function handler(request, response){
   // Supabase, до 6 ч) уже отсортированным, и без соли изменения sortItems /
   // lotQualityScore / окна выборки доходят до людей с опозданием. Поднимать при
   // изменении этой логики.
-  const SEARCH_CACHE_VER = "42";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
+  const SEARCH_CACHE_VER = "43";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
   const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g61" : "";   // g61: Timed — финал не поднимается до резерва в пределах допуска $50–200; g60: прошлая продажа без цены — цена из закрывающего раунда, история по VIN у лота из базы; g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
   const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + GEN_CACHE_SALT;
   if(freshMode && Date.now() - (freshStamp.get(key) || 0) < FRESH_MIN_MS) freshMode = false;
