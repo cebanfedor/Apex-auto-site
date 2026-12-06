@@ -5727,6 +5727,88 @@ async function computeCatalogCount(){
 // ---- Feduk SmartSelect: фоновая пометка «перекупских» лотов (api_lots.resale: 0 чистый · 1 многократно выставлялся · 2 уже продавался) ----
 // История по VIN — тот же attachVinHistory, что на странице лота (правила едины). За тик — сотни лотов, ближайшие торги первыми.
 const resaleFailedVins = new Map();
+// ---------- «Выгодные лоты» → Telegram менеджеру (06.12.2026, Федор) ----------
+// Раз в 30 мин: берём ближайшие торги (1,5–30 ч) по популярным маркам из НАШЕЙ базы (провайдера не трогаем), считаем «Ориентир ставки»
+// (computeCompsForQ — тот же, что на странице лота) и сравниваем со средней ценой похожих проданных (тот же год и пробег, любое состояние).
+// Если ориентир ниже средней на ≥22% и ≥$1500 — шлём менеджеру сообщение со ссылкой. Логика отбора/порогов — server/bargains.js.
+const BARGAIN_MAKES = FACTS_SALE_MAKES.concat([187]);   // + Tesla
+const BARGAIN_PER_RUN = 4;                             // марок за прогон (круг ≈ 2 ч)
+async function runBargainScan(opts){
+  opts = opts || {};
+  const bg = require("../server/bargains"), cl = require("../server/clients"), sb = require("../server/supabase").rest;
+  const started = Date.now(), budget = opts.budgetMs || 40000, debug = !!opts.debug;
+  const out = {ok:true, makes:[], scanned:0, rejected:{}, evaluated:0, deals:[], sent:0};
+  const stRow = await syncSbFetch(`/alert_meta?k=eq.bargains&select=v&limit=1`).catch(() => []);
+  const st = (stRow && stRow[0] && stRow[0].v && typeof stRow[0].v === "object") ? stRow[0].v : {};
+  const sent = (st.sent && typeof st.sent === "object") ? st.sent : {};
+  const cursor = Math.max(0, Number(st.cursor) || 0);
+  const makes = [];
+  for(let i = 0; i < BARGAIN_PER_RUN; i++) makes.push(BARGAIN_MAKES[(cursor + i) % BARGAIN_MAKES.length]);
+  out.makes = makes;
+  const shim = obj => ({get:k => (obj[k] != null && obj[k] !== "" ? String(obj[k]) : null)});
+  const now = Date.now(), seenIds = new Set(), found = [];
+  for(const makeId of makes){
+    if(Date.now() - started > budget * 0.45) break;
+    let res = null;
+    try{
+      res = await searchFromDb(new URLSearchParams({tab:"soon", make:String(makeId), yearFrom:String(bg.CFG.minYear), condition:"0", smart:"1", noBan:"1", country:"us", vehicleType:"1", sort:"soon", per_page:"60", auction:"all"}));
+    }catch(e){ out.dbErr = String(e && e.message || e).slice(0, 120); }
+    for(const lot of (res && res.items) || []){
+      if(!lot || seenIds.has(lot.id)) continue;
+      seenIds.add(lot.id); out.scanned++;
+      const why = bg.reject(lot, now);
+      if(why){ out.rejected[why] = (out.rejected[why] || 0) + 1; continue; }
+      found.push(lot);
+    }
+  }
+  for(const lot of found){
+    if(Date.now() - started > budget) break;
+    if(!debug && sent[lot.id]) { out.rejected.already_sent = (out.rejected.already_sent || 0) + 1; continue; }
+    try{
+      const q = shim(bg.compsQuery(lot));
+      const band = await computeCompsForQ(q);
+      if(!band || !band.guide && !(band.median > 0)){ out.rejected.no_band = (out.rejected.no_band || 0) + 1; continue; }
+      const makeId = String(lot.makeId), modelId = String(lot.modelId), yearG = Number(lot.year) || 0;
+      const pool = await fetchSoldComps(makeId, modelId);
+      const g = await resolveGenRange(modelId, yearG, "");
+      const typical = (pool && pool.length && g && g.genFrom) ? computeComps(pool, {modelId:Number(modelId) || 0, year:yearG, odometer:String(lot.odometer || ""),
+        fuelId:fuelTextToId(resolveFuelText(q)), genFrom:g.genFrom, genTo:g.genTo, cq:"mid"}) : null;
+      out.evaluated++;
+      const d = bg.evaluate(lot, band, typical);
+      if(!d){
+        if(debug){ out.deals.push({id:lot.id, title:lot.title, bid:lot.currentBid || 0, band:band ? [band.p25, band.p75] : null, avg:typical ? Math.round(typical.trueMedian) : null, similar:typical ? typical.count : 0, ok:false}); }
+        continue;
+      }
+      out.deals.push({id:lot.id, title:lot.title, auctionDate:lot.auctionDate, bid:d.bid, band:[d.lo, d.hi], avg:d.avg, similar:d.similar, gapUsd:d.gapUsd, gapPct:d.gapPct, ok:true, _lot:lot, _d:d});
+    }catch(e){ out.rejected.error = (out.rejected.error || 0) + 1; }
+  }
+  const good = out.deals.filter(x => x.ok).sort((a, b) => b._d.score - a._d.score);
+  // Отправка: только днём (8–22 по Кишинёву), не больше 3 за прогон и 12 за сутки, повторы не шлём
+  const hour = Number(new Date(now).toLocaleString("en-GB", {timeZone:"Europe/Chisinau", hour:"2-digit", hour12:false}));
+  const ymd = new Date(now).toLocaleDateString("en-CA", {timeZone:"Europe/Chisinau"});
+  const dayN = st.day === ymd ? Number(st.dayN) || 0 : 0;
+  let sentNow = 0;
+  if(!debug && opts.send !== false && hour >= 8 && hour < 22){
+    for(const x of good){
+      if(sentNow >= 3 || dayN + sentNow >= 12) break;
+      const slug = require("../server/slug").lotSlug({auction:x._lot.auction, lot:x._lot.lot, title:x._lot.title, vin:x._lot.vin});
+      const ok = await cl.notifyManager(sb, "bargain", bg.message(x._lot, x._d), [{text:"Открыть лот", url:cl.SITE + "/auctions/" + slug}]).catch(() => false);
+      if(ok){ sentNow++; sent[x._lot.id] = now; }
+    }
+  }
+  out.sent = sentNow;
+  out.hourOk = hour >= 8 && hour < 22;
+  // чистим: помним отправленное 5 суток
+  for(const k of Object.keys(sent)) if(now - Number(sent[k]) > 5 * 864e5) delete sent[k];
+  if(!debug){
+    await syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"},
+      body:JSON.stringify({k:"bargains", v:{cursor:(cursor + BARGAIN_PER_RUN) % BARGAIN_MAKES.length, sent, day:ymd, dayN:dayN + sentNow, at:new Date(now).toISOString()}, updated_at:new Date(now).toISOString()})}).catch(() => {});
+  }
+  out.deals = out.deals.map(x => { const {_lot, _d, ...rest} = x; return rest; });
+  out.ms = Date.now() - started;
+  return out;
+}
+
 async function takeMetaLock(k, ms){
   await syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=ignore-duplicates,return=minimal"}, body:JSON.stringify({k, v:{}, updated_at:new Date(0).toISOString()})}).catch(() => {});
   const now = Date.now();
@@ -6547,7 +6629,7 @@ const handlerInner = async function handler(request, response){
   // Крон/синк-экшены (Vercel Cron и GitHub Actions шлют Authorization: Bearer CRON_SECRET):
   // разрешаем валидному секрету ИЛИ админу. Если CRON_SECRET не задан в env — НЕ блокируем
   // (обратная совместимость: исключаем риск залочить синк при отсутствии переменной).
-  const CRON_ACTIONS = new Set(["synclots", "syncclosed", "syncsold", "syncsettle", "alerttick", "resalecheck", "enginefill", "warm", "ptfill", "buynowcheck", "timedsync", "factsrefresh", "countrefresh"]);
+  const CRON_ACTIONS = new Set(["synclots", "syncclosed", "syncsold", "syncsettle", "alerttick", "resalecheck", "enginefill", "warm", "ptfill", "buynowcheck", "timedsync", "factsrefresh", "countrefresh", "dealscan"]);
   if(CRON_ACTIONS.has(action)){
     const secret = process.env.CRON_SECRET;
     if(!secret && process.env.VERCEL_ENV === "production" && !require("../server/auth").isAuthenticated(request)){
@@ -6850,6 +6932,12 @@ const handlerInner = async function handler(request, response){
     // Не чаще раза в 25 мин, даже если cron/ручной вызов придут чаще
     if(query.get("force") !== "1" && !(await takeMetaLock("facts_lock", 25 * 60e3).catch(() => false))){ sendJson(response, 200, {ok:true, skipped:true}, {"cache-control":"no-store"}); return; }
     sendJson(response, 200, await refreshFactsSnapshot().catch(e => ({ok:false, error:String(e.message || e).slice(0, 160)})), {"cache-control":"no-store"});
+    return;
+  }
+  if(action === "dealscan"){
+    // Выгодные лоты → Telegram менеджеру. debug=1 (только админ/cron): ничего не шлёт и не запоминает, показывает отобранное и причины отказов.
+    if(query.get("force") !== "1" && query.get("debug") !== "1" && !(await takeMetaLock("bargains_lock", 20 * 60e3).catch(() => false))){ sendJson(response, 200, {ok:true, skipped:true}, {"cache-control":"no-store"}); return; }
+    sendJson(response, 200, await runBargainScan({debug:query.get("debug") === "1", send:query.get("send") !== "0"}).catch(e => ({ok:false, error:String(e.message || e).slice(0, 160)})), {"cache-control":"no-store"});
     return;
   }
   if(action === "enginefill"){
