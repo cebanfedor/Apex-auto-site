@@ -145,3 +145,18 @@ test("attachVinHistory: прошлый заход «sold» без цены — �
     assert.ok(!lot.priceHistory.some(e => e.status === "not_sold" && e.bid === 13000), "тот же раунд не дублируется как «не продан»");
   }finally{ restore(); }
 });
+
+test("attachVinHistory: проданный Timed — финал не поднимается до резерва, если ставка в пределах допуска (VW Jetta IAAI 46567929: куплена за $7 000 при резерве $7 100)", async () => {
+  const payload = {lots:[{lot:"46567929", domain:"iaai_com", status:"sold", final_bid:7000, sale_date:"2026-12-06T02:30:00Z", is_timed_auction:true}]};
+  let restore = mockFetchOnce(payload);
+  try{
+    const lot = await attachVinHistory({vin:"3VWGM7BU5RM071407", lot:"46567929", auction:"iaai", auctionDate:"2026-12-06T02:30:00Z", timed:true, statusId:6, finalBid:7000, currentBid:7000, sellerReserve:7100, estimatedRetailValue:0, buyNow:0});
+    assert.strictEqual(lot.finalBid, 7000, "реальный резерв на $50–200 ниже показанного — молоток остаётся 7000");
+  }finally{ restore(); }
+  // заметный разрыв (Tesla M3 45937998: ставка 8 300, резерв 9 100) — пол по резерву по-прежнему работает
+  restore = mockFetchOnce({lots:[{lot:"45937998", domain:"iaai_com", status:"sold", final_bid:8300, sale_date:"2026-10-01T02:30:00Z", is_timed_auction:true}]});
+  try{
+    const lot = await attachVinHistory({vin:"5YJ3E1EA7NF000001", lot:"45937998", auction:"iaai", auctionDate:"2026-10-01T02:30:00Z", timed:true, statusId:6, finalBid:8300, currentBid:8300, sellerReserve:9100, estimatedRetailValue:0, buyNow:0});
+    assert.strictEqual(lot.finalBid, 9100);
+  }finally{ restore(); }
+});

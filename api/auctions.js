@@ -1129,7 +1129,7 @@ function normalizeLot(source, fallbackAuction = "copart"){
       if(b > best && Number.isFinite(pt) && Math.abs(pt - saleTsN) < 14 * 864e5 &&
          String(ph.lot || "").replace(/~.*/, "") === String(lotNumber)) best = b;
     }
-    if(!(best > 0 && best >= reserve)) return null;  // закрывающая ставка достигла резерва → продан
+    if(!(best > 0 && best >= reserve - reserveSlack(reserve))) return null;  // закрывающая ставка достигла резерва (с допуском: показанный резерв бывает выше реального на $50–200) → продан
     return {bid:best, date:new Date(saleTsN).toISOString()};
   })();
   const makeModelTrusted = !mmBad;
@@ -2063,6 +2063,8 @@ async function lotPriceOverride(lotId){
   const v = lotOverrideCache.map.get(String(lotId));
   return (v > 0) ? v : null;
 }
+// Допуск на неточность показанного резерва продавца (фид округляет/завышает): до $200 и не больше 3% резерва.
+function reserveSlack(reserve){ return Math.min(200, (Number(reserve) || 0) * 0.03); }
 async function attachVinHistory(lot){
   try{
     if(!lot || !isValidVin(String(lot.vin || ""))) return lot;
@@ -2198,7 +2200,9 @@ async function attachVinHistory(lot){
            String(ph.lot || "").replace(/~.*/, "") === String(lot.lot)) best = b;
       }
       const reserve = Number(lot.sellerReserve) || 0;
-      if(reserve > 0 && reserve > best) best = reserve;   // резерв — пол: Timed не продаётся ниже него
+      // 06.12.2026 (Федор, IAAI 46567929 VW Jetta: куплена за $7 000 при показанном резерве $7 100): реальный резерв бывает на $50–200 ниже показанного,
+      // поэтому пол не поднимает финал, если ставка отстаёт от резерва в пределах допуска — молоток остаётся настоящим ($7 000, не $7 100).
+      if(reserve > 0 && reserve - best > reserveSlack(reserve)) best = reserve;   // резерв — пол: Timed не продаётся заметно ниже него
       if(best > 0) lot.finalBid = best;
     }
   }catch(e){
@@ -7355,7 +7359,7 @@ const handlerInner = async function handler(request, response){
   // lotQualityScore / окна выборки доходят до людей с опозданием. Поднимать при
   // изменении этой логики.
   const SEARCH_CACHE_VER = "42";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
-  const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g60" : "";   // g60: прошлая продажа без цены — цена из закрывающего раунда, история по VIN у лота из базы; g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
+  const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g61" : "";   // g61: Timed — финал не поднимается до резерва в пределах допуска $50–200; g60: прошлая продажа без цены — цена из закрывающего раунда, история по VIN у лота из базы; g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
   const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + GEN_CACHE_SALT;
   if(freshMode && Date.now() - (freshStamp.get(key) || 0) < FRESH_MIN_MS) freshMode = false;
   const cached = getCached(key);
