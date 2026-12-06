@@ -3789,6 +3789,17 @@ window.__APEX_DICT = (function(){
       "Курс НБМ + 1,2%":"Cursul BNM + 1,2%",
       "Курс":"Curs",
       "Вернуться к каталогу":"Înapoi la catalog",
+      /* audit0612:start */
+      "Продан по Buy Now":"Vândut prin Buy Now",
+      "Продан на Timed":"Vândut pe Timed",
+      "Рейтинг в Google 4,5, 46 отзывов":"Rating Google 4,5, 46 de recenzii",
+      "С 2027 года акциз на электро считается по массе без нагрузки (из техпаспорта). Не указана — берём типичную для кузова.":"Din 2027 accizul la mașinile electrice se calculează după masa fără sarcină (din certificatul tehnic). Dacă nu este indicată, folosim masa tipică pentru caroserie.",
+      "Разделы блога":"Secțiunile blogului",
+      "Отправить лот в личный кабинет клиента":"Trimite lotul în contul personal al clientului",
+      "Опубликовать в Telegram-канал":"Publică pe canalul Telegram",
+      "Цена с доставкой и таможней":"Preț cu livrare și vămuire",
+      "Связаться с менеджером":"Contactează managerul",
+      /* audit0612:end */
       /* articles:start */
       "Все статьи": "Toate articolele",
       "Цены продаж по моделям →": "Prețuri de vânzare pe modele →",
@@ -5512,7 +5523,7 @@ window.__APEX_DICT = (function(){
       "Похожие текущие аукционы":"Similar current auctions",
       "Похожие архивные аукционы":"Similar archived auctions",
       "за":"for",
-      "год":"",
+      "год":"year",
       "Помогает оценить адекватную ставку.":"Helps gauge a fair bid.",
       "л":"L",
       "миль":"mi",
@@ -7661,6 +7672,17 @@ window.__APEX_DICT = (function(){
       "Курс НБМ + 1,2%":"BNM rate + 1.2%",
       "Курс":"Rate",
       "Вернуться к каталогу":"Back to catalog",
+      /* audit0612:start */
+      "Продан по Buy Now":"Sold via Buy Now",
+      "Продан на Timed":"Sold on Timed",
+      "Рейтинг в Google 4,5, 46 отзывов":"Google rating 4.5, 46 reviews",
+      "С 2027 года акциз на электро считается по массе без нагрузки (из техпаспорта). Не указана — берём типичную для кузова.":"From 2027 the excise on electric cars is based on unladen weight (from the registration certificate). If not entered, we use the typical weight for the body type.",
+      "Разделы блога":"Blog sections",
+      "Отправить лот в личный кабинет клиента":"Send the lot to the client account",
+      "Опубликовать в Telegram-канал":"Publish to the Telegram channel",
+      "Цена с доставкой и таможней":"Price with delivery and customs",
+      "Связаться с менеджером":"Contact the manager",
+      /* audit0612:end */
       /* articles:start */
       "Все статьи": "All articles",
       "Цены продаж по моделям →": "Sale prices by model →",
@@ -7735,6 +7757,17 @@ window.__APEX_DICT = (function(){
 
   const attrDict = {
     ro:{
+      /* audit0612:start */
+      "Продан по Buy Now":"Vândut prin Buy Now",
+      "Продан на Timed":"Vândut pe Timed",
+      "Рейтинг в Google 4,5, 46 отзывов":"Rating Google 4,5, 46 de recenzii",
+      "С 2027 года акциз на электро считается по массе без нагрузки (из техпаспорта). Не указана — берём типичную для кузова.":"Din 2027 accizul la mașinile electrice se calculează după masa fără sarcină (din certificatul tehnic). Dacă nu este indicată, folosim masa tipică pentru caroserie.",
+      "Разделы блога":"Secțiunile blogului",
+      "Отправить лот в личный кабинет клиента":"Trimite lotul în contul personal al clientului",
+      "Опубликовать в Telegram-канал":"Publică pe canalul Telegram",
+      "Цена с доставкой и таможней":"Preț cu livrare și vămuire",
+      "Связаться с менеджером":"Contactează managerul",
+      /* audit0612:end */
       "Личный кабинет":"Contul personal",
       "Пульс аукционов":"Pulsul licitațiilor",
       "Целые авто из Канады и Кореи — Apex Auto":"Mașini întregi din Canada și Coreea — Apex Auto",
@@ -7855,6 +7888,17 @@ window.__APEX_DICT = (function(){
       "Название, VIN или номер лота":"Denumire, VIN sau numărul lotului"
     },
     en:{
+      /* audit0612:start */
+      "Продан по Buy Now":"Sold via Buy Now",
+      "Продан на Timed":"Sold on Timed",
+      "Рейтинг в Google 4,5, 46 отзывов":"Google rating 4.5, 46 reviews",
+      "С 2027 года акциз на электро считается по массе без нагрузки (из техпаспорта). Не указана — берём типичную для кузова.":"From 2027 the excise on electric cars is based on unladen weight (from the registration certificate). If not entered, we use the typical weight for the body type.",
+      "Разделы блога":"Blog sections",
+      "Отправить лот в личный кабинет клиента":"Send the lot to the client account",
+      "Опубликовать в Telegram-канал":"Publish to the Telegram channel",
+      "Цена с доставкой и таможней":"Price with delivery and customs",
+      "Связаться с менеджером":"Contact the manager",
+      /* audit0612:end */
       "Личный кабинет":"My account",
       "Пульс аукционов":"Auction pulse",
       "Целые авто из Канады и Кореи — Apex Auto":"Intact cars from Canada and Korea — Apex Auto",

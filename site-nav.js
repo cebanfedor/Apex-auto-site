@@ -32,6 +32,16 @@
     evs.forEach(function(e){ window.addEventListener(e, on, {capture:true, passive:true}); });
     setTimeout(on, 2500);
   })();
+  // Статические страницы /ro/…, /en/… переключают язык обычными ссылками — запоминаем выбор, иначе сохранённый язык вернёт обратно (06.12.2026)
+  document.addEventListener("click", function(e){
+    try{
+      var a = e.target && e.target.closest ? e.target.closest(".langSwitcherV165 a[href]") : null;
+      if(!a) return;
+      var u = new URL(a.getAttribute("href"), location.href), l = u.searchParams.get("lang");
+      if(!/^(ru|ro|en)$/.test(l || "")) l = /^\/ro(\/|$)/.test(u.pathname) ? "ro" : /^\/en(\/|$)/.test(u.pathname) ? "en" : "ru";
+      localStorage.setItem("apexAutoLang", l);
+    }catch(_){}
+  }, true);
   var LANG = function(){ return String(window.APEX_LANG || document.documentElement.lang || "ru").slice(0, 2); };
   var WORD = {
     ru:{cars:"авто", lots:"лотов", ca:"Канада", caAuc:"Аукционы Канады", caDeal:"Дилерские аукционы", usca:"США и Канада", kr:"Корея", none:"не найдено", found:"найдено", byVin:"история по VIN", byLot:"по номеру лота", noKr:"марка не распознана", where:"Где показать результаты"},

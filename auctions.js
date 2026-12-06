@@ -2524,30 +2524,46 @@ function alertable(lot){
       // Страница НЕ ждёт счётчики: карточки рисуем сразу, числа (шапка, «Автомобили N») подставляем, когда придёт count.
       // Раньше Promise.all ждал count до 9с (7 оценок + точный счёт архива) — страница «висела» с пустым экраном.
       const crP = api("/api/auctions?action=count").catch(() => null);
-      const results = await Promise.all(SHOWCASE_TYPES.map(([id]) => api(`/api/auctions?action=search&per_page=30&vehicleType=${id}&sort=smart&auction=all&tab=all`).catch(() => null)));
-      if(reqId !== state.loadSeq || !discoveryMode) return;
-      let totalAll = 0, html = "";
+      // 06.12.2026 (аудит скорости): раньше Promise.all ждал ВСЕ четыре запроса типов (легковые, мото, ATV, …) — при занятой базе
+      // три побочных шли по 8 с, и карточки легковых (первые на экране) появлялись только после них, а картинки (LCP) — ещё позже
+      // (замер: LCP 12 с на мобильном профиле). Теперь каждая секция рисуется в свой слот, как только пришёл её ответ;
+      // первой ждём только секцию легковых.
+      const reqs = SHOWCASE_TYPES.map(([id]) => api(`/api/auctions?action=search&per_page=30&vehicleType=${id}&sort=smart&auction=all&tab=all`).catch(() => null));
+      const hasItems = r => !!(r && Array.isArray(r.items) && r.items.length);
       const shown = [];
-      results.forEach((r, i) => {
-        if(!r || !Array.isArray(r.items) || !r.items.length) return;
+      let typeCounts = null;   // числа по типам приходят отдельным запросом count — применяем и к секциям, что дорисовались позже
+      const paintTypeNums = root => root.querySelectorAll(".scTypeNumV1[data-type-num]").forEach(b => { const n = typeCounts && Number(typeCounts[b.dataset.typeNum]) || 0; b.textContent = n ? n.toLocaleString("ru-RU") : ""; });
+      const fillSlot = (i, r) => {
+        const slot = document.querySelector(`#auctionCards [data-sc-slot="${i}"]`);
+        if(!slot || !hasItems(r)) return;
         const [id, label] = SHOWCASE_TYPES[i];
-        totalAll += r.total || 0;
         // Ротация как на главной: пул 30 → случайные 5 на каждом обновлении страницы.
         const pool = r.items.slice();
         for(let k = pool.length - 1; k > 0; k--){ const j = Math.floor(Math.random() * (k + 1)); [pool[k], pool[j]] = [pool[j], pool[k]]; }
         const cards = pool.slice(0, 5);
         shown.push(...cards);
-        html += `<section class="showcaseSecV1">
+        state.items = shown.slice();
+        slot.innerHTML = `<section class="showcaseSecV1">
           <div class="showcaseHeadV1"><h2>${escapeHtml(label)}<b class="scTypeNumV1" data-type-num="${id}"></b></h2><button type="button" class="showcaseAllV1" data-showcase-type="${id}">Смотреть все <span aria-hidden="true">→</span></button></div>
           <div class="showcaseGridV1">${cards.map((c, k) => renderShowcaseCard(c, i === 0 && k < 2)).join("")}</div>
         </section>`;
-      });
-      if(!html){ discoveryMode = false; loadLots(); return; }
-      state.items = shown;
-      // Счётчик заголовка: реальное число текущих лотов из базы (одним запросом), а не сумма
-      // «total» витрин по типам — фид считает их по-разному, сумма врала (60k против 120k у DreamBid).
+        paintTypeNums(slot);
+      };
+      const first = await reqs[0];
+      if(reqId !== state.loadSeq || !discoveryMode) return;
+      let restDone = null;
+      if(!hasItems(first)){
+        // легковых нет — как раньше: ждём остальные и, если пусто везде, уходим в обычную выдачу
+        const rest = await Promise.all(reqs.slice(1));
+        if(reqId !== state.loadSeq || !discoveryMode) return;
+        if(!rest.some(hasItems)){ discoveryMode = false; loadLots(); return; }
+        restDone = rest;
+      }
+      $("#auctionCards").innerHTML = SHOWCASE_TYPES.map((_, i) => `<div class="showcaseSlotV1" data-sc-slot="${i}"></div>`).join("");
+      fillSlot(0, first);
+      if(restDone) restDone.forEach((r, k) => fillSlot(k + 1, r));
+      else reqs.slice(1).forEach((p, k) => p.then(r => { if(reqId !== state.loadSeq || !discoveryMode) return; fillSlot(k + 1, r); idle(updateCardForecasts); }));
       state.total = 0;
-      $("#auctionCards").innerHTML = html;
       $("#auctionResultCount").textContent = "";   // пока число не пришло — серая заглушка (CSS :empty), не «0»/«…»
       setResultNum("");
       crP.then(cr => {
@@ -2557,7 +2573,8 @@ function alertable(lot){
         state.total = cr.total;
         $("#auctionResultCount").textContent = cr.total.toLocaleString("ru-RU");
         setResultNum(cr.total.toLocaleString("ru-RU"));
-        document.querySelectorAll(".scTypeNumV1[data-type-num]").forEach(b => { const n = cr.types && Number(cr.types[b.dataset.typeNum]) || 0; b.textContent = n ? n.toLocaleString("ru-RU") : ""; });
+        typeCounts = cr.types || null;
+        paintTypeNums(document);
       });
       $("#auctionResultLabel").textContent = "лотов доступно на аукционах";
       const pg = document.getElementById("paginationV1");

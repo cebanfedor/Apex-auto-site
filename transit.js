@@ -62,6 +62,8 @@ function esc(s){
   // Значения из админки бывают «как набрали»: пробег без пробелов, объём без «л», топливо по-английски
   var FUEL_RU = {hybrid:"Гибрид", "plug-in hybrid":"Plug-in гибрид", "plug in hybrid":"Plug-in гибрид", phev:"Plug-in гибрид", gasoline:"Бензин", petrol:"Бензин", gas:"Бензин", diesel:"Дизель", electric:"Электро", ev:"Электро"};
   function fmtKm(v){
+    var both = String(v == null ? "" : v).split(/\s*≈\s*/);
+    if(both.length === 2) return fmtKm(both[0]) + " ≈ " + fmtKm(both[1]);
     var m = String(v == null ? "" : v).trim().match(/^(\d[\d\s.,]*)\s*(км|km|mi|миль|miles)?$/i);
     if(!m) return String(v || "");
     var n = Number(m[1].replace(/[\s.,]/g, ""));
@@ -69,7 +71,7 @@ function esc(s){
     return n.toLocaleString("en-US").replace(/,/g, "\u00a0") + "\u00a0" + T((m[2] || "км").toLowerCase().replace("miles", "миль").replace("mi", "миль").replace("km", "км"));
   }
   function fmtEngine(v){ var s = String(v == null ? "" : v).trim(); return /^\d(\.\d)?$/.test(s) ? s + "\u00a0" + T("л") : s; }
-  function fmtFuel(v){ var s = String(v == null ? "" : v).trim(); var r = FUEL_RU[s.toLowerCase()]; return r ? T(r) : s; }
+  function fmtFuel(v){ var s = String(v == null ? "" : v).trim(); var r = FUEL_RU[s.toLowerCase()]; return r ? T(r) : T(s); }
 
   function fmtEta(d){
     if(!d) return "";

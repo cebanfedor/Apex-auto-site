@@ -193,6 +193,8 @@
     // словарь перед первым вызовом; все ПОСЛЕДУЮЩИЕ вызовы (смена марки/модели) идут уже после.
     const lang = window.APEX_LANG || "ru";
     const showCached = () => { try{ const c = Number(localStorage.getItem("apexHeroCountV1")); if(c > 0 && countEl.textContent.trim() === "…") countEl.textContent = fmtLots(c); }catch(e){} };
+    // смена языка на месте (i18n.js doSwitch → apex-dict-ready): число на кнопке пересобираем на новом языке («83 332 лота» → «83 332 lots»)
+    document.addEventListener("apex-dict-ready", () => { try{ const c = Number(String(countEl.textContent).replace(/\D/g, "")); if(c > 0) countEl.textContent = fmtLots(c); }catch(e){} });
     if(lang !== "ru" && window.__apexEnsureDict) window.__apexEnsureDict(() => { showCached(); refreshCount(); });
     else { showCached(); refreshCount(); }
 

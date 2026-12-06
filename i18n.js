@@ -230,9 +230,47 @@
     applyTranslations(lang);
   }
 
-  // Switch language in place — no page reload (avoids the header/photo flicker).
+  // 06.12.2026 (Федор: «при нажатии на смену языка страница не меняется везде»): на месте переключается только
+  // главная (калькулятор живёт на странице и не должен сбрасываться). Остальные страницы строят карточки, даты и
+  // подписи в JS (каталог, Корея/Канада, лот, статьи) — при смене «на месте» в них оставались сотни русских
+  // фрагментов (замер: /auctions 118, /korea 95). Поэтому там — мгновенная перезагрузка с ?lang=, а позиция
+  // прокрутки и введённый текст возвращаются после загрузки.
+  const IN_PLACE = /^\/(index\.html)?$/.test(location.pathname);
+  const KEEP_KEY = "apexLangKeepV1";
+  function reloadWithLang(lang){
+    try{ localStorage.setItem(STORAGE_KEY, lang); }catch(e){}
+    document.querySelectorAll(".langSwitcherV165 button").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));   // сразу видно, что клик принят
+    try{
+      const v = {};
+      document.querySelectorAll("input[id],textarea[id]").forEach(el => {
+        const t = (el.type || "").toLowerCase();
+        if(el.value && !/^(password|hidden|file|checkbox|radio|button|submit|range)$/.test(t) && el.id.length < 60) v[el.id] = el.value.slice(0, 500);
+      });
+      sessionStorage.setItem(KEEP_KEY, JSON.stringify({p:location.pathname, y:Math.round(window.scrollY || 0), t:Date.now(), v}));
+    }catch(e){}
+    const u = new URL(location.href);
+    u.searchParams.set("lang", lang);
+    if(u.href === location.href) location.reload(); else location.replace(u.href);
+  }
+  function restoreAfterLangReload(){
+    let k = null;
+    try{ k = JSON.parse(sessionStorage.getItem(KEEP_KEY) || "null"); sessionStorage.removeItem(KEEP_KEY); }catch(e){}
+    if(!k || k.p !== location.pathname || Date.now() - k.t > 20000) return;
+    const fill = () => { Object.keys(k.v || {}).forEach(id => { const el = document.getElementById(id); if(el && !el.value && !el.closest("[data-no-restore]")){ el.value = k.v[id]; try{ el.dispatchEvent(new Event("input", {bubbles:true})); }catch(e){} } }); };
+    const scroll = () => { if(k.y > 0) window.scrollTo(0, k.y); };
+    fill(); scroll();
+    // содержимое каталога/статей достраивается после ответа API — повторяем, пока страница не стала достаточно высокой
+    let n = 0;
+    const iv = setInterval(() => { n++; if(document.documentElement.scrollHeight > k.y + innerHeight || n > 12){ scroll(); clearInterval(iv); } }, 250);
+    window.addEventListener("load", () => { fill(); scroll(); });
+  }
+  restoreAfterLangReload();
+
   function switchLang(lang){
     if(!SUPPORTED.includes(lang) || lang === currentLang) return;
+    const alt = lang !== "ru" ? altPath(lang) : null;
+    if(alt){ try{ localStorage.setItem(STORAGE_KEY, lang); }catch(e){} document.querySelectorAll(".langSwitcherV165 button").forEach(b => b.classList.toggle("active", b.dataset.lang === lang)); location.assign(alt + location.hash); return; }
+    if(!IN_PLACE){ reloadWithLang(lang); return; }
     if(lang !== "ru" && dictState !== 2){ ensureDict(() => doSwitch(lang)); return; }   // словарь ещё не загружен
     doSwitch(lang);
   }
@@ -260,6 +298,23 @@
 
   let currentLang = getLang();
   window.APEX_LANG = currentLang;
+  // 06.12.2026: у статей есть ОТДЕЛЬНЫЕ версии на RO/EN (/ro/…, /en/…, см. <link rel="alternate" hreflang>), а словарь тело статьи
+  // не покрывает — на ?lang=en русская статья оставалась целиком русской (замер: 19 статей, 60–165 русских фрагментов каждая).
+  // Если для выбранного языка есть альтернатива по ДРУГОМУ адресу — переходим на неё (при выборе языка и при открытии с сохранённым языком).
+  function altPath(lang){
+    try{
+      const el = document.querySelector('link[rel="alternate"][hreflang="' + lang + '"]');
+      if(!el) return null;
+      const u = new URL(el.getAttribute("href"), location.href);
+      if(u.origin !== location.origin) return null;
+      const norm = x => x.replace(/\/+$/, "") || "/";
+      return norm(u.pathname) === norm(location.pathname) ? null : u.pathname;
+    }catch(e){ return null; }
+  }
+  if(currentLang !== "ru"){
+    const alt = altPath(currentLang);
+    if(alt){ try{ location.replace(alt + location.hash); }catch(e){} }
+  }
   // Язык — в адресе: скопированная/отправленная ссылка откроется и получит превью (Telegram, WhatsApp) на том же языке
   try{ if(currentLang !== "ru"){ var _u = new URL(location.href); if(_u.searchParams.get("lang") !== currentLang){ _u.searchParams.set("lang", currentLang); history.replaceState(history.state, "", _u.toString()); } } }catch(e){}
   if(currentLang !== "ru") ensureDict();   // грузим словарь параллельно с разбором страницы
