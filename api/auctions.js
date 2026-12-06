@@ -4115,7 +4115,10 @@ const SOLD_POOL_TTL = 30 * 60e3;
 // нужна для стабильности между запросами — см. комментарий ниже), пока не наберём SOLD_POOL_MAX строк или не
 // кончится бюджет времени — пул кэшируется на 30 мин (soldPoolCache), поэтому разовая более тяжёлая выгрузка
 // амортизируется на всех лотов модели в этом окне.
-const SOLD_POOL_PAGE = 1500;
+// 06.12.2026 (Федор: «Jetta играют каждый день, а в статистике 20 похожих»): PostgREST у Supabase отдаёт НЕ БОЛЬШЕ 1000 строк за запрос (max-rows),
+// а страница была 1500 → первая же страница (1000 < 1500) считалась «последней», и пул модели обрезался до 1000 самых свежих продаж
+// (у Jetta — только с 11 ноября, 400 из 1902 продаж кузова). Страница = 1000, как лимит сервера.
+const SOLD_POOL_PAGE = 1000;
 const SOLD_POOL_MAX = 6000;
 const SOLD_POOL_BUDGET_MS = 20000;
 async function fetchSoldCompsFromDb(makeId, modelId){
@@ -4133,7 +4136,7 @@ async function fetchSoldCompsFromDb(makeId, modelId){
   // Без явного порядка Postgres может отдавать разные строки на разных запросах (обход растущей таблицы
   // без ORDER BY не гарантирует стабильный список) — задний план: живая оценка это не портит (берёт ВЕСЬ
   // ответ), а вот ?action=compstest каждый раз тестировал разные 400 строк из пула, давая несравнимые прогоны.
-  p.set("order", "sale_date.desc");
+  p.set("order", "sale_date.desc,id.asc");   // id — стабильный порядок между страницами (без него при одинаковой дате строки дублировались/терялись на стыке)
   const t0 = Date.now();
   const rows = [];
   for(let off = 0; off < SOLD_POOL_MAX && Date.now() - t0 < SOLD_POOL_BUDGET_MS; off += SOLD_POOL_PAGE){
@@ -7789,7 +7792,14 @@ const handlerInner = async function handler(request, response){
         return;
       }
       try{
-        const rows = await syncSbFetch(`/api_lots?make_id=eq.${makeId}&model_id=eq.${modelId}&archived=eq.true&status_id=eq.6&final_bid=gt.0&country=eq.us&year=gte.2010&select=final_bid,year,odometer_mi,damage,title,document,auction,sale_date,lot,vin&order=sale_date.desc&limit=1500`);
+        // По 1000 строк (лимит сервера), до 3 страниц = 3000 самых свежих продаж; id в сортировке — стабильный порядок между страницами
+        let rows = [];
+        for(let pg = 0; pg < 3; pg++){
+          const part = await syncSbFetch(`/api_lots?make_id=eq.${makeId}&model_id=eq.${modelId}&archived=eq.true&status_id=eq.6&final_bid=gt.0&country=eq.us&year=gte.2010&select=final_bid,year,odometer_mi,damage,title,document,auction,sale_date,lot,vin&order=sale_date.desc,id.asc&limit=1000&offset=${pg * 1000}`);
+          if(!Array.isArray(part) || !part.length) break;
+          rows = rows.concat(part);
+          if(part.length < 1000) break;
+        }
         const soldBefore = Date.now() - 12 * 3600e3;
         const clean = (Array.isArray(rows) ? rows : []).filter(r => {
           const ts = r.sale_date ? Date.parse(r.sale_date) : NaN;
