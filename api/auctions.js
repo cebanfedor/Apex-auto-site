@@ -5775,7 +5775,7 @@ const resaleFailedVins = new Map();
 // (computeCompsForQ — тот же, что на странице лота) и сравниваем со средней ценой похожих проданных (тот же год и пробег, любое состояние).
 // Если ориентир ниже средней на ≥22% и ≥$1500 — шлём менеджеру сообщение со ссылкой. Логика отбора/порогов — server/bargains.js.
 const BARGAIN_MAKES = FACTS_SALE_MAKES.concat([187]);   // + Tesla
-const BARGAIN_PER_RUN = 4;                             // марок за прогон (круг ≈ 2 ч)
+const BARGAIN_PER_RUN = 3;                             // марок за прогон (круг ≈ 2,5 ч; расчёт ориентира ~1,4 с на лот)
 async function runBargainScan(opts){
   opts = opts || {};
   const bg = require("../server/bargains"), cl = require("../server/clients"), sb = require("../server/supabase").rest;
@@ -5810,19 +5810,22 @@ async function runBargainScan(opts){
     try{
       const q = shim(bg.compsQuery(lot));
       const band = await computeCompsForQ(q);
-      if(!band || !band.guide && !(band.median > 0)){ out.rejected.no_band = (out.rejected.no_band || 0) + 1; continue; }
-      const makeId = String(lot.makeId), modelId = String(lot.modelId), yearG = Number(lot.year) || 0;
-      const pool = await fetchSoldComps(makeId, modelId);
-      const g = await resolveGenRange(modelId, yearG, "");
-      const typical = (pool && pool.length && g && g.genFrom) ? computeComps(pool, {modelId:Number(modelId) || 0, year:yearG, odometer:String(lot.odometer || ""),
-        fuelId:fuelTextToId(resolveFuelText(q)), genFrom:g.genFrom, genTo:g.genTo, cq:"mid"}) : null;
+      if(!band || !(band.median > 0)){ out.rejected.no_band = (out.rejected.no_band || 0) + 1; continue; }
       out.evaluated++;
-      const d = bg.evaluate(lot, band, typical);
+      let d = bg.evaluate(lot, band, null, now);
       if(!d){
-        if(debug){ out.deals.push({id:lot.id, title:lot.title, bid:lot.currentBid || 0, band:band ? [band.p25, band.p75] : null, avg:typical ? Math.round(typical.trueMedian) : null, similar:typical ? typical.count : 0, ok:false}); }
+        if(debug) out.deals.push({id:lot.id, title:String(lot.title || "").slice(0, 40), ok:false, ...bg.metrics(lot, band, now)});
         continue;
       }
-      out.deals.push({id:lot.id, title:lot.title, auctionDate:lot.auctionDate, bid:d.bid, band:[d.lo, d.hi], avg:d.avg, similar:d.similar, gapUsd:d.gapUsd, gapPct:d.gapPct, ok:true, _lot:lot, _d:d});
+      // средняя цена похожих проданных — только как справка в сообщении (считаем лишь для нашедшихся)
+      try{
+        const makeId = String(lot.makeId), modelId = String(lot.modelId), yearG = Number(lot.year) || 0;
+        const pool = await fetchSoldComps(makeId, modelId);
+        const g = await resolveGenRange(modelId, yearG, "");
+        const typical = (pool && pool.length && g && g.genFrom) ? computeComps(pool, {modelId:Number(modelId) || 0, year:yearG, odometer:String(lot.odometer || ""), fuelId:fuelTextToId(resolveFuelText(q)), genFrom:g.genFrom, genTo:g.genTo, cq:"mid"}) : null;
+        d = bg.evaluate(lot, band, typical, now) || d;
+      }catch(_){}
+      out.deals.push({id:lot.id, title:String(lot.title || "").slice(0, 40), ok:true, signals:d.sig.map(x => x.kind), score:d.score, ...bg.metrics(lot, band, now), _lot:lot, _d:d});
     }catch(e){ out.rejected.error = (out.rejected.error || 0) + 1; }
   }
   const good = out.deals.filter(x => x.ok).sort((a, b) => b._d.score - a._d.score);

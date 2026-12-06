@@ -75,21 +75,39 @@ function compsQuery(lot){
   return o;
 }
 
-// band — ответ computeCompsForQ ({p25,p75,median}); typical — computeComps без состояния ({count,trueMedian,...}).
-// Возвращает описание «выгодного» лота или null.
-function evaluate(lot, band, typical){
-  if(!band || !(band.median > 0) || !typical || !(typical.count >= CFG.minSimilar) || !(typical.trueMedian > 0)) return null;
-  const mid = band.median, avg = typical.trueMedian;
-  const gapUsd = avg - mid, gapPct = gapUsd / avg;
-  if(gapPct < CFG.minGapPct || gapUsd < CFG.minGapUsd) return null;
-  const bid = num(lot.currentBid);
-  if(bid > 0 && band.p75 > 0 && bid > band.p75 * CFG.bidMaxOfBandHi) return null;
-  return {
-    lo: band.p25, hi: band.p75, mid, avg: Math.round(avg), similar: typical.count,
-    gapUsd: Math.round(gapUsd), gapPct: Math.round(gapPct * 100),
-    bid, bidBelow: bid > 0 && bid <= band.p25,
-    score: gapUsd * (typical.count >= 20 ? 1 : 0.8)
-  };
+// Сигналы выгоды (06.12.2026, Федор выбрал «оба сигнала»; первое правило «ориентир ниже средней цены похожих» на 31 лоте не нашло ничего —
+// ориентир у «хороших» лотов выше средней, т.к. в средней есть и убитые машины):
+//  A) цена ниже ориентира: Buy Now ≤ 85% низа вилки (можно взять сразу), либо за ≤6 ч до торгов ставка ≤ 50% низа вилки;
+//  B) запас до ACV: (ориентир + оценка ремонта) ≤ 35% ACV и запас ≥ $4000 — целая машина стоит намного больше, чем мы за неё заплатим.
+const SIG = {buyNowMax: 0.85, bidMax: 0.5, bidWindowMs: 6 * 3600e3, acvRatioMax: 0.35, acvMarginMin: 4000, acvMin: 8000};
+function acvOf(lot){
+  const a = num(lot.estimatedRetailValue);
+  if(a > 1000) return a;
+  return num(lot.cleanWholesalePrice) > 500 && String(lot.auction || "").toLowerCase() === "copart" ? Math.round(num(lot.cleanWholesalePrice) * 0.94) : 0;
+}
+// band — ответ computeCompsForQ ({p25,p75,median}); typical (необязательно) — computeComps без состояния ({count,trueMedian}).
+function evaluate(lot, band, typical, nowMs){
+  if(!band || !(band.median > 0) || !(band.p25 > 0)) return null;
+  nowMs = nowMs || Date.now();
+  const lo = band.p25, hi = band.p75, mid = band.median;
+  const bn = num(lot.buyNow), bid = num(lot.currentBid), acv = acvOf(lot), rep = num(lot.repairCost);
+  const left = Date.parse(lot.auctionDate || "") - nowMs;
+  const sig = [];
+  if(bn > 0 && bn <= lo * SIG.buyNowMax) sig.push({kind:"buynow", price:bn, saving:Math.round(mid - bn)});
+  if(bid > 0 && left > 0 && left <= SIG.bidWindowMs && bid <= lo * SIG.bidMax) sig.push({kind:"bid", price:bid, saving:Math.round(mid - bid)});
+  const ratio = acv > 0 ? (mid + rep) / acv : 0;
+  if(acv >= SIG.acvMin && ratio > 0 && ratio <= SIG.acvRatioMax && acv - (mid + rep) >= SIG.acvMarginMin) sig.push({kind:"acv", acv, repair:rep, margin:Math.round(acv - (mid + rep)), ratio:+ratio.toFixed(2)});
+  if(!sig.length) return null;
+  if(bid > 0 && hi > 0 && bid > hi) return null;   // ставка уже выше вилки — не выгодно
+  const t = typical && typical.count >= CFG.minSimilar && typical.trueMedian > 0 ? {avg:Math.round(typical.trueMedian), similar:typical.count} : null;
+  return {lo, hi, mid, bid, bn, left, sig, typical:t, score:Math.max(...sig.map(x => x.saving || x.margin || 0))};
+}
+// для debug: показатели лота без решения
+function metrics(lot, band, nowMs){
+  nowMs = nowMs || Date.now();
+  const acv = acvOf(lot), rep = num(lot.repairCost), mid = band && band.median || 0;
+  return {bid:num(lot.currentBid), bn:num(lot.buyNow), acv, repair:rep, hoursLeft:Math.round((Date.parse(lot.auctionDate || "") - nowMs) / 360000) / 10, band:band ? [band.p25, band.p75] : null,
+    acvRatio:acv > 0 && mid > 0 ? +((mid + rep) / acv).toFixed(2) : null, bidRatio:band && band.p25 > 0 && num(lot.currentBid) > 0 ? +(num(lot.currentBid) / band.p25).toFixed(2) : null};
 }
 
 const esc = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -108,14 +126,18 @@ function message(lot, d){
   L.push(`💎 <b>Возможная выгодная покупка</b>`);
   L.push(`<b>${esc(lot.title || (lot.year + " " + lot.make + " " + lot.model))}</b> · ${esc(String(lot.auction || "").toUpperCase())} ${esc(lot.lot || "")}`);
   L.push(`${esc(odo)} · ${esc(dmg)}${lot.location ? " · " + esc(lot.location) : ""}`);
-  L.push(`Торги: ${esc(whenText(ms))}${d.bid ? " · ставка сейчас " + usd(d.bid) + (d.bidBelow ? " (ниже ориентира)" : "") : " · ставок пока нет"}`);
+  L.push(`Торги: ${esc(whenText(ms))}${d.bid ? " · ставка сейчас " + usd(d.bid) : " · ставок пока нет"}${d.bn ? " · Buy Now " + usd(d.bn) : ""}`);
   L.push("");
   L.push(`Ориентир ставки: <b>${usd(d.lo)}–${usd(d.hi)}</b>`);
-  L.push(`Похожие проданные (тот же год и пробег, ${d.similar} шт.): в среднем <b>${usd(d.avg)}</b>`);
-  L.push(`Разница: <b>−${usd(d.gapUsd)} (−${d.gapPct}%)</b>`);
+  for(const x of d.sig){
+    if(x.kind === "buynow") L.push(`🟢 Buy Now ${usd(x.price)} — ниже ориентира, можно взять сразу (запас ≈ ${usd(x.saving)})`);
+    else if(x.kind === "bid") L.push(`🟢 Ставка ${usd(x.price)} за несколько часов до торгов — сильно ниже ориентира`);
+    else L.push(`🟠 Запас до ACV: оценка целой машины ${usd(x.acv)}, ориентир${x.repair ? " + ремонт" : ""} ≈ ${usd(d.mid + x.repair)} → запас ≈ ${usd(x.margin)} (${Math.round(x.ratio * 100)}% от ACV)`);
+  }
+  if(d.typical) L.push(`Похожие проданные (${d.typical.similar} шт., любое состояние): в среднем ${usd(d.typical.avg)}`);
   L.push("");
-  L.push("Проверьте фото и оценку ремонта: ориентир может быть ниже и из-за состояния, которого цифры не видят.");
+  L.push("Проверьте фото и оценку ремонта: цифры не видят состояния, которого нет в данных.");
   return L.join("\n");
 }
 
-module.exports = {CFG, reject, compsQuery, evaluate, message};
+module.exports = {CFG, SIG, reject, compsQuery, evaluate, metrics, message};
