@@ -204,7 +204,9 @@
   }
   // Как у эталона: на странице — preview источника (800×600, ci.encar.com), полный оригинал 2000px — только в лайтбоксе.
   // Раньше везде грузился original (~400 КБ × 32 фото) → миниатюры и галерея долго стояли пустыми.
-  function imageUrl(img){ return img.preview || img.original || img.downloaded || ""; }
+  // Фото Канады (pub-us.kar-media.com): preview = оригинал ~1,3 МБ — на странице просим копию по ?width= (06.12.2026); оригинал — только в лайтбоксе
+  function sized(u, w){ return /^https:\/\/pub-us\.kar-media\.com\//.test(u) && u.indexOf("?") < 0 ? u + "?width=" + w : u; }
+  function imageUrl(img){ return sized(img.preview || img.original || img.downloaded || "", 800); }
   function imageFull(img){ return img.original || img.preview || img.downloaded || ""; }
   function titleOf(car, listing){
     var brand = car.brand && car.brand.name, model = car.model && car.model.name;

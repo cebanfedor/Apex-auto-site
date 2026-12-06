@@ -910,6 +910,9 @@
   // Как у эталона: в карточке — preview источника (800×600 с ci.encar.com), не оригинал 2000px (~400 КБ на кадр).
   // Карточка ~303px: просим у ci.encar.com 480×360 вместо 800×600 (52 КБ вместо 137 КБ на кадр; Lighthouse: 6 МБ → ~2.5 МБ на странице).
   function smallEncar(u){
+    // 06.12.2026 (аудит скорости): у фото Канады (pub-us.kar-media.com) preview = оригинал ~1,3 МБ, страница /canada весила 18–30 МБ;
+    // источник отдаёт уменьшенную копию по ?width= (480 → ~40 КБ)
+    if(/^https:\/\/pub-us\.kar-media\.com\//.test(u) && u.indexOf("?") < 0) return u + "?width=480";
     return /^https:\/\/ci\.encar\.com\//.test(u) ? u.replace(/([?&])rh=\d+/, "$1rh=360").replace(/([?&])cw=\d+/, "$1cw=480").replace(/([?&])ch=\d+/, "$1ch=360") : u;
   }
   function imageUrl(img){ return smallEncar(img.preview || img.original || img.downloaded || ""); }
