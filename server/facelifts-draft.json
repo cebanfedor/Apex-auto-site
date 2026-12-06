@@ -1,0 +1,940 @@
+{
+ "872": {
+  "name": "Toyota Camry",
+  "years": [
+   2021
+  ],
+  "conf": "H",
+  "note": "Camry XV70 2018–2024",
+  "sales": 7822
+ },
+ "354": {
+  "name": "Honda Civic",
+  "years": [
+   2019
+  ],
+  "conf": "H",
+  "note": "Civic FC 2016–2021",
+  "sales": 6919
+ },
+ "876": {
+  "name": "Toyota Corolla",
+  "years": [
+   2017
+  ],
+  "conf": "H",
+  "note": "Corolla E170 2014–2019",
+  "sales": 6762
+ },
+ "1349": {
+  "name": "Chevrolet Silverado",
+  "years": [
+   2016,
+   2022
+  ],
+  "conf": "H",
+  "note": "Silverado: K2XX 2014–2018 → 2016; T1XX 2019– → 2022",
+  "sales": 6548
+ },
+ "350": {
+  "name": "Honda Accord",
+  "years": [
+   2021
+  ],
+  "conf": "H",
+  "note": "Accord CV 2018–2022",
+  "sales": 6335
+ },
+ "1387": {
+  "name": "Ford F-150",
+  "years": [
+   2018,
+   2024
+  ],
+  "conf": "H",
+  "note": "F-150: P552 2015–2020 → 2018; P702 2021– → 2024",
+  "sales": 6332
+ },
+ "323": {
+  "name": "Ford Escape",
+  "years": [
+   2017,
+   2023
+  ],
+  "conf": "H",
+  "note": "Escape: C520 2013–2019 → 2017; C2 2020– → 2023",
+  "sales": 5657
+ },
+ "1364": {
+  "name": "Nissan Rogue",
+  "years": [
+   2017
+  ],
+  "conf": "H",
+  "note": "Rogue T32 2014–2020",
+  "sales": 5511
+ },
+ "394": {
+  "name": "Hyundai Elantra",
+  "years": [
+   2014,
+   2019
+  ],
+  "conf": "M",
+  "note": "Elantra: MD/UD → 2014 (M); AD 2017–2020 → 2019 (H)",
+  "sales": 5485
+ },
+ "658": {
+  "name": "Nissan Altima",
+  "years": [
+   2016,
+   2023
+  ],
+  "conf": "H",
+  "note": "Altima: L33 2013–2018 → 2016; L34 2019– → 2023 (M)",
+  "sales": 5416
+ },
+ "356": {
+  "name": "Honda CR-V",
+  "years": [
+   2015,
+   2020
+  ],
+  "conf": "H",
+  "note": "CR-V: RM 2012–2016 → 2015; RW 2017–2022 → 2020",
+  "sales": 5122
+ },
+ "906": {
+  "name": "Toyota RAV 4",
+  "years": [
+   2016
+  ],
+  "conf": "H",
+  "note": "RAV4 XA40 2013–2018 → 2016 (XA50 без заметного рестайлинга)",
+  "sales": 5029
+ },
+ "1078": {
+  "name": "Chevrolet Equinox",
+  "years": [
+   2016,
+   2022
+  ],
+  "conf": "M",
+  "note": "Equinox: 2010–2017 → 2016 (M); D2XX 2018–2024 → 2022 (H)",
+  "sales": 4990
+ },
+ "689": {
+  "name": "Nissan Sentra",
+  "years": [
+   2016
+  ],
+  "conf": "H",
+  "note": "Sentra B17 2013–2019 → 2016",
+  "sales": 4241
+ },
+ "431": {
+  "name": "Jeep Grand Cherokee",
+  "years": [
+   2014
+  ],
+  "conf": "H",
+  "note": "Grand Cherokee WK2 2011–2021 → 2014 (ещё лёгкое обновление 2017)",
+  "sales": 4142
+ },
+ "400": {
+  "name": "Hyundai Sonata",
+  "years": [
+   2018,
+   2024
+  ],
+  "conf": "H",
+  "note": "Sonata: LF 2015–2019 → 2018; DN8 2020– → 2024",
+  "sales": 3862
+ },
+ "1904": {
+  "name": "Ford Fusion",
+  "years": [
+   2017
+  ],
+  "conf": "H",
+  "note": "Fusion 2013–2020 → 2017",
+  "sales": 3685
+ },
+ "303": {
+  "name": "Ford Explorer",
+  "years": [
+   2016,
+   2025
+  ],
+  "conf": "M",
+  "note": "Explorer: U502 2011–2019 → 2016 (H); U625 2020– → 2025 (M)",
+  "sales": 3682
+ },
+ "141": {
+  "name": "Chevrolet Malibu",
+  "years": [
+   2019
+  ],
+  "conf": "H",
+  "note": "Malibu 2016–2025 → 2019",
+  "sales": 3671
+ },
+ "1034": {
+  "name": "Hyundai Tucson",
+  "years": [
+   2019
+  ],
+  "conf": "H",
+  "note": "Tucson TL 2016–2021 → 2019",
+  "sales": 3010
+ },
+ "902": {
+  "name": "Toyota Prius",
+  "years": [
+   2019
+  ],
+  "conf": "M",
+  "note": "Prius XW50 2016–2022 → 2019",
+  "sales": 2657
+ },
+ "398": {
+  "name": "Hyundai Santa Fe",
+  "years": [
+   2017,
+   2021
+  ],
+  "conf": "H",
+  "note": "Santa Fe: DM 2013–2018 → 2017; TM 2019–2023 → 2021",
+  "sales": 2545
+ },
+ "887": {
+  "name": "Toyota Highlander",
+  "years": [
+   2017
+  ],
+  "conf": "H",
+  "note": "Highlander XU50 2014–2019 → 2017",
+  "sales": 2467
+ },
+ "1307": {
+  "name": "Toyota Tacoma",
+  "years": [
+   2020
+  ],
+  "conf": "H",
+  "note": "Tacoma N300 2016–2023 → 2020 (лёгкое обновление 2018)",
+  "sales": 2433
+ },
+ "448": {
+  "name": "Kia Sorento",
+  "years": [
+   2014,
+   2019
+  ],
+  "conf": "H",
+  "note": "Sorento: XM 2011–2015 → 2014; UM 2016–2020 → 2019",
+  "sales": 2353
+ },
+ "429": {
+  "name": "Jeep Cherokee",
+  "years": [
+   2019
+  ],
+  "conf": "H",
+  "note": "Cherokee KL 2014–2023 → 2019",
+  "sales": 2339
+ },
+ "1483": {
+  "name": "Ford Edge",
+  "years": [
+   2011,
+   2019
+  ],
+  "conf": "H",
+  "note": "Edge: 2007–2014 → 2011; CD539 2015–2024 → 2019",
+  "sales": 2294
+ },
+ "1201": {
+  "name": "Volkswagen Jetta",
+  "years": [
+   2015
+  ],
+  "conf": "H",
+  "note": "Jetta A6 2011–2018 → 2015",
+  "sales": 2266
+ },
+ "1501": {
+  "name": "Subaru Outback",
+  "years": [
+   2018
+  ],
+  "conf": "H",
+  "note": "Outback BS 2015–2019 → 2018",
+  "sales": 2207
+ },
+ "432": {
+  "name": "Jeep Wrangler",
+  "years": [
+   2024
+  ],
+  "conf": "H",
+  "note": "Wrangler JL 2018– → 2024",
+  "sales": 2187
+ },
+ "2763": {
+  "name": "Kia Forte",
+  "years": [
+   2017,
+   2022
+  ],
+  "conf": "H",
+  "note": "Forte: YD 2014–2018 → 2017; BD 2019–2024 → 2022",
+  "sales": 2175
+ },
+ "1385": {
+  "name": "Kia Optima",
+  "years": [
+   2019
+  ],
+  "conf": "H",
+  "note": "Optima JF 2016–2020 → 2019",
+  "sales": 2151
+ },
+ "828": {
+  "name": "Subaru Forester",
+  "years": [
+   2017
+  ],
+  "conf": "M",
+  "note": "Forester SJ 2014–2018 → 2017",
+  "sales": 2148
+ },
+ "1360": {
+  "name": "Dodge Charger",
+  "years": [
+   2015
+  ],
+  "conf": "H",
+  "note": "Charger LD 2011–2023 → 2015",
+  "sales": 2131
+ },
+ "1600": {
+  "name": "Chevrolet Cruze",
+  "years": [
+   2019
+  ],
+  "conf": "H",
+  "note": "Cruze D2XX 2016–2019 → 2019",
+  "sales": 2093
+ },
+ "305": {
+  "name": "Ford Focus",
+  "years": [
+   2015
+  ],
+  "conf": "H",
+  "note": "Focus 2012–2018 → 2015",
+  "sales": 2020
+ },
+ "449": {
+  "name": "Kia Sportage",
+  "years": [
+   2014,
+   2020
+  ],
+  "conf": "H",
+  "note": "Sportage: SL 2011–2016 → 2014; QL 2017–2022 → 2020",
+  "sales": 1966
+ },
+ "1608": {
+  "name": "Kia Soul",
+  "years": [
+   2017
+  ],
+  "conf": "H",
+  "note": "Soul PS 2014–2019 → 2017",
+  "sales": 1963
+ },
+ "1686": {
+  "name": "Chevrolet Traverse",
+  "years": [
+   2013,
+   2022
+  ],
+  "conf": "H",
+  "note": "Traverse: Lambda → 2013; C1XX 2018–2023 → 2022",
+  "sales": 1935
+ },
+ "3219": {
+  "name": "Chevrolet Trax",
+  "years": [
+   2017
+  ],
+  "conf": "H",
+  "note": "Trax U200 2013–2022 → 2017",
+  "sales": 1925
+ },
+ "371": {
+  "name": "Honda Pilot",
+  "years": [
+   2019
+  ],
+  "conf": "H",
+  "note": "Pilot YF5 2016–2022 → 2019",
+  "sales": 1913
+ },
+ "1321": {
+  "name": "Jeep Compass",
+  "years": [
+   2022
+  ],
+  "conf": "H",
+  "note": "Compass MP 2017– → 2022",
+  "sales": 1871
+ },
+ "618": {
+  "name": "Mitsubishi Outlander",
+  "years": [
+   2016
+  ],
+  "conf": "H",
+  "note": "Outlander GF/GG 2014–2021 → 2016",
+  "sales": 1846
+ },
+ "1449": {
+  "name": "Nissan Versa",
+  "years": [
+   2015
+  ],
+  "conf": "M",
+  "note": "Versa C12 2012–2019 → 2015",
+  "sales": 1815
+ },
+ "570": {
+  "name": "Mercedes-Benz C-klasse",
+  "years": [
+   2019
+  ],
+  "conf": "H",
+  "note": "C-Class W205 2015–2021 → 2019",
+  "sales": 1783
+ },
+ "1675": {
+  "name": "GMC Terrain",
+  "years": [
+   2022
+  ],
+  "conf": "H",
+  "note": "Terrain D2XX 2018–2024 → 2022",
+  "sales": 1772
+ },
+ "1967": {
+  "name": "Honda Odyssey",
+  "years": [
+   2021
+  ],
+  "conf": "H",
+  "note": "Odyssey RL6 2018– → 2021",
+  "sales": 1766
+ },
+ "678": {
+  "name": "Nissan Pathfinder",
+  "years": [
+   2017
+  ],
+  "conf": "H",
+  "note": "Pathfinder R52 2013–2020 → 2017",
+  "sales": 1710
+ },
+ "910": {
+  "name": "Toyota Sienna",
+  "years": [
+   2015,
+   2018
+  ],
+  "conf": "M",
+  "note": "Sienna XL30 2011–2020 → 2015 (H) и 2018 (M)",
+  "sales": 1690
+ },
+ "93": {
+  "name": "BMW 3er",
+  "years": [
+   2016,
+   2023
+  ],
+  "conf": "H",
+  "note": "3 Series: F30 2012–2018 → 2016; G20 2019– → 2023",
+  "sales": 1669
+ },
+ "1812": {
+  "name": "Mazda CX-5",
+  "years": [
+   2016
+  ],
+  "conf": "M",
+  "note": "CX-5 KE 2013–2016 → 2016",
+  "sales": 1653
+ },
+ "241": {
+  "name": "Dodge Caravan",
+  "years": [
+   2011
+  ],
+  "conf": "H",
+  "note": "Caravan RT 2008–2020 → 2011",
+  "sales": 1555
+ },
+ "243": {
+  "name": "Dodge Durango",
+  "years": [
+   2014,
+   2021
+  ],
+  "conf": "H",
+  "note": "Durango 2011– → 2014 и 2021",
+  "sales": 1542
+ },
+ "1471": {
+  "name": "GMC Acadia",
+  "years": [
+   2013,
+   2020
+  ],
+  "conf": "H",
+  "note": "Acadia: Lambda → 2013; C1XX 2017–2023 → 2020",
+  "sales": 1487
+ },
+ "1665": {
+  "name": "BMW X5",
+  "years": [
+   2024
+  ],
+  "conf": "H",
+  "note": "X5 G05 2019–2026 → 2024",
+  "sales": 1479
+ },
+ "324": {
+  "name": "Ford Mustang",
+  "years": [
+   2010,
+   2018
+  ],
+  "conf": "H",
+  "note": "Mustang: S197 2005–2014 → 2010; S550 2015–2023 → 2018",
+  "sales": 1475
+ },
+ "1884": {
+  "name": "Subaru XV",
+  "years": [
+   2021
+  ],
+  "conf": "M",
+  "note": "Crosstrek/XV GT 2018–2023 → 2021",
+  "sales": 1448
+ },
+ "163": {
+  "name": "Chrysler Pacifica",
+  "years": [
+   2021
+  ],
+  "conf": "H",
+  "note": "Pacifica RU 2017– → 2021",
+  "sales": 1421
+ },
+ "1485": {
+  "name": "Volkswagen Tiguan",
+  "years": [
+   2022
+  ],
+  "conf": "H",
+  "note": "Tiguan AX2 2018–2024 → 2022",
+  "sales": 1406
+ },
+ "481": {
+  "name": "Lexus RX",
+  "years": [
+   2013,
+   2020
+  ],
+  "conf": "H",
+  "note": "Lexus RX: AL10 → 2013; AL20 2016–2022 → 2020",
+  "sales": 1368
+ },
+ "1000011": {
+  "name": "Ford F250",
+  "years": [
+   2020
+  ],
+  "conf": "M",
+  "note": "F-250 P558 2017–2022 → 2020",
+  "sales": 1302
+ },
+ "138": {
+  "name": "Chevrolet Impala",
+  "years": [
+   2017
+  ],
+  "conf": "M",
+  "note": "Impala Epsilon II 2014–2020 → 2017",
+  "sales": 1271
+ },
+ "1427": {
+  "name": "Chevrolet Colorado",
+  "years": [
+   2021
+  ],
+  "conf": "H",
+  "note": "Colorado GMT700 2015–2022 → 2021",
+  "sales": 1269
+ },
+ "1577": {
+  "name": "Audi Q5",
+  "years": [
+   2013,
+   2021
+  ],
+  "conf": "H",
+  "note": "Audi Q5: 8R 2009–2017 → 2013; FY 2018–2025 → 2021",
+  "sales": 1261
+ },
+ "94": {
+  "name": "BMW 5er",
+  "years": [
+   2014
+  ],
+  "conf": "H",
+  "note": "5 Series F10 2011–2016 → 2014 (G30/G31 уже разделён: 2021)",
+  "sales": 1212
+ },
+ "829": {
+  "name": "Subaru Impreza",
+  "years": [
+   2015
+  ],
+  "conf": "M",
+  "note": "Impreza GJ 2012–2016 → 2015",
+  "sales": 1202
+ },
+ "573": {
+  "name": "Mercedes-Benz E-klasse",
+  "years": [
+   2014,
+   2021
+  ],
+  "conf": "H",
+  "note": "E-Class: W212 → 2014; W213 2017–2023 → 2021",
+  "sales": 1146
+ },
+ "677": {
+  "name": "Nissan Murano",
+  "years": [
+   2019
+  ],
+  "conf": "H",
+  "note": "Murano Z52 2015–2024 → 2019",
+  "sales": 1129
+ },
+ "1895": {
+  "name": "BMW X3",
+  "years": [
+   2015,
+   2022
+  ],
+  "conf": "H",
+  "note": "BMW X3: F25 2011–2017 → 2015; G01 2018–2024 → 2022",
+  "sales": 1039
+ },
+ "131": {
+  "name": "Chevrolet Camaro",
+  "years": [
+   2014,
+   2019
+  ],
+  "conf": "H",
+  "note": "Camaro: Zeta 2010–2015 → 2014; Alpha 2016–2024 → 2019",
+  "sales": 1038
+ },
+ "976": {
+  "name": "Volkswagen Passat",
+  "years": [
+   2016
+  ],
+  "conf": "H",
+  "note": "Passat B7/NMS 2012–2019 → 2016",
+  "sales": 988
+ },
+ "2999": {
+  "name": "Nissan Kicks",
+  "years": [
+   2021
+  ],
+  "conf": "M",
+  "note": "Kicks P15 2018– → 2021",
+  "sales": 983
+ },
+ "860": {
+  "name": "Toyota 4Runner",
+  "years": [
+   2014
+  ],
+  "conf": "H",
+  "note": "4Runner N280 2010–2024 → 2014 (лёгкое обновление 2020)",
+  "sales": 978
+ },
+ "2231": {
+  "name": "Jeep Renegade",
+  "years": [
+   2019
+  ],
+  "conf": "H",
+  "note": "Renegade BU 2015– → 2019",
+  "sales": 960
+ },
+ "1092": {
+  "name": "Audi Q7",
+  "years": [
+   2020
+  ],
+  "conf": "H",
+  "note": "Q7 4M 2017– → 2020",
+  "sales": 909
+ },
+ "1020": {
+  "name": "Nissan Maxima",
+  "years": [
+   2019
+  ],
+  "conf": "H",
+  "note": "Maxima A36 2016–2023 → 2019",
+  "sales": 903
+ },
+ "2124": {
+  "name": "Infiniti Q50",
+  "years": [
+   2018
+  ],
+  "conf": "M",
+  "note": "Infiniti Q50 2014– → 2018",
+  "sales": 894
+ },
+ "476": {
+  "name": "Lexus ES",
+  "years": [
+   2016
+  ],
+  "conf": "H",
+  "note": "Lexus ES GSV60 2013–2018 → 2016",
+  "sales": 890
+ },
+ "2723": {
+  "name": "Hyundai Kona",
+  "years": [
+   2022
+  ],
+  "conf": "H",
+  "note": "Kona OS 2018–2023 → 2022",
+  "sales": 859
+ },
+ "831": {
+  "name": "Subaru Legacy",
+  "years": [
+   2018
+  ],
+  "conf": "H",
+  "note": "Legacy BN/BS 2015–2019 → 2018",
+  "sales": 779
+ },
+ "388": {
+  "name": "Hyundai Accent",
+  "years": [
+   2015
+  ],
+  "conf": "H",
+  "note": "Accent RB 2012–2017 → 2015",
+  "sales": 770
+ },
+ "7": {
+  "name": "Acura MDX",
+  "years": [
+   2010,
+   2017
+  ],
+  "conf": "H",
+  "note": "MDX: YD2 2007–2013 → 2010; YD3 2014–2020 → 2017",
+  "sales": 762
+ },
+ "58": {
+  "name": "Audi A4",
+  "years": [
+   2013,
+   2020
+  ],
+  "conf": "H",
+  "note": "Audi A4: B8 2009–2016 → 2013; B9 2017– → 2020",
+  "sales": 720
+ },
+ "359": {
+  "name": "Honda Fit",
+  "years": [
+   2018
+  ],
+  "conf": "M",
+  "note": "Fit GK 2015–2020 → 2018",
+  "sales": 683
+ },
+ "2561": {
+  "name": "Chrysler 300",
+  "years": [
+   2015
+  ],
+  "conf": "H",
+  "note": "Chrysler 300 2011–2023 → 2015",
+  "sales": 680
+ },
+ "478": {
+  "name": "Lexus IS",
+  "years": [
+   2017,
+   2021
+  ],
+  "conf": "M",
+  "note": "Lexus IS XE30 2014– → 2017 (M) и 2021 (H)",
+  "sales": 649
+ },
+ "1311": {
+  "name": "Acura RDX",
+  "years": [
+   2016
+  ],
+  "conf": "H",
+  "note": "RDX TB3 2013–2018 → 2016",
+  "sales": 628
+ },
+ "474": {
+  "name": "Land Rover Range Rover",
+  "years": [
+   2018
+  ],
+  "conf": "M",
+  "note": "Range Rover L405 2013–2021 → 2018",
+  "sales": 611
+ },
+ "3101": {
+  "name": "Volkswagen Atlas",
+  "years": [
+   2024
+  ],
+  "conf": "H",
+  "note": "Atlas 2018– → 2024",
+  "sales": 597
+ },
+ "325": {
+  "name": "Ford Taurus",
+  "years": [
+   2013
+  ],
+  "conf": "H",
+  "note": "Taurus 2010–2019 → 2013 (ещё лёгкое обновление 2015)",
+  "sales": 592
+ },
+ "1926": {
+  "name": "Mercedes-Benz CLA-klasse",
+  "years": [
+   2017
+  ],
+  "conf": "H",
+  "note": "CLA C117 2014–2019 → 2017",
+  "sales": 588
+ },
+ "1365": {
+  "name": "Mazda CX-9",
+  "years": [
+   2013,
+   2021
+  ],
+  "conf": "H",
+  "note": "CX-9: TB 2007–2015 → 2013; TC 2016–2023 → 2021",
+  "sales": 578
+ },
+ "864": {
+  "name": "Toyota Avalon",
+  "years": [
+   2016
+  ],
+  "conf": "H",
+  "note": "Avalon XX40 2013–2018 → 2016",
+  "sales": 571
+ },
+ "1161": {
+  "name": "Nissan Titan",
+  "years": [
+   2020
+  ],
+  "conf": "H",
+  "note": "Titan A61 2017–2024 → 2020",
+  "sales": 546
+ },
+ "1599": {
+  "name": "Volvo XC60",
+  "years": [
+   2014
+  ],
+  "conf": "H",
+  "note": "Volvo XC60 P3 2010–2017 → 2014",
+  "sales": 518
+ },
+ "2228": {
+  "name": "Acura TLX",
+  "years": [
+   2018
+  ],
+  "conf": "H",
+  "note": "Acura TLX UB1 2015–2020 → 2018",
+  "sales": 498
+ },
+ "576": {
+  "name": "Mercedes-Benz S-klasse",
+  "years": [
+   2018
+  ],
+  "conf": "H",
+  "note": "S-Class W222 2014–2020 → 2018",
+  "sales": 455
+ },
+ "60": {
+  "name": "Audi A6",
+  "years": [
+   2016
+  ],
+  "conf": "H",
+  "note": "Audi A6 C7 2012–2018 → 2016",
+  "sales": 440
+ },
+ "2070": {
+  "name": "BMW 4er",
+  "years": [
+   2018
+  ],
+  "conf": "H",
+  "note": "BMW 4 Series F32 2014–2020 → 2018",
+  "sales": 440
+ },
+ "2094": {
+  "name": "Mercedes-Benz GLA-klasse",
+  "years": [
+   2018
+  ],
+  "conf": "M",
+  "note": "GLA X156 2015–2020 → 2018",
+  "sales": 438
+ },
+ "1123": {
+  "name": "Chevrolet Spark",
+  "years": [
+   2019
+  ],
+  "conf": "M",
+  "note": "Spark M400 2016–2022 → 2019",
+  "sales": 429
+ }
+}
