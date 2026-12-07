@@ -3805,6 +3805,8 @@ window.__APEX_DICT = (function(){
       "В лизинге · цена не актуальна":"În leasing · preț neactual",
       "Последняя ставка в данных":"Ultima ofertă din date",
       "Торги по этому лоту уже прошли — результат уточняем у аукциона. Ставка выше может быть не итоговой.":"Licitația pentru acest lot s-a încheiat — verificăm rezultatul la casa de licitații. Oferta de mai sus poate să nu fie cea finală.",
+      "Итоговая цена уточняется":"Prețul final se confirmă",
+      "цена уточняется":"prețul se confirmă",
       /* articles:start */
       "Все статьи": "Toate articolele",
       "Цены продаж по моделям →": "Prețuri de vânzare pe modele →",
@@ -7693,6 +7695,8 @@ window.__APEX_DICT = (function(){
       "В лизинге · цена не актуальна":"Leased · price not current",
       "Последняя ставка в данных":"Last bid in our data",
       "Торги по этому лоту уже прошли — результат уточняем у аукциона. Ставка выше может быть не итоговой.":"Bidding on this lot has already ended — we are confirming the result with the auction. The bid above may not be final.",
+      "Итоговая цена уточняется":"Final price is being confirmed",
+      "цена уточняется":"price being confirmed",
       /* articles:start */
       "Все статьи": "All articles",
       "Цены продаж по моделям →": "Sale prices by model →",

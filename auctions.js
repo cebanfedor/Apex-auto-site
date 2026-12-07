@@ -1391,6 +1391,12 @@ function alertable(lot){
   // 08.12.2026 (Федор: Audi Q5 IAAI 46601835 и A5 46474338 — торги на IAAI давно прошли, а у нас «Текущая ставка $13 700», ползунок «Сколько ставить»
   // и «Оставить заявку»): фид отдаёт результат с лагом. Если дата торгов прошла и лот в очереди онлайн-аукциона уже должен был отыграть
   // (старт + №лота × темп × 1.3 + 10 мин, как live_until на сервере; без номера — 3 ч), а продажи/«не продан» в данных нет — честно пишем «торги прошли».
+  // Продан/завершён, а суммы в данных нет, при этом ставка обновлялась в день торгов (bid_updated_at ≥ даты торгов) → ставка БЫЛА, цену фид не отдал (Copart).
+  // Тогда нельзя писать «Ставок не было» (Федор 08.12.2026, Copart Jetta 71240436: у DreamBid финал $4 400, на утверждении).
+  function bidExistsUnknown(lot){
+    const t = lot && lot.auctionDate ? Date.parse(lot.auctionDate) : NaN, u = lot && lot.bidUpdatedAt ? Date.parse(lot.bidUpdatedAt) : NaN;
+    return Number.isFinite(t) && Number.isFinite(u) && u >= t - 10 * 60e3;
+  }
   function auctionOver(lot){
     const t = lot && lot.auctionDate ? new Date(lot.auctionDate).getTime() : NaN;
     if(!Number.isFinite(t) || t > Date.now()) return false;
@@ -1734,7 +1740,7 @@ function alertable(lot){
         <div class="dbMobMetaV1">
           <span class="dbMobDateV1${lot.auctionDate ? "" : " dbNoDateV1"}">${dbIco("calendar")}${escapeHtml(dbDate(lot.auctionDate))}${(() => { if(!isSold) return ""; const ago = timeAgoRu(lot.auctionDate); return ago ? ` <i class="dAgoV1">${escapeHtml(ago)}</i>` : ""; })()}</span>
           <div class="dbMobPanelV1">
-          ${Number(priceVal) > 0 || lot.auctionDate || isSold ? `<span class="dbMobPriceV1">${L(priceLabel)}: <b>${Number(priceVal) > 0 ? price : isSold ? L("ставок не было") : L("ставок пока нет")}</b></span>` : ""}
+          ${Number(priceVal) > 0 || lot.auctionDate || isSold ? `<span class="dbMobPriceV1">${L(priceLabel)}: <b>${Number(priceVal) > 0 ? price : isSold ? L(bidExistsUnknown(lot) ? "цена уточняется" : "ставок не было") : L("ставок пока нет")}</b></span>` : ""}
           ${Number(lot.sellerReserve) > 0 && !isSold ? `<span class="dbMobReserveV1">${L("Резерв продавца")}: <b>${findCanadaLocation(lot) ? moneyCad(lot.sellerReserve) : money(lot.sellerReserve)}</b></span>` : ""}
           <div class="dbForecastV1 dbMobForecastV1" data-forecast="${escapeHtml(lot.id)}"${forecastPending(lot) ? ' data-pending="1"><span class="dbForecastSkelV1"></span>' : " hidden>"}</div>
           </div>
@@ -1782,7 +1788,7 @@ function alertable(lot){
         <div class="dbPriceWrap">
           <div class="dbPriceBox${isSold ? " dbPriceSold" : ""}">
             <span>${priceLabel}</span>
-            ${Number(priceVal) > 0 ? `<b>${price}</b>` : isSold ? `<b class="dbNoBidV1">${L("ставок не было")}</b>` : `<b class="dbNoBidV1">${L("ставок пока нет")}</b>`}
+            ${Number(priceVal) > 0 ? `<b>${price}</b>` : isSold ? `<b class="dbNoBidV1">${L(bidExistsUnknown(lot) ? "цена уточняется" : "ставок не было")}</b>` : `<b class="dbNoBidV1">${L("ставок пока нет")}</b>`}
             ${(() => {
               if(isSold) return "";
               const b = budgetValue();
@@ -3337,7 +3343,7 @@ function alertable(lot){
         ${effectiveFinalBid ? `
         <b id="soldFinalV1">${fmtBid(effectiveFinalBid)}</b>
         ${isCa ? `<i id="soldUsdHintV1">≈ ${money(Math.round(effectiveFinalBid * calc.cadUsd))}</i>` : ""}
-        ` : `<b id="soldFinalV1" class="soldFinalUnknownV1">${L("Ставок не было")}</b>`}
+        ` : `<b id="soldFinalV1" class="soldFinalUnknownV1">${L(bidExistsUnknown(lot) ? "Итоговая цена уточняется" : "Ставок не было")}</b>`}
         ${(() => {
           if(!lot.auctionDate) return "";
           const ago = timeAgoRu(lot.auctionDate);
@@ -3348,7 +3354,7 @@ function alertable(lot){
 ` : `
       <div class="calcTopV2">
         ${isLive ? `<div class="calcLiveBadgeV1"><span class="calcLiveDotV1"></span>${L("Идут торги")}</div>` : ""}
-        ${topBidValue || !buyNowPrice ? `<div class="calcBidLabelV2"><span>${L(bidLabel)}</span><b id="liveBidValueV1"${!topBidValue && !lot.auctionDate ? ' class="calcNoDateBV1"' : ""}>${topBidValue ? fmtBid(topBidValue) : (lot.auctionDate ? "—" : L("Ставок пока нет"))}</b>${usdHint(topBidValue)}</div>` : ""}
+        ${(topBidValue || !buyNowPrice) && !(liveEnded && !topBidValue) ? `<div class="calcBidLabelV2"><span>${L(bidLabel)}</span><b id="liveBidValueV1"${!topBidValue && !lot.auctionDate ? ' class="calcNoDateBV1"' : ""}>${topBidValue ? fmtBid(topBidValue) : (lot.auctionDate ? "—" : L("Ставок пока нет"))}</b>${usdHint(topBidValue)}</div>` : ""}
         ${!isSold && !lot.auctionDate ? `<div class="calcNoDateNoteV1">${dbIco("calendar")}<span>${L("Дата аукциона не назначена")}</span></div>` : ""}
         ${liveEnded ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L("Торги по этому лоту уже прошли — результат уточняем у аукциона. Ставка выше может быть не итоговой.")}</span></div>` : ""}
         ${timedEnded ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L(reserveMet ? "Timed-торги завершены — ставка превысила резерв, уточняем финал у аукциона." : "Timed-торги завершены — уточняем результат у аукциона.")}</span></div>` : ""}
@@ -4963,7 +4969,7 @@ function alertable(lot){
               const when = lot.auctionDate ? dbDate(lot.auctionDate) : L("Дата аукциона не назначена");
               if(st.isSold){
                 const ago = timeAgoRu(lot.auctionDate);
-                return `<div class="dMobSumV1 isSoldV1"><span class="dmsPriceV1"><small>${L(st.onApproval ? "На утверждении" : (b ? "Продано за" : "Торги прошли"))}</small><b>${b ? money(b) : L("Ставок не было")}</b></span><span class="dmsDateV1"><small>${L(st.onApproval ? "Дата торгов" : "Дата продажи")}</small><b>${escapeHtml(when)}</b>${ago ? ` <i class="dAgoV1">${escapeHtml(ago)}</i>` : ""}</span></div>`;
+                return `<div class="dMobSumV1 isSoldV1"><span class="dmsPriceV1"><small>${L(st.onApproval ? "На утверждении" : (b ? "Продано за" : "Торги прошли"))}</small><b>${b ? money(b) : L(bidExistsUnknown(lot) ? "Итоговая цена уточняется" : "Ставок не было")}</b></span><span class="dmsDateV1"><small>${L(st.onApproval ? "Дата торгов" : "Дата продажи")}</small><b>${escapeHtml(when)}</b>${ago ? ` <i class="dAgoV1">${escapeHtml(ago)}</i>` : ""}</span></div>`;
               }
               return `<div class="dMobSumV1">${b ? `<span><small>${L(st.onApproval ? "На утверждении" : st.isSold ? "Продано" : "Ставка")}</small><b>${money(b)}</b></span>` : ""}<span class="dmsDateRowV1"><small>${L("Дата аукциона")}</small><b>${escapeHtml(when)}</b></span></div>`;
             })()}
