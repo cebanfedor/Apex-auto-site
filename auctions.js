@@ -1388,6 +1388,17 @@ function alertable(lot){
     return tc(status);
   }
   // "Live скоро начнётся" only within 1 hour of the start; otherwise hide the line.
+  // 08.12.2026 (Федор: Audi Q5 IAAI 46601835 и A5 46474338 — торги на IAAI давно прошли, а у нас «Текущая ставка $13 700», ползунок «Сколько ставить»
+  // и «Оставить заявку»): фид отдаёт результат с лагом. Если дата торгов прошла и лот в очереди онлайн-аукциона уже должен был отыграть
+  // (старт + №лота × темп × 1.3 + 10 мин, как live_until на сервере; без номера — 3 ч), а продажи/«не продан» в данных нет — честно пишем «торги прошли».
+  function auctionOver(lot){
+    const t = lot && lot.auctionDate ? new Date(lot.auctionDate).getTime() : NaN;
+    if(!Number.isFinite(t) || t > Date.now()) return false;
+    const run = Number(lot.runNo) || 0;
+    const pace = lot.auction === "iaai" ? 30 : 60;
+    const win = lot.timed ? 90 * 60e3 : (run > 0 ? Math.min(3 * 3600e3, (run * pace * 1.3 + 600) * 1000) : 3 * 3600e3);
+    return Date.now() > t + win;
+  }
   function dbLive(lot){
     const s = String(lot.statusName || lot.lotStatus || "").toLowerCase();
     const dd = lot.auctionDate ? new Date(lot.auctionDate) : null;
@@ -1397,7 +1408,7 @@ function alertable(lot){
     const d = lot.auctionDate ? new Date(lot.auctionDate) : null;
     if(d && !Number.isNaN(d.getTime())){
       const diff = d.getTime() - Date.now();
-      if(diff <= 0 && diff > -3 * 3600 * 1000) return ["Идут торги", "live"];
+      if(diff <= 0 && diff > -3 * 3600 * 1000) return auctionOver(lot) ? ["", ""] : ["Идут торги", "live"];
       if(diff > 0 && diff <= 3600 * 1000) return ["Live скоро начнётся", "soon"];
       return ["", ""];
     }
@@ -3293,11 +3304,12 @@ function alertable(lot){
     // аукционе лот уже снят) — не показываем его как активный/торгуемый.
     const aucTs = lot.auctionDate ? new Date(lot.auctionDate).getTime() : NaN;
     const timedEnded = !isSold && !!lot.timed && Number.isFinite(aucTs) && aucTs < Date.now() - 90 * 60 * 1000;
+    const liveEnded = !isSold && !lot.timed && !lotSaleState(lot).notSold && auctionOver(lot);   // онлайн-торги прошли, результат в данных ещё не появился
     // 06.12.2026 (Федор): показанный резерв бывает выше реального на $50–200 — ставка в пределах допуска считается достигшей резерва (как на сервере, reserveSlack)
     const reserveSlack = Math.min(200, (Number(lot.sellerReserve) || 0) * 0.03);
     const reserveMet = Number(lot.currentBid) > 0 && Number(lot.sellerReserve) > 0 && Number(lot.currentBid) >= Number(lot.sellerReserve) - reserveSlack;
     // isSold теперь всегда уходит в отдельный calcSoldCardV1 (см. ниже) — эта метка только для активных торгов.
-    const bidLabel = timedEnded ? "Ставка на закрытии Timed" : isLive ? "Ставка на торгах" : "Текущая ставка";
+    const bidLabel = liveEnded ? "Последняя ставка в данных" : timedEnded ? "Ставка на закрытии Timed" : isLive ? "Ставка на торгах" : "Текущая ставка";
     const kind = vehicleKind(lot);
     const fuelVal = mapFuel(lot.fuel, false, lot);
     const engL = numberFromEngine(lot.engine);
@@ -3338,9 +3350,10 @@ function alertable(lot){
         ${isLive ? `<div class="calcLiveBadgeV1"><span class="calcLiveDotV1"></span>${L("Идут торги")}</div>` : ""}
         ${topBidValue || !buyNowPrice ? `<div class="calcBidLabelV2"><span>${L(bidLabel)}</span><b id="liveBidValueV1"${!topBidValue && !lot.auctionDate ? ' class="calcNoDateBV1"' : ""}>${topBidValue ? fmtBid(topBidValue) : (lot.auctionDate ? "—" : L("Ставок пока нет"))}</b>${usdHint(topBidValue)}</div>` : ""}
         ${!isSold && !lot.auctionDate ? `<div class="calcNoDateNoteV1">${dbIco("calendar")}<span>${L("Дата аукциона не назначена")}</span></div>` : ""}
+        ${liveEnded ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L("Торги по этому лоту уже прошли — результат уточняем у аукциона. Ставка выше может быть не итоговой.")}</span></div>` : ""}
         ${timedEnded ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L(reserveMet ? "Timed-торги завершены — ставка превысила резерв, уточняем финал у аукциона." : "Timed-торги завершены — уточняем результат у аукциона.")}</span></div>` : ""}
         ${!banned ? `<div id="lotMarketLineV1" class="lotMarketLineV1" hidden></div>` : ""}
-        ${!banned ? `<div id="bidPlanV1" class="bidPlanV1" hidden></div>` : ""}
+        ${!banned && !liveEnded ? `<div id="bidPlanV1" class="bidPlanV1" hidden></div>` : ""}
         ${isLive ? `<p class="calcLiveNoteV1">${L("Аукцион идёт в прямом эфире — ставка растёт в реальном времени. Актуальную цену уточните у нас.")}</p>` : ""}
       </div>`}
       ${!isSold ? `<div id="lotQueueV1" class="lotQueueV1" hidden></div>` : ""}
@@ -5159,8 +5172,9 @@ function alertable(lot){
     const t = Date.parse(lot.auctionDate || "");
     const {finalBid} = lotSaleState(lot);
     if(!Number.isFinite(t) || finalBid > 0) return;
-    if(Math.abs(t - Date.now()) > 3 * 3600e3) return;
-    liveBidTimer = setInterval(async () => {
+    const over = auctionOver(lot) && !lot.timed;
+    if(Math.abs(t - Date.now()) > 3 * 3600e3 && !(over && Date.now() - t < 36 * 3600e3)) return;
+    const tick = async () => {
       if(document.hidden) return;
       const cur = parseSlug(currentSlug());
       if(!cur || String(cur.lot) !== String(lot.lot)){ clearInterval(liveBidTimer); liveBidTimer = null; return; }
@@ -5183,8 +5197,16 @@ function alertable(lot){
         }
         const {finalBid: fb} = lotSaleState(nl);
         if(fb > 0){ clearInterval(liveBidTimer); liveBidTimer = null; }
+        // 08.12.2026: появился результат (продан / не продан / на утверждении) или лот перевыставлен — перерисовываем страницу целиком
+        const ns = lotSaleState(nl), os = lotSaleState(state.selectedLot || lot);
+        if((ns.isSold && !os.isSold) || (ns.notSold && !os.notSold) || (nl.auctionDate && nl.auctionDate !== (state.selectedLot || lot).auctionDate)){
+          clearInterval(liveBidTimer); liveBidTimer = null;
+          const y = window.scrollY; renderDetail(nl); window.scrollTo(0, y);
+        }
       }catch(e){ /* live-обновление — не критично */ }
-    }, 120e3);
+    };
+    liveBidTimer = setInterval(tick, 120e3);
+    if(over) setTimeout(tick, 1500);   // лот уже должен был отыграть — сверяемся сразу, не ждём 2 минуты
   }
 
   // Онлайн-торги (упрощено по решению Федора 25.09.2026): линия и номер лота с сервера, дальше всё считаем по времени старта —
