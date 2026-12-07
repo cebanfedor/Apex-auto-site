@@ -9,13 +9,15 @@
 
   var TG = "https://t.me/fedukusa";
   var SEEN = "apexNewbieSeenV1";
+  var HIDDEN = "apexNewbieHiddenV1";   // 07.12.2026 (Федор: «мешает, особенно на телефоне — сделай крестик»): клиент может скрыть кнопку; возвращается через 30 дней или по ?newbie=1
+  var HIDE_DAYS = 30;
 
   var T = {
     ru: {
       btn: "Я новичок", btnAria: "Я новичок: помощь простыми словами",
       title: "Первый раз покупаете авто из-за границы?",
       sub: "Это нормально. Выберите вопрос, ответим простыми словами.",
-      close: "Закрыть",
+      close: "Закрыть", hide: "Скрыть кнопку",
       qaTitle: "Частые вопросы новичков",
       pick: "Подобрать авто за 5 вопросов", how: "Как мы работаем", tg: "Написать в Telegram",
       more: "Подробнее →", calc: "Рассчитать стоимость", still: "Не нашли свой вопрос?", ask: "Спросить в Telegram",
@@ -37,7 +39,7 @@
       btn: "Sunt începător", btnAria: "Sunt începător: ajutor pe înțelesul tuturor",
       title: "Cumpărați prima dată o mașină din străinătate?",
       sub: "E normal. Alegeți o întrebare, răspundem pe înțelesul tuturor.",
-      close: "Închide",
+      close: "Închide", hide: "Ascunde butonul",
       qaTitle: "Întrebări frecvente ale începătorilor",
       pick: "Alege mașina în 5 întrebări", how: "Cum lucrăm", tg: "Scrie pe Telegram",
       more: "Mai multe →", calc: "Calculează costul", still: "Nu ați găsit întrebarea?", ask: "Întreabă pe Telegram",
@@ -59,7 +61,7 @@
       btn: "I'm new", btnAria: "I'm new: help in plain words",
       title: "Buying a car from abroad for the first time?",
       sub: "That's normal. Pick a question and we'll answer in plain words.",
-      close: "Close",
+      close: "Close", hide: "Hide button",
       qaTitle: "Beginners' common questions",
       pick: "Find a car in 5 questions", how: "How we work", tg: "Write on Telegram",
       more: "Read more →", calc: "Calculate the cost", still: "Didn't find your question?", ask: "Ask on Telegram",
@@ -146,7 +148,7 @@
   function track(e){ try{ if(window.apexTrack) window.apexTrack(e); }catch(_){} }
 
   var css = [
-    ".nwbBtnV1{position:fixed;left:16px;bottom:18px;z-index:9100;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border:0;border-radius:999px;background:#14181f;color:#fff;font:700 14px/1 var(--font,Inter,system-ui,sans-serif);cursor:pointer;box-shadow:0 8px 24px rgba(15,18,24,.28);transition:transform .15s,background .15s}",
+    ".nwbFabV1{position:fixed;left:16px;bottom:18px;z-index:9100}.nwbXV1{position:absolute;top:-10px;right:-8px;z-index:1;display:grid;place-items:center;width:24px;height:24px;padding:0;border:2px solid #fff;border-radius:50%;background:#5b6472;color:#fff;font:700 15px/1 var(--font,Inter,system-ui,sans-serif);cursor:pointer;box-shadow:0 2px 8px rgba(15,18,24,.3)}.nwbXV1::after{content:'';position:absolute;inset:-9px}.nwbXV1:hover{background:#ed0012}.nwbXV1:focus-visible{outline:3px solid #ed0012;outline-offset:2px}.nwbBtnV1{position:relative;display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 16px 0 12px;border:0;border-radius:999px;background:#14181f;color:#fff;font:700 14px/1 var(--font,Inter,system-ui,sans-serif);cursor:pointer;box-shadow:0 8px 24px rgba(15,18,24,.28);transition:transform .15s,background .15s}",
     ".nwbBtnV1:hover{background:#ed0012;transform:translateY(-2px)}",
     ".nwbBtnV1:focus-visible{outline:3px solid #ed0012;outline-offset:3px}",
     ".nwbBtnV1 i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ed0012;font-style:normal;font-weight:800;font-size:15px;transition:background .15s}",
@@ -200,9 +202,9 @@
     ".nwbQzScoreV1{display:inline-block;margin-bottom:10px;padding:5px 12px;border-radius:99px;background:#eef0f4;font:800 13px/1 var(--font,Inter,system-ui,sans-serif);color:#14181f}",
     ".isokV1 .nwbQzScoreV1{background:#e3f6ea;color:#12713a}.ismaybeV1 .nwbQzScoreV1{background:#fff2d6;color:#8a5a00}.isnoV1 .nwbQzScoreV1{background:#fde6e8;color:#b0000e}",
     "@media (max-width:820px){",
-    ".nwbBtnV1{left:12px;bottom:calc(66px + env(safe-area-inset-bottom));height:42px;font-size:13.5px}",
-    "body.mBarLotV1 .nwbBtnV1{bottom:calc(76px + env(safe-area-inset-bottom))}",
-    "body.mBarHideV1 .nwbBtnV1,body.filtersOpenV1 .nwbBtnV1{display:none}",
+    ".nwbFabV1{left:12px;bottom:calc(66px + env(safe-area-inset-bottom))}.nwbBtnV1{height:42px;font-size:13.5px}",
+    "body.mBarLotV1 .nwbFabV1{bottom:calc(76px + env(safe-area-inset-bottom))}",
+    "body.mBarHideV1 .nwbFabV1,body.filtersOpenV1 .nwbFabV1{display:none}",
     ".nwbPanelV1{left:0;right:0;bottom:0;width:auto;max-height:88vh;max-height:88dvh;border-radius:22px 22px 0 0;transform:translateY(100%);opacity:1}",
     ".nwbWrapV1.isOpenV1 .nwbPanelV1{transform:none}",
     ".nwbBodyV1{padding-bottom:calc(20px + env(safe-area-inset-bottom))}",
@@ -210,14 +212,28 @@
     "@media (prefers-reduced-motion:reduce){.nwbBtnV1.isPulseV1::after{animation:none}.nwbPanelV1,.nwbVeilV1{transition:none}}"
   ].join("");
 
-  var wrap, btn, curLang = "";
+  var wrap, btn, fab, xBtn, curLang = "";
   function build(){
+    try{
+      if(/[?&]newbie=1\b/.test(location.search)) localStorage.removeItem(HIDDEN);
+      var hs = parseInt(localStorage.getItem(HIDDEN) || "0", 10);
+      if(hs && Date.now() - hs < HIDE_DAYS * 864e5) return;   // клиент скрыл кнопку
+    }catch(_){}
     var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
     btn = document.createElement("button");
     btn.type = "button"; btn.className = "nwbBtnV1"; btn.setAttribute("data-no-i18n", "true"); btn.setAttribute("aria-haspopup", "dialog");
     wrap = document.createElement("div");
     wrap.className = "nwbWrapV1"; wrap.setAttribute("data-no-i18n", "true");
-    document.body.appendChild(btn); document.body.appendChild(wrap);
+    fab = document.createElement("div"); fab.className = "nwbFabV1"; fab.setAttribute("data-no-i18n", "true");
+    xBtn = document.createElement("button"); xBtn.type = "button"; xBtn.className = "nwbXV1"; xBtn.innerHTML = "&times;";
+    fab.appendChild(btn); fab.appendChild(xBtn);
+    document.body.appendChild(fab); document.body.appendChild(wrap);
+    xBtn.addEventListener("click", function(e){
+      e.stopPropagation();
+      try{ localStorage.setItem(HIDDEN, String(Date.now())); }catch(_){}
+      track("newbie_hide");
+      fab.remove();
+    });
     try{ if(!localStorage.getItem(SEEN)) btn.classList.add("isPulseV1"); }catch(_){}
     btn.addEventListener("click", open);
     wrap.addEventListener("click", function(e){
@@ -244,6 +260,7 @@
     var t = T[l];
     btn.innerHTML = '<i aria-hidden="true">?</i><span>' + esc(t.btn) + '</span>';
     btn.setAttribute("aria-label", t.btnAria);
+    xBtn.setAttribute("aria-label", t.hide); xBtn.setAttribute("title", t.hide);
     var qa = t.qa.map(function(q, i){
       var lk = t.links[q[2]];
       return '<details class="nwbQaV1" data-i="' + i + '"><summary>' + esc(q[0]) + '</summary><div class="nwbAnsV1">' + esc(q[1])
