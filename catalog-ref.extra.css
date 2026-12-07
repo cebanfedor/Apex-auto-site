@@ -492,3 +492,9 @@
 .catTgSendV1 { background: #ed0012; border-color: #ed0012; color: #fff; }
 .catTgSendV1:disabled { opacity: .6; cursor: default; }
 body.catTgOpenV1 { overflow: hidden; }
+
+/* Машина в лизинге: цена не показывается, крупная пометка (07.12.2026, Федор) */
+.apx-korea .lot-leasing { border: 1.5px solid #ed0012; background: #fff1f2; border-radius: 14px; padding: 14px 16px; }
+.apx-korea .lot-leasing__t { display: block; font-size: 22px; line-height: 1.2; font-weight: 800; color: #b4000f; letter-spacing: -0.01em; }
+.apx-korea .lot-leasing__p { margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: #5b0a12; }
+.apx-korea .vcard__leasing { color: #b4000f; font-weight: 700; }

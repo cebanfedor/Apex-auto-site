@@ -3800,6 +3800,9 @@ window.__APEX_DICT = (function(){
       "Цена с доставкой и таможней":"Preț cu livrare și vămuire",
       "Связаться с менеджером":"Contactează managerul",
       /* audit0612:end */
+      "Машина в лизинге":"Mașină în leasing",
+      "Цена в объявлении неактуальна: это не стоимость авто. Точную цену под ключ уточним у менеджера.":"Prețul din anunț nu este actual: nu este costul mașinii. Prețul exact la cheie îl aflăm de la manager.",
+      "В лизинге · цена не актуальна":"În leasing · preț neactual",
       /* articles:start */
       "Все статьи": "Toate articolele",
       "Цены продаж по моделям →": "Prețuri de vânzare pe modele →",
@@ -7683,6 +7686,9 @@ window.__APEX_DICT = (function(){
       "Цена с доставкой и таможней":"Price with delivery and customs",
       "Связаться с менеджером":"Contact the manager",
       /* audit0612:end */
+      "Машина в лизинге":"Car is leased",
+      "Цена в объявлении неактуальна: это не стоимость авто. Точную цену под ключ уточним у менеджера.":"The listed price is not current — it is not the cost of the car. Ask the manager for the exact turnkey price.",
+      "В лизинге · цена не актуальна":"Leased · price not current",
       /* articles:start */
       "Все статьи": "All articles",
       "Цены продаж по моделям →": "Sale prices by model →",

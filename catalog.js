@@ -1006,6 +1006,8 @@
     if(car.seats) specs += specLi(I.seats, car.seats + " " + T("мест"), true);
     if(listing && listing.keys_available) specs += specLi(I.key, T("Ключи в наличии"), true);
     var price = listing && listing.price && listing.price.price > 0 ? {amt:listing.price.price, cur:listing.price.currency && listing.price.currency.name} : (listing && listing.current_bid != null ? {amt:listing.current_bid, cur:listing.price && listing.price.currency && listing.price.currency.name} : null);
+    var leasing = !CA && !!(listing && listing.is_leasing);
+    if(leasing) price = null;
     var priceLabel = listing && listing.is_auction && listing.current_bid != null ? T("Текущая ставка") : T(CA ? "Цена" : "Цена в Корее");
     var aucLine = "";
     if(CA){
@@ -1039,7 +1041,7 @@
         + '<div class="vcard__foot mt-auto flex items-end justify-between gap-3 border-t border-line pt-3">'
           + '<div class="vcard__pricebox flex min-w-0 items-end gap-5"><div class="min-w-0">'
             + '<p class="truncate text-[11.5px] text-ink-4">' + esc(priceLabel) + '</p>'
-            + '<div class="vcard__price-row flex items-center gap-2"><p class="vcard__price num whitespace-nowrap font-display text-[18px] font-semibold leading-tight tracking-tight text-ink" data-no-i18n="true"' + (price ? ' data-price-amt="' + price.amt + '" data-price-cur="' + esc(price.cur || "") + '"' : "") + '>' + (price ? esc(priceText(price.amt, price.cur)) : '<span class="vcard__noprice">' + esc(T("Цена по запросу")) + '</span>') + '</p></div>'
+            + '<div class="vcard__price-row flex items-center gap-2"><p class="vcard__price num whitespace-nowrap font-display text-[18px] font-semibold leading-tight tracking-tight text-ink" data-no-i18n="true"' + (price ? ' data-price-amt="' + price.amt + '" data-price-cur="' + esc(price.cur || "") + '"' : "") + '>' + (price ? esc(priceText(price.amt, price.cur)) : '<span class="vcard__noprice' + (leasing ? ' vcard__leasing' : '') + '">' + esc(T(leasing ? "В лизинге · цена не актуальна" : "Цена по запросу")) + '</span>') + '</p></div>'
           + (CA ? "" : '<p class="vcard__tk" data-tk="' + idx + '"></p>')
           + (aucLine ? '<p class="vcard__auc text-[11.5px] leading-snug text-ink-4" data-no-i18n="true">' + esc(aucLine) + '</p>' : "")
           + '</div></div>'

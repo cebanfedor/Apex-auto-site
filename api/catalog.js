@@ -159,6 +159,9 @@ async function buildSearchQuery(q, {forCount}){
     const raw = q.get(flag);
     if(raw === "1" || raw === "0") cat.qsPush(parts, flag, raw === "1");
   }
+  // Корея: машины в лизинге (≈5,5%) не показываем — цена в объявлении не цена авто (платёж/остаток), клиенты просят «авто за $200» (Федор 07.12.2026).
+  // Увидеть их можно только явным фильтром «В лизинге → Только лизинг» (is_leasing=1).
+  if(pickSrc(q) === "kr" && q.get("is_leasing") !== "1" && q.get("is_leasing") !== "0") cat.qsPush(parts, "is_leasing", false);
   for(const [uiKey, upKey] of [["keys_available", "keys_available"], ["manufacturer_certified", "is_manufacturer_certified"], ["has_inspections", "has_inspections"], ["has_history_reports", "has_history_reports"]]){
     const raw = q.get(uiKey);
     if(raw === "1" || raw === "0") cat.qsPush(parts, upKey, raw);

@@ -142,8 +142,10 @@
     if(!pr && CA && listing && !listing.archived) pr = {amount:0, cur:(listing.price && listing.price.currency && listing.price.currency.name) || "cad", label:T("Цена"), zero:true};
     return pr;
   }
+  function isLeasing(listing){ return !CA && !!(listing && listing.is_leasing); }
   function listingPrice(listing){
     if(!listing) return null;
+    if(isLeasing(listing)) return null;   // машина в лизинге: цена в объявлении — не цена авто (Федор 07.12.2026)
     if(CA){
       var o = olAuction(listing), ccur = (listing.price && listing.price.currency && listing.price.currency.name) || "cad";
       var st = Number(o.sd.starting_bid || o.oa.start_price || 0);
@@ -1354,12 +1356,15 @@
     var car = state.car, listing = state.listing;
     var pr = caPriceOrZero(listing), mp = pr ? moneyParts(pr.amount, pr.cur) : null;
     if(pr && pr.zero && mp) mp.sub = "";
+    var leasing = isLeasing(listing);
     var title = titleOf(car, listing) + (car.badge ? " " + car.badge : "");
     var msg = T("Здравствуйте! Интересует автомобиль.") + "\n" + T("Авто") + ": " + title + (car.vin ? "\nVIN: " + String(car.vin).toUpperCase() : "") + "\n" + pageUrl();
     var ms = ART.messengers || {};
     var tgIc = ms.Telegram ? ms.Telegram.svg : "", waIc = ms.WhatsApp ? ms.WhatsApp.svg : "";
     var html = '<section class="lot-buy">'
-      + '<div class="lot-price__head"><p class="lot-price__label">' + esc(pr ? pr.label : T(CA ? "Цена" : "Цена в Корее")) + '</p><p class="lot-price__value num" data-no-i18n="true">' + esc(mp ? mp.main : T("По запросу")) + '</p></div>'
+      + (leasing
+        ? '<div class="lot-leasing"><b class="lot-leasing__t">' + esc(T("Машина в лизинге")) + '</b><p class="lot-leasing__p">' + esc(T("Цена в объявлении неактуальна: это не стоимость авто. Точную цену под ключ уточним у менеджера.")) + '</p></div>'
+        : '<div class="lot-price__head"><p class="lot-price__label">' + esc(pr ? pr.label : T(CA ? "Цена" : "Цена в Корее")) + '</p><p class="lot-price__value num" data-no-i18n="true">' + esc(mp ? mp.main : T("По запросу")) + '</p></div>')
       + (mp && mp.sub ? '<p class="lot-price__sub num" data-no-i18n="true">' + esc(mp.sub) + '</p>' : "")
       + (listing && listing.archived ? '<p class="lot-price__sub lot-price__sub--sold">' + esc(T("Объявление снято с продажи")) + '</p>' : "")
       + (listing && listing.price && listing.price.negotiable ? '<p class="lot-price__sub">' + esc(T("Возможен торг")) + '</p>' : "")
