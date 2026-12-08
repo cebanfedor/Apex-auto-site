@@ -30,11 +30,13 @@ test("evaluate: Buy Now почти как ориентир — нет сигна
   assert.strictEqual(bg.evaluate(lot({buyNow:4800, currentBid:0, estimatedRetailValue:0}), BAND, null, NOW), null);
 });
 test("evaluate: низкая ставка за несколько часов до торгов", () => {
-  const near = lot({currentBid:2000, estimatedRetailValue:0, auctionDate:new Date(NOW + 3 * 3600e3).toISOString()});
+  const near = lot({timed:true, currentBid:2000, estimatedRetailValue:0, auctionDate:new Date(NOW + 3 * 3600e3).toISOString()});
   const d = bg.evaluate(near, BAND, null, NOW);
   assert.ok(d); assert.strictEqual(d.sig[0].kind, "bid");
   // та же ставка за сутки до торгов — ещё не сигнал (ставки растут к концу)
-  assert.strictEqual(bg.evaluate(lot({currentBid:2000, estimatedRetailValue:0, auctionDate:new Date(NOW + 10 * 3600e3).toISOString()}), BAND, null, NOW), null);
+  assert.strictEqual(bg.evaluate(lot({timed:true, currentBid:2000, estimatedRetailValue:0, auctionDate:new Date(NOW + 10 * 3600e3).toISOString()}), BAND, null, NOW), null);
+  // обычные онлайн-торги: низкая ставка перед аукционом — не сигнал
+  assert.strictEqual(bg.evaluate(lot({currentBid:2000, estimatedRetailValue:0, auctionDate:new Date(NOW + 3 * 3600e3).toISOString()}), BAND, null, NOW), null);
 });
 test("evaluate: запас до ACV", () => {
   const d = bg.evaluate(lot({estimatedRetailValue:40000, repairCost:2000, currentBid:0}), BAND, null, NOW);
@@ -78,4 +80,7 @@ test("reject: тяжёлый удар (торец + обе стороны) — �
 test("ubidFromEntries: макс. ставка непроданных прошлых раундов, без текущего", () => {
   const e = [{date:"2026-12-08T16:30:00", status:"not_sold", bid:2500}, {date:"2026-12-01T16:30:00", status:"not_sold", bid:6575}, {date:"2026-11-17T16:30:00", status:"not_sold", bid:6600}, {date:"2026-11-10T16:30:00", status:"sold", bid:9000}];
   assert.strictEqual(bg.ubidFromEntries(e, "2026-12-08T16:30:00Z", Date.parse("2026-12-08T10:00:00Z")), 6600);
+});
+test("evaluate: дешёвые лоты (середина вилки < $4 000) не считаются выгодными", () => {
+  assert.strictEqual(bg.evaluate(lot({buyNow:600, currentBid:0, estimatedRetailValue:0}), {p25:1400, p75:2200, median:1800}, null, NOW), null);
 });

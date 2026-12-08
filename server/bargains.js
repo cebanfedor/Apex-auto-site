@@ -13,6 +13,7 @@ const CFG = {
   minGapPct: 0.22,               // ориентир ниже средней цены похожих минимум на 22%
   minGapUsd: 1500,               // и минимум на $1500 в деньгах
   maxRepairToAcv: 0.30,          // оценка ремонта ≤ 30% ACV (если известна)
+  minMid: 4000,                  // середина вилки ориентира не ниже $4 000
   bidMaxOfBandHi: 1.0            // текущая ставка не выше верха вилки (иначе уже не выгодно)
 };
 
@@ -116,11 +117,15 @@ function evaluate(lot, band, typical, nowMs){
   if(!band || !(band.median > 0) || !(band.p25 > 0)) return null;
   nowMs = nowMs || Date.now();
   const lo = band.p25, hi = band.p75, mid = band.median;
+  if(mid < CFG.minMid) return null;   // дешёвые лоты (середина вилки < $4 000): экономия копеечная, риск разбитой машины высокий
   const bn = num(lot.buyNow), bid = num(lot.currentBid), acv = acvOf(lot), rep = trustedRep(lot);
   const left = Date.parse(lot.auctionDate || "") - nowMs;
   const sig = [];
   if(bn > 0 && bn <= lo * SIG.buyNowMax && mid - bn >= SIG.savingMin) sig.push({kind:"buynow", price:bn, saving:Math.round(mid - bn)});
-  if(bid > 0 && left > 0 && left <= SIG.bidWindowMs && bid <= lo * SIG.bidMax && mid - bid >= SIG.savingMin) sig.push({kind:"bid", price:bid, saving:Math.round(mid - bid)});
+  // 08.12.2026 (Федор: «убирай сигнал ставки»): у обычных онлайн-торгов ставка до аукциона — стартовая ($25–$250), цену решают в самом торге;
+  // ставке верим только у Timed (там ставки идут в реальном времени)
+  const bidMeaningful = !!lot.timed;
+  if(bidMeaningful && bid > 0 && left > 0 && left <= SIG.bidWindowMs && bid <= lo * SIG.bidMax && mid - bid >= SIG.savingMin) sig.push({kind:"bid", price:bid, saving:Math.round(mid - bid)});
   const ratio = acv > 0 ? (mid + rep) / acv : 0;
   if(acv >= SIG.acvMin && ratio > 0 && ratio <= SIG.acvRatioMax && acv - (mid + rep) >= SIG.acvMarginMin) sig.push({kind:"acv", acv, repair:rep, margin:Math.round(acv - (mid + rep)), ratio:+ratio.toFixed(2)});
   const res = num(lot.sellerReserve);
@@ -131,7 +136,7 @@ function evaluate(lot, band, typical, nowMs){
     sig.push({kind:"light", acv, repair:rep, margin:Math.round(acv - (mid + rep)), ratio:+((mid + rep) / acv).toFixed(2)});
   const t = typical && typical.count >= CFG.minSimilar && typical.trueMedian > 0 ? {avg:Math.round(typical.trueMedian), similar:typical.count} : null;
   // цена (выкуп / ставка / резерв) заметно ниже средней по архиву похожих проданных
-  const price = bn > 0 ? bn : bid > 0 ? bid : res;
+  const price = bn > 0 ? bn : res > 0 ? res : bidMeaningful ? bid : 0;
   if(t && price > 0 && price <= t.avg * SIG.archMax && t.avg - price >= SIG.archSaving) sig.push({kind:"arch", price, avg:t.avg, saving:t.avg - price, similar:t.similar});
   if(!sig.length) return null;
   if(bid > 0 && hi > 0 && bid > hi) return null;   // ставка уже выше вилки — не выгодно
