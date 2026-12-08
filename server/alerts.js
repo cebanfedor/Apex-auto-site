@@ -41,6 +41,10 @@ const TXT = {
     stopped: "Уведомления отключены. Включить снова можно на сайте.",
     startBare: "Откройте сайт apexauto.md/auctions, выберите фильтры и нажмите «Уведомлять о новых» — подключение произойдёт автоматически.",
     newHead: (n, name) => `🆕 Новые лоты по поиску «${name}»: ${n}`,
+    dealHead: (n, name) => `💎 Выгодные лоты${name ? " · " + name : ""}: ${n}`,
+    dealNote: "Ориентир — наша оценка, не гарантия: проверьте фото, повреждения и историю.",
+    dealWhy: {buynow:"Buy Now ниже ориентира", bid:"ставка сильно ниже ориентира", acv:"большой запас до оценки целой машины", reserve:"резерв продавца ниже ориентира", light:"лёгкий ремонт при низкой цене", arch:"дешевле похожих проданных"},
+    dealRef: "Ориентир",
     newCars: (n, name) => `🆕 Новые авто по поиску «${name}»: ${n}`,
     more: n => `…и ещё ${n}`,
     openAll: "Открыть все",
@@ -77,6 +81,10 @@ const TXT = {
     stopped: "Notificările au fost oprite. Le poți reactiva pe site.",
     startBare: "Deschide apexauto.md/auctions, alege filtrele și apasă „Notifică-mă de noutăți” — conectarea se face automat.",
     newHead: (n, name) => `🆕 Loturi noi pentru căutarea „${name}”: ${n}`,
+    dealHead: (n, name) => `💎 Loturi avantajoase${name ? " · " + name : ""}: ${n}`,
+    dealNote: "Estimarea este orientativă, nu o garanție: verificați pozele, daunele și istoricul.",
+    dealWhy: {buynow:"Buy Now sub estimare", bid:"oferta este mult sub estimare", acv:"marjă mare față de valoarea mașinii întregi", reserve:"rezerva vânzătorului sub estimare", light:"reparație ușoară la preț mic", arch:"mai ieftin decât cele similare vândute"},
+    dealRef: "Estimare",
     newCars: (n, name) => `🆕 Mașini noi pentru căutarea „${name}”: ${n}`,
     more: n => `…și încă ${n}`,
     openAll: "Deschide toate",
@@ -113,6 +121,10 @@ const TXT = {
     stopped: "Notifications are off. You can turn them on again on the site.",
     startBare: "Open apexauto.md/auctions, pick filters and press “Notify me about new lots” — connecting is automatic.",
     newHead: (n, name) => `🆕 New lots for your search “${name}”: ${n}`,
+    dealHead: (n, name) => `💎 Good-deal lots${name ? " · " + name : ""}: ${n}`,
+    dealNote: "The estimate is ours, not a guarantee: check the photos, damage and history.",
+    dealWhy: {buynow:"Buy Now below the estimate", bid:"bid far below the estimate", acv:"large margin vs. the intact-car value", reserve:"seller reserve below the estimate", light:"light repair at a low price", arch:"cheaper than similar sold cars"},
+    dealRef: "Estimate",
     newCars: (n, name) => `🆕 New cars for your search “${name}”: ${n}`,
     more: n => `…and ${n} more`,
     openAll: "Open all",
@@ -475,6 +487,16 @@ function create(deps){
     return `• <a href="${lotUrl(l.id)}">${esc(title)}</a>${l.vin ? ` · <code>${esc(l.vin)}</code>` : ""}${bid}${when}`;
   }
 
+  // «Выгодные лоты» (08.12.2026): строка лота с причиной выгоды (по битам api_lots.deal_mask)
+  function dealLine(l, lang){
+    const T = tx(lang), bg = require("./bargains");
+    const base = lotLine(l, lang);
+    const d = l.deal;
+    if(!d || !d.mask) return base;
+    const why = ["buynow", "bid", "reserve", "arch", "acv", "light"].filter(k => d.mask & bg.BIT[k]).map(k => (T.dealWhy || {})[k]).filter(Boolean);
+    const ref = d.lo > 0 && d.hi > 0 ? ` · ${T.dealRef} $${money(d.lo)}–$${money(d.hi)}` : "";
+    return `${base}${ref}${why.length ? `\n   ↳ ${esc(why.slice(0, 2).join("; "))}` : ""}`;
+  }
   const PREF_DEFAULT = {date:true, timed:true, day:true, hour:true, buynow:true, play:true, cars:true, digest:true};
   const localYmd = ms => new Date(ms).toLocaleDateString("en-CA", {timeZone:"Europe/Chisinau"});
   const localHour = ms => Number(new Date(ms).toLocaleString("en-GB", {timeZone:"Europe/Chisinau", hour:"2-digit", hour12:false}));
@@ -707,20 +729,26 @@ function create(deps){
       if(s.last_sent && now - Date.parse(s.last_sent) < SEARCH_MIN_GAP_MS) continue;
       const lang = link.lang || "ru", T = tx(lang);
       const p = new URLSearchParams(s.qs || "");
-      for(const k of ["page", "per_page", "lang", "firstSeenFrom"]) p.delete(k);
+      for(const k of ["page", "per_page", "lang", "firstSeenFrom", "dealSinceFrom"]) p.delete(k);
       const since = new Date(Date.parse(s.last_check) - 3000).toISOString();
       const startedAt = new Date().toISOString();
-      p.set("firstSeenFrom", since); p.set("per_page", "6"); p.set("page", "1");
-      if(!p.get("sort") || p.get("sort") === "smart") p.set("sort", "soon");
+      // подписка на «Выгодные» (deal=1): шлём лоты, которые СТАЛИ выгодными после прошлой проверки, а не просто новые
+      const isDeal = p.get("deal") === "1" || !!p.get("dealType");
+      if(isDeal){ p.set("dealSinceFrom", since); p.set("sort", "deal_best"); if(!p.get("tab")) p.set("tab", "soon"); }
+      else p.set("firstSeenFrom", since);
+      p.set("per_page", "6"); p.set("page", "1");
+      if(!isDeal && (!p.get("sort") || p.get("sort") === "smart")) p.set("sort", "soon");
       let res = null;
       try{ res = await searchFromDb(p); }catch(_){ res = null; }
       if(!res || !Array.isArray(res.items)){ out.searchErr++; continue; }   // база недоступна — курсор не двигаем
       const total = Number(res.total) || res.items.length;
       if(!res.items.length){ await patchSub(s.id, {last_check:startedAt}); continue; }
       const shown = res.items.slice(0, 5);
-      const back = new URLSearchParams(s.qs || ""); ["page", "per_page", "firstSeenFrom", "lang"].forEach(k => back.delete(k));
+      const back = new URLSearchParams(s.qs || ""); ["page", "per_page", "firstSeenFrom", "dealSinceFrom", "lang"].forEach(k => back.delete(k));
       const openUrl = `${SITE}/auctions${back.toString() ? "?" + back.toString() : ""}`;
-      const text = `${T.newHead(total, esc(s.name || ""))}\n\n${shown.map(l => lotLine(l, lang)).join("\n")}${total > shown.length ? `\n${T.more(total - shown.length)}` : ""}`;
+      const text = isDeal
+        ? `${T.dealHead(total, esc(s.name || ""))}\n\n${shown.map(l => dealLine(l, lang)).join("\n")}${total > shown.length ? `\n${T.more(total - shown.length)}` : ""}\n\n${T.dealNote}`
+        : `${T.newHead(total, esc(s.name || ""))}\n\n${shown.map(l => lotLine(l, lang)).join("\n")}${total > shown.length ? `\n${T.more(total - shown.length)}` : ""}`;
       const r = await send(link.chat_id, text, [{text:T.openAll, url:openUrl}], {push:true});
       // 27.10.2026 (QA-аудит): временный сбой Telegram (не блокировка) раньше всё равно двигал
       // last_check вперёд — новые лоты, попавшие в это окно, больше никогда не попадали бы в выдачу.
@@ -1026,7 +1054,7 @@ function create(deps){
       const rows = [];
       if(body.kind === "search"){
         const p = new URLSearchParams(String(body.qs || "").slice(0, 1500));
-        for(const k of ["page", "per_page", "lang", "firstSeenFrom"]) p.delete(k);
+        for(const k of ["page", "per_page", "lang", "firstSeenFrom", "dealSinceFrom"]) p.delete(k);
         if(["archived", "favorites"].includes(p.get("tab"))){ sendJson(response, 200, {ok:false, error:"tab_not_supported"}, NO); return true; }
         const catSrc = catSubOf(p.toString());
         if(catSrc) p.delete("sort");                      // каталог целых авто: всегда ищем по «новые», сортировка страницы не важна

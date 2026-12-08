@@ -39,7 +39,24 @@ test("evaluate: низкая ставка за несколько часов д�
 test("evaluate: запас до ACV", () => {
   const d = bg.evaluate(lot({estimatedRetailValue:40000, repairCost:2000, currentBid:0}), BAND, null, NOW);
   assert.ok(d); assert.strictEqual(d.sig[0].kind, "acv"); assert.strictEqual(d.sig[0].margin, 32400);
-  assert.strictEqual(bg.evaluate(lot({estimatedRetailValue:20000, repairCost:2000, currentBid:0}), BAND, null, NOW), null);   // (5600+2000)/20000 = 38%
+  // (5600+2000)/20000 = 38%: сигнала acv нет, зато при ремонте ≤12% ACV срабатывает «лёгкий ремонт»
+  const d2 = bg.evaluate(lot({estimatedRetailValue:20000, repairCost:2000, currentBid:0}), BAND, null, NOW);
+  assert.ok(d2); assert.deepStrictEqual(d2.sig.map(x => x.kind), ["light"]); assert.strictEqual(d2.mask, bg.BIT.light);
+  assert.strictEqual(bg.evaluate(lot({estimatedRetailValue:20000, repairCost:3000, currentBid:0}), BAND, null, NOW), null);   // ремонт 15% — не «лёгкий»
+});
+test("evaluate: резерв продавца ниже ориентира", () => {
+  const d = bg.evaluate(lot({sellerReserve:3500, estimatedRetailValue:0, currentBid:0}), BAND, null, NOW);
+  assert.ok(d); assert.strictEqual(d.sig[0].kind, "reserve"); assert.strictEqual(d.sig[0].saving, 2100);
+  assert.strictEqual(bg.evaluate(lot({sellerReserve:5400, estimatedRetailValue:0, currentBid:0}), BAND, null, NOW), null);   // резерв выше низа вилки
+});
+test("evaluate: цена ниже средней по архиву похожих (arch)", () => {
+  const d = bg.evaluate(lot({buyNow:4400, estimatedRetailValue:0, currentBid:0}), BAND, {count:20, trueMedian:7500}, NOW);
+  assert.ok(d); assert.ok(d.sig.some(x => x.kind === "arch")); assert.ok(d.mask & bg.BIT.arch); assert.ok(d.pct >= 1 && d.pct <= 99);
+});
+test("masksFor: перечисляет маски с нужными битами", () => {
+  const m = bg.masksFor(["buynow"]); assert.ok(m.includes(1) && m.includes(3) && !m.includes(2));
+  assert.strictEqual(bg.masksFor([]).length, 63);
+  assert.strictEqual(bg.topKind(bg.BIT.acv | bg.BIT.buynow), "buynow");
 });
 test("evaluate: ставка выше вилки — нет", () => {
   assert.strictEqual(bg.evaluate(lot({estimatedRetailValue:40000, currentBid:9000}), BAND, null, NOW), null);

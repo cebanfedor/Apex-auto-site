@@ -22,8 +22,9 @@ const JUNK_DOC = /non-?repairable|cert(ificate)?\s*of\s*destruction|junk|parts?\
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
 // Можно ли лот вообще рассматривать. Возвращает null (подходит) или короткую причину отказа.
-function reject(lot, nowMs){
+function reject(lot, nowMs, opts){
   nowMs = nowMs || Date.now();
+  const maxLead = (opts && opts.maxLeadMs) || CFG.maxLeadMs;
   if(!lot || !lot.id) return "no_id";
   if(String(lot.auction || "").toLowerCase() !== "copart" && String(lot.auction || "").toLowerCase() !== "iaai") return "auction";
   if(num(lot.year) < CFG.minYear) return "year";
@@ -33,7 +34,7 @@ function reject(lot, nowMs){
   const ms = Date.parse(lot.auctionDate || "");
   if(!Number.isFinite(ms)) return "no_date";
   if(ms - nowMs < CFG.minLeadMs) return "too_soon";
-  if(ms - nowMs > CFG.maxLeadMs) return "too_far";
+  if(ms - nowMs > maxLead) return "too_far";
   if(String(lot.condition || "").toLowerCase() !== "run_and_drives") return "not_running";
   const dmg = `${lot.primaryDamage || ""} ${lot.secondaryDamage || ""} ${lot.damage || ""}`;
   if(HEAVY.test(dmg)) return "heavy_damage";
@@ -79,7 +80,11 @@ function compsQuery(lot){
 // ориентир у «хороших» лотов выше средней, т.к. в средней есть и убитые машины):
 //  A) цена ниже ориентира: Buy Now ≤ 70% низа вилки (можно взять сразу), либо за ≤6 ч до торгов ставка ≤ 50% низа вилки, запас ≥ $1000;
 //  B) запас до ACV: (ориентир + оценка ремонта) ≤ 25% ACV и запас ≥ $8000 (обычно отношение 0.28–0.45, медиана 0.35) — целая машина стоит намного больше, чем мы за неё заплатим.
-const SIG = {buyNowMax: 0.7, bidMax: 0.5, bidWindowMs: 6 * 3600e3, acvRatioMax: 0.25, acvMarginMin: 8000, acvMin: 12000, savingMin: 1000};   // пороги по debug-прогону 06.12: при 0.85/0.35 срабатывало ~50% лотов
+// 08.12.2026 (Федор: «увеличить список вариантов выгодных»): + резерв продавца ниже ориентира, лёгкий ремонт, цена ниже средней по архиву похожих.
+// Биты в api_lots.deal_mask (фильтр «Выгодные» на сайте и подписки в Telegram).
+const BIT = {buynow:1, bid:2, acv:4, reserve:8, light:16, arch:32};
+const KINDS = Object.keys(BIT);
+const SIG = {reserveSaving: 1500, lightRepairMax: 0.12, lightRatioMax: 0.40, lightMargin: 5000, lightAcvMin: 10000, archMax: 0.65, archSaving: 1500, buyNowMax: 0.7, bidMax: 0.5, bidWindowMs: 6 * 3600e3, acvRatioMax: 0.25, acvMarginMin: 8000, acvMin: 12000, savingMin: 1000};   // пороги по debug-прогону 06.12: при 0.85/0.35 срабатывало ~50% лотов
 function acvOf(lot){
   const a = num(lot.estimatedRetailValue);
   if(a > 1000) return a;
@@ -97,10 +102,25 @@ function evaluate(lot, band, typical, nowMs){
   if(bid > 0 && left > 0 && left <= SIG.bidWindowMs && bid <= lo * SIG.bidMax && mid - bid >= SIG.savingMin) sig.push({kind:"bid", price:bid, saving:Math.round(mid - bid)});
   const ratio = acv > 0 ? (mid + rep) / acv : 0;
   if(acv >= SIG.acvMin && ratio > 0 && ratio <= SIG.acvRatioMax && acv - (mid + rep) >= SIG.acvMarginMin) sig.push({kind:"acv", acv, repair:rep, margin:Math.round(acv - (mid + rep)), ratio:+ratio.toFixed(2)});
+  const res = num(lot.sellerReserve);
+  // резерв продавца ниже низа вилки: лот уйдёт около резерва, а не по ожидаемой цене
+  if(res > 0 && res <= lo && mid - res >= SIG.reserveSaving) sig.push({kind:"reserve", price:res, saving:Math.round(mid - res)});
+  // лёгкий ремонт при дешёвом ориентире: целая машина стоит намного больше, а чинить почти нечего (не дублируем сигнал acv)
+  if(!sig.some(x => x.kind === "acv") && rep > 0 && acv >= SIG.lightAcvMin && rep / acv <= SIG.lightRepairMax && mid / acv <= SIG.lightRatioMax && acv - (mid + rep) >= SIG.lightMargin)
+    sig.push({kind:"light", acv, repair:rep, margin:Math.round(acv - (mid + rep)), ratio:+((mid + rep) / acv).toFixed(2)});
+  const t = typical && typical.count >= CFG.minSimilar && typical.trueMedian > 0 ? {avg:Math.round(typical.trueMedian), similar:typical.count} : null;
+  // цена (выкуп / ставка / резерв) заметно ниже средней по архиву похожих проданных
+  const price = bn > 0 ? bn : bid > 0 ? bid : res;
+  if(t && price > 0 && price <= t.avg * SIG.archMax && t.avg - price >= SIG.archSaving) sig.push({kind:"arch", price, avg:t.avg, saving:t.avg - price, similar:t.similar});
   if(!sig.length) return null;
   if(bid > 0 && hi > 0 && bid > hi) return null;   // ставка уже выше вилки — не выгодно
-  const t = typical && typical.count >= CFG.minSimilar && typical.trueMedian > 0 ? {avg:Math.round(typical.trueMedian), similar:typical.count} : null;
-  return {lo, hi, mid, bid, bn, left, sig, typical:t, score:Math.max(...sig.map(x => x.saving || x.margin || 0))};
+  let mask = 0, pct = 0;
+  for(const x of sig){
+    mask |= BIT[x.kind];
+    const p = x.kind === "acv" || x.kind === "light" ? x.margin / Math.max(1, acv) : x.kind === "arch" ? x.saving / Math.max(1, t.avg) : x.saving / Math.max(1, mid);
+    pct = Math.max(pct, Math.round(p * 100));
+  }
+  return {lo, hi, mid, bid, bn, left, sig, typical:t, mask, pct:Math.max(1, Math.min(99, pct)), score:Math.max(...sig.map(x => x.saving || x.margin || 0))};
 }
 // для debug: показатели лота без решения
 function metrics(lot, band, nowMs){
@@ -132,6 +152,9 @@ function message(lot, d){
   for(const x of d.sig){
     if(x.kind === "buynow") L.push(`🟢 Buy Now ${usd(x.price)} — ниже ориентира, можно взять сразу (запас ≈ ${usd(x.saving)})`);
     else if(x.kind === "bid") L.push(`🟢 Ставка ${usd(x.price)} за несколько часов до торгов — сильно ниже ориентира`);
+    else if(x.kind === "reserve") L.push(`🟢 Резерв продавца ${usd(x.price)} ниже ориентира — лот может уйти около резерва (запас ≈ ${usd(x.saving)})`);
+    else if(x.kind === "arch") L.push(`🟢 ${usd(x.price)} против средней ${usd(x.avg)} по ${x.similar} проданным похожим`);
+    else if(x.kind === "light") L.push(`🟠 Лёгкий ремонт (${usd(x.repair)}) при цене целой ${usd(x.acv)} — запас ≈ ${usd(x.margin)}`);
     else L.push(`🟠 Запас до ACV: оценка целой машины ${usd(x.acv)}, ориентир${x.repair ? " + ремонт" : ""} ≈ ${usd(d.mid + x.repair)} → запас ≈ ${usd(x.margin)} (${Math.round(x.ratio * 100)}% от ACV)`);
   }
   if(d.typical) L.push(`Похожие проданные (${d.typical.similar} шт., любое состояние): в среднем ${usd(d.typical.avg)}`);
@@ -140,4 +163,18 @@ function message(lot, d){
   return L.join("\n");
 }
 
-module.exports = {CFG, SIG, reject, compsQuery, evaluate, metrics, message};
+// Все значения маски, где выставлен хотя бы один из выбранных видов (PostgREST не умеет битовые операции — перечисляем).
+function masksFor(kinds){
+  let want = 0;
+  for(const k of kinds || []) if(BIT[k]) want |= BIT[k];
+  if(!want) want = 63;
+  const out = [];
+  for(let m = 1; m < 64; m++) if(m & want) out.push(m);
+  return out;
+}
+// Короткая причина для карточки/уведомления клиента (главная причина — по приоритету)
+const PRIORITY = ["buynow", "bid", "reserve", "arch", "acv", "light"];
+function kindsOf(mask){ return KINDS.filter(k => mask & BIT[k]); }
+function topKind(mask){ return PRIORITY.find(k => mask & BIT[k]) || ""; }
+
+module.exports = {CFG, SIG, BIT, KINDS, reject, compsQuery, evaluate, metrics, message, masksFor, kindsOf, topKind};

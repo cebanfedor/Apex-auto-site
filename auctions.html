@@ -44,7 +44,7 @@
   <link rel="preload" href="/assets/fonts/onest-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <script src="auc-early.js?v=2"></script>
   <link rel="stylesheet" href="/styles.css?v=v593">
-  <link rel="stylesheet" href="/auctions.css?v=v688">
+  <link rel="stylesheet" href="/auctions.css?v=v689">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -172,6 +172,7 @@
           <button type="button" data-tab="soon">Сегодня и завтра</button>
           <button type="button" data-tab="buy_now">Купить сейчас</button>
           <button type="button" class="timedTabV2" id="quickTimedV1" aria-pressed="false">Timed аукцион</button>
+          <button type="button" class="dealTabV1" id="quickDealV1" aria-pressed="false">💎 Выгодные</button>
           <button type="button" class="archiveTabV2" data-tab="archived">Архив</button>
           <button type="button" class="favTabV2" data-tab="favorites">★ Избранное<span id="favCount"></span></button>
         </section>
@@ -190,6 +191,7 @@
             <ul class="sortDropMenuV1" id="sortDropMenuV1" hidden>
               <li class="sortOptV1 sortOptActiveV1" data-sort="smart">Рекомендованные</li>
               <li class="sortOptV1" data-sort="soon">Скоро торги</li>
+              <li class="sortOptV1" data-sort="deal_best">Самые выгодные</li>
               <li class="sortOptV1" data-sort="date_asc">Дата аукциона 1-9</li>
               <li class="sortOptV1" data-sort="date_desc">Дата аукциона 9-1</li>
               <li class="sortOptV1" data-sort="year_asc">Год 1-9</li>
@@ -411,6 +413,19 @@
                 <label class="optV2"><input type="checkbox" name="lotStatus" value="6"><span>Продан</span></label>
               </div>
             </details>
+            <details open class="fSecV2" id="dealSecV1"><summary>💎 Выгодные лоты</summary>
+              <div class="optListV2">
+                <label class="optV2"><input type="checkbox" name="deal" value="1"><span>Только выгодные</span></label>
+                <label class="optV2"><input type="checkbox" name="dealType" value="buynow"><span>Buy Now ниже ориентира</span></label>
+                <label class="optV2"><input type="checkbox" name="dealType" value="bid"><span>Ставка сильно ниже ориентира</span></label>
+                <label class="optV2"><input type="checkbox" name="dealType" value="reserve"><span>Резерв продавца ниже ориентира</span></label>
+                <label class="optV2"><input type="checkbox" name="dealType" value="acv"><span>Большой запас до ACV</span></label>
+                <label class="optV2"><input type="checkbox" name="dealType" value="light"><span>Лёгкий ремонт при низкой цене</span></label>
+                <label class="optV2"><input type="checkbox" name="dealType" value="arch"><span>Дешевле похожих проданных</span></label>
+              </div>
+              <p class="dealHintV1">Наша оценка, не гарантия: проверяйте фото и историю.</p>
+              <button type="button" class="dealSubBtnV1" id="dealSubBtnV1">🔔 Уведомлять о выгодных в Telegram</button>
+            </details>
             <details open class="fSecV2"><summary>Статус продажи</summary>
               <div class="optListV2">
                 <label class="optV2"><input type="checkbox" name="saleStatus" value="no_reserve"><span>Без резерва</span></label>
@@ -571,10 +586,10 @@
   <!-- i18n перед auctions.js: auctions.js рендерит лот сразу при загрузке
        (defer, DOM уже готов), и ему нужен window.i18nT/APEX_LANG заранее,
        иначе детали лота рендерятся по-русски до перевода. -->
-  <script src="/i18n.js?v=multilang-v667" defer></script>
+  <script src="/i18n.js?v=multilang-v668" defer></script>
   <script src="/cab-sync.js?v=v4" defer></script>
   <script src="/damage-art.js?v=v2" defer></script>
-<script src="/auctions.js?v=auctions-v537" defer></script>
+<script src="/auctions.js?v=auctions-v538" defer></script>
   <script src="/site-content.js?v=admin-v168" defer></script>
 
 <!-- Exit-intent popup -->

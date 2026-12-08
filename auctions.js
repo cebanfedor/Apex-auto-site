@@ -378,6 +378,8 @@
     if(st && st.value) add(`${L("Штат / провинция")}: ${byId("filterStateV2")?.value || st.value}`, () => { clear(st, byId("filterStateV2")); });
     boxes("lotStatus", "Статус лота");
     boxes("saleStatus", "Статус продажи");
+    if(form.querySelector('input[name="deal"]:checked')) add("💎 " + L("Выгодные лоты"), () => { form.querySelector('input[name="deal"]').checked = false; });
+    boxes("dealType", "Выгодные");
     const d1 = val("auctionDateFrom"), d2 = val("auctionDateTo");
     if(d1 || d2) add(`${L("Дата аукциона")}: ${d1 || "…"} – ${d2 || "…"}`, () => { clear(form.elements.auctionDateFrom, form.elements.auctionDateTo); document.querySelectorAll(".dateQuickV2 button.active").forEach(b => b.classList.remove("active")); });
     return chips;
@@ -780,7 +782,7 @@ function alertable(lot){
     const form = $("#auctionFiltersForm");
     const params = new URLSearchParams(new FormData(form));
     // Мультивыбор (топливо, статус лота): чекбоксы одного имени → «4,3» одним параметром.
-    for(const name of ["fuel", "lotStatus", "body", "vehicleType", "drive", "transmission", "cylinders", "color", "sellerKind", "country", "condition", "saleStatus"]){
+    for(const name of ["fuel", "lotStatus", "body", "vehicleType", "drive", "transmission", "cylinders", "color", "sellerKind", "country", "condition", "saleStatus", "dealType"]){
       const vals = params.getAll(name).filter(Boolean);
       params.delete(name);
       if(vals.length) params.set(name, vals.join(","));
@@ -1695,6 +1697,25 @@ function alertable(lot){
     return {isSold, finalBid, onApproval, notSold, highBid};
   }
 
+  // «Выгодные лоты» (08.12.2026): метка на фото и причина. lot.deal = {mask, pct, lo, hi} приходит из поиска (api_lots.deal_*), только у ближайших торгов.
+  const DEAL_BITS = {buynow:1, bid:2, acv:4, reserve:8, light:16, arch:32};
+  const DEAL_WHY = {buynow:"Buy Now ниже ориентира", bid:"Ставка сильно ниже ориентира", reserve:"Резерв продавца ниже ориентира", arch:"Дешевле похожих проданных", acv:"Большой запас до ACV", light:"Лёгкий ремонт при низкой цене"};
+  function dealReasons(lot){
+    const m = Number(lot && lot.deal && lot.deal.mask) || 0;
+    return ["buynow", "bid", "reserve", "arch", "acv", "light"].filter(k => m & DEAL_BITS[k]).map(k => L(DEAL_WHY[k]));
+  }
+  function dealBadge(lot){
+    const r = dealReasons(lot);
+    if(!r.length) return "";
+    return `<span class="dbDealTagV1" title="${escapeHtml(r.join("; "))}">💎 ${L("Выгодно")}</span>`;
+  }
+  function dealLine(lot){
+    const r = dealReasons(lot);
+    if(!r.length) return "";
+    const d = lot.deal || {};
+    const ref = d.lo > 0 && d.hi > 0 ? ` · ${L("Ориентир")} ${money(d.lo)}–${money(d.hi)}` : "";
+    return `<div class="dbDealLineV1"><b>${escapeHtml(r.slice(0, 2).join(" · "))}</b>${ref}</div>`;
+  }
   function renderCard(lot, idx){
     const title = lotTitle(lot);
     const [liveLabel, liveTone] = dbLive(lot);
@@ -1727,6 +1748,7 @@ function alertable(lot){
           ${lot.image ? `<img src="${escapeHtml(cardImg(lot.image))}" data-full="${escapeHtml(lot.image)}" alt="${escapeHtml(title)}" ${idx < 2 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="dbSlideImg">` : `<span class="dbNoPhoto">${L("Нет фото")}</span>`}
         </a>
         ${exportBan(lot) ? `<span class="dbExportTagV1">${L("Экспорт запрещён")}</span>` : ""}
+        ${dealBadge(lot)}
         <span class="dbBadgesRowV3"><span class="dbAuc">${escapeHtml(lot.auction.toUpperCase())}</span>${caFlagBadge(lot)}${hasVideo(lot) ? `<span class="dbVideoBadgeV3">▶ ${L("Видео")}</span>` : ""}</span>
         <span class="dbPhotoCount">1/${escapeHtml(String(photos))}</span>
         ${photos > 1 ? `<span class="dbPhotoBarV1" aria-hidden="true"><i style="width:${(100 / photos).toFixed(3)}%"></i></span>` : ""}
@@ -1785,6 +1807,7 @@ function alertable(lot){
           })()}
           ${liveLabel ? `<span class="dbLive ${liveTone}">${dbIco("clock")}${escapeHtml(liveLabel)}</span>` : ""}
         </div>
+        ${dealLine(lot)}
         <div class="dbPriceWrap">
           <div class="dbPriceBox${isSold ? " dbPriceSold" : ""}">
             <span>${priceLabel}</span>
@@ -3029,6 +3052,12 @@ function alertable(lot){
     }catch(e){ try{ sessionStorage.removeItem(SNAP_KEY); }catch(_){} }
   }
   // Быстрая кнопка «Timed аукцион» = фильтр «Статус продажи: Timed» одним кликом (тот же серверный фильтр, что в панели фильтров).
+  // Быстрая кнопка «💎 Выгодные» = флажок «Только выгодные» (deal=1) + сортировка «Самые выгодные»
+  function syncQuickDeal(){
+    const btn = document.getElementById("quickDealV1"); if(!btn) return;
+    const on = !!document.querySelector('#auctionFiltersForm input[name="deal"]:checked');
+    btn.classList.toggle("active", on); btn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
   function syncQuickTimed(){
     const btn = document.getElementById("quickTimedV1"); if(!btn) return;
     const on = [...document.querySelectorAll('input[name="saleStatus"]:checked')].map(x => x.value).join(",") === "timed";
@@ -3136,7 +3165,7 @@ function alertable(lot){
     }finally{
       if(reqId === state.loadSeq){
         state.loading = false;
-        syncQuickTimed(); try{ window.syncQuickChips && window.syncQuickChips(); }catch(_){}
+        syncQuickTimed(); syncQuickDeal(); try{ window.syncQuickChips && window.syncQuickChips(); }catch(_){}
         if(!append){ try{ msApi.refreshFacets && msApi.refreshFacets(); }catch(e){} }
         clearTimeout(state.dimTimer);
         $("#auctionCards").classList.remove("lotsRefreshingV1");
@@ -6590,6 +6619,37 @@ function alertable(lot){
       });
       window.syncQuickChips();
     }
+    document.getElementById("quickDealV1")?.addEventListener("click", () => {
+      const cb = document.querySelector('#auctionFiltersForm input[name="deal"]'); if(!cb) return;
+      const turnOn = !cb.checked;
+      cb.checked = turnOn;
+      if(!turnOn) document.querySelectorAll('#auctionFiltersForm input[name="dealType"]').forEach(x => { x.checked = false; });
+      const sel = $("#auctionSort");
+      if(sel){
+        const key = turnOn ? "deal_best" : "soon";
+        sel.value = key;
+        const opt = document.querySelector(`#sortDropMenuV1 .sortOptV1[data-sort="${key}"]`);
+        const lbl = document.getElementById("sortDropLabelV1"); if(lbl && opt) lbl.textContent = opt.textContent.trim();
+        document.querySelectorAll("#sortDropMenuV1 .sortOptV1").forEach(el => el.classList.toggle("sortOptActiveV1", el.dataset.sort === key));
+      }
+      if(turnOn && ["archived", "favorites"].includes(state.tab)){
+        state.tab = "all";
+        document.querySelectorAll("[data-tab]").forEach(item => item.classList.toggle("active", item.dataset.tab === "all"));
+      }
+      syncQuickDeal();
+      state.page = 1; state.displayPage = 1; exitDiscovery();
+      $("#auctionFiltersForm").requestSubmit();
+    });
+    // «Уведомлять о выгодных в Telegram» (подписка на фильтр deal=1 с текущими марками/бюджетом/типами; уведомления — о лотах, которые СТАЛИ выгодными)
+    document.getElementById("dealSubBtnV1")?.addEventListener("click", () => {
+      const p = new URLSearchParams(alertQs());
+      ["page", "per_page", "sort", "tab"].forEach(k => p.delete(k));
+      p.set("deal", "1");
+      const types = [...document.querySelectorAll('#auctionFiltersForm input[name="dealType"]:checked')].map(x => x.value);
+      if(types.length) p.set("dealType", types.join(",")); else p.delete("dealType");
+      const nm = [L("Выгодные лоты")].concat(activeChips.map(c => c.label).filter(l => !/выгодн|deal/i.test(l))).join(" · ").slice(0, 110);
+      alertSubscribe("search", {qs:p.toString(), name:nm});
+    });
     document.getElementById("quickTimedV1")?.addEventListener("click", () => {
       const btn = document.getElementById("quickTimedV1"), on = btn.classList.contains("active");
       document.querySelectorAll('input[name="saleStatus"]').forEach(x => { x.checked = false; });

@@ -2350,6 +2350,7 @@ function sortItems(items, sort, {pastTab = false} = {}){
   // (как DreamBid Date 1-9). Чистое возрастание ставило бы прошедшие наверх.
   if(sort === "date_asc")     return sortItems(list, "soon", {pastTab});
   if(sort === "date_desc")    return list.sort((a, b) => (a.auctionDate || "") > (b.auctionDate || "") ? -1 : 1);
+  if(sort === "deal_best")    return list.sort((a, b) => ((b.deal && b.deal.pct) || 0) - ((a.deal && a.deal.pct) || 0));
   if(sort === "year_asc")     return list.sort((a, b) => (a.year || 0) - (b.year || 0));
   if(sort === "year_desc")    return list.sort((a, b) => (b.year || 0) - (a.year || 0));
   if(sort === "mileage_asc")  return list.sort((a, b) => (a.odometer || 0) - (b.odometer || 0));
@@ -3562,7 +3563,8 @@ async function searchFromDb(query){
   const p = new URLSearchParams();
   const fxOk = await fuelXReady();
   const trimOk = fxOk && await trimColReady();
-  p.set("select", "id,sale_date," + (fxOk ? "payload,fuel_x,fuel_src" + (trimOk ? ",vin_trim" : "") : "payload"));   // id/sale_date — для demoteRelistedCopies
+  const dealOk = await dealColReady();
+  p.set("select", "id,sale_date," + (fxOk ? "payload,fuel_x,fuel_src" + (trimOk ? ",vin_trim" : "") : "payload") + (dealOk ? ",deal_mask,deal_pct,deal_lo,deal_hi,deal_since" : ""));   // id/sale_date — для demoteRelistedCopies
   const ands = [];
   // Страховка от Encar/Кореи, попавшей в базу до доменного фильтра синка
   // 06.12.2026: у редких типов техники (мото/ATV/спец.) эта страховка (OR по country) меняла план запроса и роняла его по таймауту 8 с (замер: 9 с против 0,5 с без неё)
@@ -3572,6 +3574,20 @@ async function searchFromDb(query){
   // Внутреннее: «новые лоты» для уведомлений (first_seen проставляет БД при первой вставке лота)
   const firstSeenFrom = query.get("firstSeenFrom");
   if(firstSeenFrom && Number.isFinite(Date.parse(firstSeenFrom))) ands.push(`first_seen.gte.${new Date(firstSeenFrom).toISOString()}`);
+
+  // «Выгодные лоты» (08.12.2026): deal=1 [+ dealType=buynow,bid,acv,reserve,light,arch]; внутреннее dealSinceFrom — «стал выгодным после» (уведомления).
+  // Оценку считает крон dealindex (deal_at не старше 12 ч, торги впереди); без колонок — пустая выдача.
+  const dealOn = query.get("deal") === "1" || !!query.get("dealType") || !!query.get("dealSinceFrom");
+  if(dealOn){
+    if(!dealOk){ ands.push("id.eq.__no_deals__"); }
+    else{
+      const types = String(query.get("dealType") || "").split(",").map(x => x.trim()).filter(Boolean);
+      const bgd = require("../server/bargains");
+      ands.push(`deal_mask.in.(${bgd.masksFor(types).join(",")})`, `deal_at.gte.${new Date(Date.now() - 12 * 3600e3).toISOString()}`);
+      const dsf = query.get("dealSinceFrom");
+      if(dsf && Number.isFinite(Date.parse(dsf))) ands.push(`deal_since.gte.${new Date(dsf).toISOString()}`);
+    }
+  }
 
   // Feduk SmartSelect: без перекупов (resale: 1 — многократно выставлялся, 2 — уже продавался). Непроверенные (null) показываем.
   if(query.get("smart") === "1") ands.push("or(resale.is.null,resale.eq.0)");
@@ -3894,7 +3910,8 @@ async function searchFromDb(query){
     // обслужить не может → сортировка 600k строк в памяти → таймаут → live-фолбэк на 10 секунд.
     mileage_asc:"odometer_mi.asc", mileage_desc:"odometer_mi.desc",
     price_asc:tab === "archived" ? "final_bid.asc" : "current_bid.asc", price_desc:tab === "archived" ? "final_bid.desc" : "current_bid.desc",   // архив — по цене продажи
-    buy_now_asc:"buy_now.asc", buy_now_desc:"buy_now.desc"
+    buy_now_asc:"buy_now.asc", buy_now_desc:"buy_now.desc",
+    deal_best:"deal_pct.desc.nullslast"   // «Самые выгодные» (только с deal=1)
   };
   // В каталоге показываем ВСЁ, что даёт API (решение Федора, 22.09.2026): никаких отсечений по
   // «пробегу 0», «году 0», дешёвому Buy Now и т.п. — скрывать часть лотов можно только в
@@ -4084,7 +4101,7 @@ async function searchFromDb(query){
   try{ const before = rows.length; rows = await demoteRelistedCopies(rows); total = Math.max(0, total - (before - rows.length)); }catch(_){}
   return {
     _db:true,
-    items:rows.filter(r => r.payload && !(_vtRare && (/^copart-99\d{7}$/.test(String(r.id || "")) || Number(r.payload.statusId) === 6))).map(r => { const l = sanitizeStoredLot(r.payload); l.title = powertrain.cleanTitle(l.title); if(r.fuel_x){ l.fuelKind = r.fuel_x; l.fuelSrc = r.fuel_src || 0; } if(r.vin_trim !== undefined && r.vin_trim !== null){ l.title = powertrain.fullTitle(l.title, {trim:r.vin_trim, kind:l.fuelKind === 3 && l.fuelSrc !== 4 ? 3 : l.fuelKind}); } return l; }),
+    items:rows.filter(r => r.payload && !(_vtRare && (/^copart-99\d{7}$/.test(String(r.id || "")) || Number(r.payload.statusId) === 6))).map(r => { const l = sanitizeStoredLot(r.payload); l.title = powertrain.cleanTitle(l.title); if(r.fuel_x){ l.fuelKind = r.fuel_x; l.fuelSrc = r.fuel_src || 0; } if(r.deal_mask){ l.deal = {mask:r.deal_mask, pct:r.deal_pct || 0, lo:r.deal_lo || 0, hi:r.deal_hi || 0}; } if(r.vin_trim !== undefined && r.vin_trim !== null){ l.title = powertrain.fullTitle(l.title, {trim:r.vin_trim, kind:l.fuelKind === 3 && l.fuelSrc !== 4 ? 3 : l.fuelKind}); } return l; }),
     total,
     page,
     perPage,
@@ -5134,6 +5151,16 @@ async function sellerKindReady(){
   sellerKindState = {ok, at:Date.now()};
   return ok;
 }
+// «Выгодные лоты» (08.12.2026): колонки api_lots.deal_* (миграция supabase/migrations/20261208_deals.sql). Без них фильтр deal=1 отдаёт пустую выдачу, остальное работает.
+let dealColState = {ok:false, at:0};
+async function dealColReady(){
+  const ttl = dealColState.ok ? 600e3 : 60e3;
+  if(Date.now() - dealColState.at < ttl) return dealColState.ok;
+  let ok = false;
+  try{ await syncSbFetch(`/api_lots?select=deal_mask,deal_pct,deal_lo,deal_hi,deal_at,deal_since&limit=1`); ok = true; }catch(_){ ok = false; }
+  dealColState = {ok, at:Date.now()};
+  return ok;
+}
 async function liveColReady(){
   const ttl = liveColState.ok ? 600e3 : 60e3;
   if(Date.now() - liveColState.at < ttl) return liveColState.ok;
@@ -5854,6 +5881,146 @@ async function runBargainScan(opts){
       body:JSON.stringify({k:"bargains", v:{cursor:(cursor + BARGAIN_PER_RUN) % BARGAIN_MAKES.length, sent, day:ymd, dayN:dayN + sentNow, at:new Date(now).toISOString()}, updated_at:new Date(now).toISOString()})}).catch(() => {});
   }
   out.deals = out.deals.map(x => { const {_lot, _d, ...rest} = x; return rest; });
+  out.ms = Date.now() - started;
+  return out;
+}
+
+// ───────────────────────────────────────────────────────────────────────────
+// Индекс «Выгодных лотов» (08.12.2026, Федор: «больше вариантов выгодных; фильтр на сайте и подписка в Telegram»).
+// Крон dealindex: за тик одна страница ближайших торгов (≤48 ч, США, 2018+, на ходу, Clean Select, без запретов экспорта) + обновление уже
+// найденных. Для кандидатов считаем «Ориентир ставки» (computeCompsForQ) и сигналы server/bargains.js → api_lots.deal_mask/deal_pct/deal_lo/deal_hi.
+// Фильтр сайта и уведомления клиентов читают эти колонки (поиск не считает ничего на лету).
+const DEAL_INDEX_LEAD_MS = 48 * 3600e3;
+async function dealLotsByIds(ids){
+  if(!ids.length) return [];
+  const rows = await syncSbFetch(`/api_lots?id=in.(${ids.map(x => `"${String(x).replace(/[^a-z0-9_-]/gi, "")}"`).join(",")})&select=id,payload,fuel_x,fuel_src,deal_mask,deal_since`).catch(() => []);
+  return (rows || []).filter(r => r && r.payload).map(r => { const l = sanitizeStoredLot(r.payload); l.title = powertrain.cleanTitle(l.title); if(r.fuel_x){ l.fuelKind = r.fuel_x; l.fuelSrc = r.fuel_src || 0; } l._dealPrev = {mask:r.deal_mask || 0, since:r.deal_since || null}; return l; });
+}
+// Оценка одного лота → {mask, pct, lo, hi} или {mask:0}
+async function dealEvaluateLot(lot, now){
+  const bg = require("../server/bargains");
+  const shim = obj => ({get:k => (obj[k] != null && obj[k] !== "" ? String(obj[k]) : null)});
+  const q = shim(bg.compsQuery(lot));
+  const band = await computeCompsForQ(q);
+  if(!band || !(band.median > 0)) return {mask:0, noBand:true};
+  let d = bg.evaluate(lot, band, null, now);
+  // «похожие проданные» нужны для сигнала arch — считаем только если цена вообще есть (иначе arch невозможен)
+  if(Number(lot.buyNow) > 0 || Number(lot.currentBid) > 0 || Number(lot.sellerReserve) > 0){
+    try{
+      const makeId = String(lot.makeId), modelId = String(lot.modelId), yearG = Number(lot.year) || 0;
+      const pool = await fetchSoldComps(makeId, modelId);
+      const g = await resolveGenRange(modelId, yearG, "");
+      const typical = (pool && pool.length && g && g.genFrom) ? computeComps(pool, {modelId:Number(modelId) || 0, year:yearG, odometer:String(lot.odometer || ""), fuelId:fuelTextToId(resolveFuelText(q)), genFrom:g.genFrom, genTo:g.genTo, cq:"mid"}) : null;
+      d = bg.evaluate(lot, band, typical, now) || d;
+    }catch(_){}
+  }
+  if(!d) return {mask:0, lo:band.p25, hi:band.p75};
+  return {mask:d.mask, pct:d.pct, lo:Math.round(d.lo), hi:Math.round(d.hi)};
+}
+async function dealSave(lot, res, now){
+  const nowIso = new Date(now).toISOString();
+  const prev = lot._dealPrev || {mask:0, since:null};
+  const body = {deal_mask:res.mask || 0, deal_pct:res.mask ? res.pct || 0 : 0, deal_lo:res.lo ? Math.round(res.lo) : null, deal_hi:res.hi ? Math.round(res.hi) : null, deal_at:nowIso,
+    deal_since:res.mask ? (prev.mask ? prev.since : nowIso) : null};
+  await syncSbFetch(`/api_lots?id=eq.${encodeURIComponent(lot.id)}`, {method:"PATCH", headers:{prefer:"return=minimal"}, body:JSON.stringify(body)}).catch(() => {});
+}
+async function mapPool(items, n, fn){
+  let i = 0;
+  await Promise.all(Array.from({length:Math.min(n, items.length)}, async () => { while(i < items.length){ const x = items[i++]; await fn(x); } }));
+}
+// Бэктест сигналов по архиву проданных (админ): для сигналов, которые можно проверить по цене продажи (acv, light, reserve),
+// сравниваем реальный финал с вилкой ориентира. Ограничение: пул продаж включает и сам лот (небольшая утечка), ставки/Buy Now до торгов в архиве нет.
+async function runDealBacktest(opts){
+  const bg = require("../server/bargains");
+  const started = Date.now(), n = Math.max(5, Math.min(40, Number(opts.n) || 24)), page = Math.max(1, Number(opts.page) || 1);
+  const shim = obj => ({get:k => (obj[k] != null && obj[k] !== "" ? String(obj[k]) : null)});
+  const res = await searchFromDb(new URLSearchParams({tab:"archived", yearFrom:"2018", condition:"0", country:"us", vehicleType:"1", sort:"soon", per_page:String(n), page:String(page)}));
+  const items = ((res && res.items) || []).filter(l => Number(l.finalBid) >= 300 && Number(l.finalBid) < 200000 && !bg.reject({...l, auctionDate:new Date(Date.now() + 5 * 3600e3).toISOString()}, Date.now(), {maxLeadMs:48 * 3600e3}));
+  const rows = [];
+  await mapPool(items, 3, async lot => {
+    if(Date.now() - started > 42000) return;
+    try{
+      const q = shim(bg.compsQuery(lot));
+      const band = await computeCompsForQ(q);
+      if(!band || !(band.median > 0)) return;
+      const fake = {...lot, auctionDate:new Date(Date.now() + 5 * 3600e3).toISOString(), currentBid:0, buyNow:0};
+      const d = bg.evaluate(fake, band, null, Date.now());
+      rows.push({final:Number(lot.finalBid), lo:band.p25, hi:band.p75, mid:band.median, kinds:d ? d.sig.map(x => x.kind) : [], reserve:Number(lot.sellerReserve) || 0});
+    }catch(_){}
+  });
+  const stat = list => {
+    if(!list.length) return {n:0};
+    const r = list.map(x => x.final / x.mid).sort((a, b) => a - b);
+    return {n:list.length, medianFinalToMid:+r[Math.floor(r.length / 2)].toFixed(2), finalBelowMid:+(list.filter(x => x.final <= x.mid).length / list.length).toFixed(2), finalBelowLo:+(list.filter(x => x.final <= x.lo).length / list.length).toFixed(2)};
+  };
+  const out = {ok:true, sampled:rows.length, baseline:stat(rows), bySignal:{}, ms:Date.now() - started, note:"final/mid<1 — продано дешевле ориентира; сигналы buynow/bid/arch по архиву не проверяются"};
+  for(const k of ["acv", "light", "reserve"]) out.bySignal[k] = stat(rows.filter(x => x.kinds.includes(k)));
+  out.noSignal = stat(rows.filter(x => !x.kinds.length));
+  return out;
+}
+async function runDealIndex(opts){
+  opts = opts || {};
+  const bg = require("../server/bargains");
+  const started = Date.now(), budget = opts.budgetMs || 46000;
+  const out = {ok:true, scanned:0, rejected:{}, candidates:0, evaluated:0, deals:0, refreshed:0, skipped:0, page:0, ms:0};
+  if(!(await dealColReady())){ return {ok:false, error:"no_columns"}; }
+  const stRow = await syncSbFetch(`/alert_meta?k=eq.deal_index&select=v&limit=1`).catch(() => []);
+  const st = (stRow && stRow[0] && stRow[0].v && typeof stRow[0].v === "object") ? stRow[0].v : {};
+  const now = Date.now();
+  const left = () => budget - (Date.now() - started);
+  // 1) уже найденные выгодные: ставки/резерв меняются — пересчитываем (ближайшие торги — чаще)
+  try{
+    const stale = new Date(now - 25 * 60e3).toISOString(), from = new Date(now + 10 * 60e3).toISOString(), to = new Date(now + DEAL_INDEX_LEAD_MS).toISOString();
+    const rows = await syncSbFetch(`/api_lots?deal_mask=gt.0&deal_at=lt.${encodeURIComponent(stale)}&sale_date=gte.${encodeURIComponent(from)}&sale_date=lte.${encodeURIComponent(to)}&select=id&order=deal_at.asc&limit=14`).catch(() => []);
+    const lots = await dealLotsByIds((rows || []).map(r => r.id));
+    await mapPool(lots, 3, async lot => {
+      if(left() < 14000) return;
+      try{ const res = await dealEvaluateLot(lot, now); await dealSave(lot, res, now); out.refreshed++; }catch(_){}
+    });
+  }catch(e){ out.refreshErr = String(e && e.message || e).slice(0, 100); }
+  // 2) следующая страница ближайших торгов
+  let page = Math.max(1, Number(st.page) || 1), cycles = Number(st.cycles) || 0;
+  out.page = page;
+  let res = null;
+  try{
+    res = await searchFromDb(new URLSearchParams({tab:"soon", yearFrom:String(bg.CFG.minYear), condition:"0", smart:"1", noBan:"1", country:"us", vehicleType:"1", sort:"soon", per_page:"100", page:String(page)}));
+  }catch(e){ out.dbErr = String(e && e.message || e).slice(0, 120); }
+  const items = (res && res.items) || [];
+  const cand = [];
+  for(const lot of items){
+    out.scanned++;
+    const why = bg.reject(lot, now, {maxLeadMs:DEAL_INDEX_LEAD_MS});
+    if(why === "too_soon" && Date.parse(lot.auctionDate || "") - now > 10 * 60e3){ /* 10–90 мин до торгов — всё ещё считаем */ }
+    else if(why){ out.rejected[why] = (out.rejected[why] || 0) + 1; continue; }
+    const acv = Number(lot.estimatedRetailValue) || 0, bn = Number(lot.buyNow) || 0, res0 = Number(lot.sellerReserve) || 0, bid = Number(lot.currentBid) || 0;
+    // дешёвый предфильтр: считать ориентир (≈1–3 с на лот) только там, где выгода вообще возможна
+    const hasPrice = bn > 0 || res0 > 0 || bid > 0, rich = acv >= 12000;
+    if(!hasPrice && !rich){ out.rejected.nothing_to_compare = (out.rejected.nothing_to_compare || 0) + 1; continue; }
+    cand.push({lot, pri:(bn > 0 ? 1e6 : 0) + (res0 > 0 ? 5e5 : 0) + (bid > 0 ? 2e5 : 0) + acv});
+  }
+  cand.sort((a, b) => b.pri - a.pri);
+  out.candidates = cand.length;
+  const toEval = cand.map(x => x.lot);
+  const ids = toEval.map(l => l.id);
+  const prevRows = ids.length ? await syncSbFetch(`/api_lots?id=in.(${ids.map(x => `"${String(x).replace(/[^a-z0-9_-]/gi, "")}"`).join(",")})&select=id,deal_mask,deal_since`).catch(() => []) : [];
+  const prevMap = new Map((prevRows || []).map(r => [r.id, {mask:r.deal_mask || 0, since:r.deal_since || null}]));
+  await mapPool(toEval, 3, async lot => {
+    if(left() < 3000){ out.skipped++; return; }
+    try{
+      lot._dealPrev = prevMap.get(lot.id) || {mask:0, since:null};
+      const r = await dealEvaluateLot(lot, now);
+      out.evaluated++;
+      if(r.mask) out.deals++;
+      // нули пишем только если раньше был сигнал (иначе не плодим записи); оценённым «без выгоды» метку ставит deal_at
+      if(r.mask || lot._dealPrev.mask) await dealSave(lot, r, now);
+    }catch(_){ out.skipped++; }
+  });
+  // курсор: страница за страницей, после последней — заново
+  const lastPage = !items.length || items.length < 100;
+  if(lastPage){ page = 1; cycles++; } else page++;
+  await syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"},
+    body:JSON.stringify({k:"deal_index", v:{page, cycles, at:new Date(now).toISOString(), last:{scanned:out.scanned, candidates:out.candidates, evaluated:out.evaluated, deals:out.deals, skipped:out.skipped}}, updated_at:new Date(now).toISOString()})}).catch(() => {});
+  out.nextPage = page; out.cycles = cycles;
   out.ms = Date.now() - started;
   return out;
 }
@@ -6615,7 +6782,7 @@ const handlerInner = async function handler(request, response){
   // квоту фида. Теперь только для админа (клиент их не вызывает — проверено). ──
   const ADMIN_ONLY_ACTIONS = new Set([
     // read-only диагностики
-    "explain", "compstest", "missdiag", "acvcalib", "ptaudit", "ptstatus", "vinhealth", "feedcount", "salescoverage", "archprobe", "rawfields", "rawgens", "dbstatus",
+    "explain", "compstest", "dealbacktest", "missdiag", "acvcalib", "ptaudit", "ptstatus", "vinhealth", "feedcount", "salescoverage", "archprobe", "rawfields", "rawgens", "dbstatus",
     // ручные maintenance-экшены С ЗАПИСЬЮ (не в кронах и не в GitHub Actions) — только админ
     "teslafix", "syncghosts", "salesbackfill",
     // учёт расхода запросов к auctionsapi
@@ -6683,7 +6850,7 @@ const handlerInner = async function handler(request, response){
   // Крон/синк-экшены (Vercel Cron и GitHub Actions шлют Authorization: Bearer CRON_SECRET):
   // разрешаем валидному секрету ИЛИ админу. Если CRON_SECRET не задан в env — НЕ блокируем
   // (обратная совместимость: исключаем риск залочить синк при отсутствии переменной).
-  const CRON_ACTIONS = new Set(["synclots", "syncclosed", "syncsold", "syncsettle", "alerttick", "resalecheck", "enginefill", "warm", "ptfill", "buynowcheck", "timedsync", "factsrefresh", "countrefresh", "dealscan"]);
+  const CRON_ACTIONS = new Set(["synclots", "syncclosed", "syncsold", "syncsettle", "alerttick", "resalecheck", "enginefill", "warm", "ptfill", "buynowcheck", "timedsync", "factsrefresh", "countrefresh", "dealscan", "dealindex"]);
   if(CRON_ACTIONS.has(action)){
     const secret = process.env.CRON_SECRET;
     if(!secret && process.env.VERCEL_ENV === "production" && !require("../server/auth").isAuthenticated(request)){
@@ -6992,6 +7159,16 @@ const handlerInner = async function handler(request, response){
     // Выгодные лоты → Telegram менеджеру. debug=1 (только админ/cron): ничего не шлёт и не запоминает, показывает отобранное и причины отказов.
     if(query.get("force") !== "1" && query.get("debug") !== "1" && !(await takeMetaLock("bargains_lock", 20 * 60e3).catch(() => false))){ sendJson(response, 200, {ok:true, skipped:true}, {"cache-control":"no-store"}); return; }
     sendJson(response, 200, await runBargainScan({debug:query.get("debug") === "1", send:query.get("send") !== "0"}).catch(e => ({ok:false, error:String(e.message || e).slice(0, 160)})), {"cache-control":"no-store"});
+    return;
+  }
+  if(action === "dealbacktest"){
+    sendJson(response, 200, await runDealBacktest({n:query.get("n"), page:query.get("page")}).catch(e => ({ok:false, error:String(e.message || e).slice(0, 160)})), {"cache-control":"no-store"});
+    return;
+  }
+  if(action === "dealindex"){
+    // Индекс «Выгодных» (крон каждые 3 мин): оценка ближайших торгов → api_lots.deal_*. Параллельные тики не нужны — лок на 100 с.
+    if(query.get("force") !== "1" && !(await takeMetaLock("deal_index_lock", 100e3).catch(() => false))){ sendJson(response, 200, {ok:true, skipped:true}, {"cache-control":"no-store"}); return; }
+    sendJson(response, 200, await runDealIndex({}).catch(e => ({ok:false, error:String(e.message || e).slice(0, 160)})), {"cache-control":"no-store"});
     return;
   }
   if(action === "enginefill"){
@@ -7377,7 +7554,7 @@ const handlerInner = async function handler(request, response){
   // Supabase, до 6 ч) уже отсортированным, и без соли изменения sortItems /
   // lotQualityScore / окна выборки доходят до людей с опозданием. Поднимать при
   // изменении этой логики.
-  const SEARCH_CACHE_VER = "44";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
+  const SEARCH_CACHE_VER = "45";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
   const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g63" : "";   // g63: тип торгов on_approval → подпись «На утверждении»; g62: bidUpdatedAt у лота; g61: Timed — финал не поднимается до резерва в пределах допуска $50–200; g60: прошлая продажа без цены — цена из закрывающего раунда, история по VIN у лота из базы; g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
   const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + GEN_CACHE_SALT;
   if(freshMode && Date.now() - (freshStamp.get(key) || 0) < FRESH_MIN_MS) freshMode = false;
@@ -8441,6 +8618,11 @@ const handlerInner = async function handler(request, response){
         try{ result = await searchFromDb(query); }catch(e){ dbErr = String(e && e.message || e).slice(0, 200); result = null; }
       }
       if(!result){
+        // «Выгодные» есть только в нашей базе (оценку считает крон) — платный живой поиск тут не поможет
+        if(query.get("deal") === "1" || query.get("dealType") || query.get("dealSinceFrom")){
+          sendJson(response, 503, {ok:false, error:"catalog busy, retry", _dbErr:dbErr || undefined}, {"cache-control":"no-store", "retry-after":"5"});
+          return;
+        }
         // 27.11.2026 (лимит auctionsapi: `search → cars` 49,5 тыс. запросов за 3 ч): когда база не ответила (таймаут/сбой), каждый запрос каталога
         // шёл в провайдера. Теперь живой запасной вариант — только при низкой нагрузке на лимит и не чаще 20 раз в минуту на инстанс;
         // иначе честный 503 (клиент покажет «повторить»), а не сотни платных запросов.
