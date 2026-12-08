@@ -3600,7 +3600,8 @@ async function searchFromDb(query){
   // 06.12.2026 (аудит): для редких типов техники (мото 2, грузовые 4, квадро 5, спец. 7) условие с live_until (OR по двум колонкам) не позволяло
   // использовать индекс (vehicle_type_id, sale_date) — запрос падал по таймауту 8 с, и секции мото/ATV/спецтехники на /auctions не показывались.
   // Для них — простое окно «после старта −30 мин» (идущие онлайн-торги у редких типов не критичны), запрос идёт по индексу за ~0,2 с.
-  const _vtRare = /^(2|4|5|7)$/.test(String(query.get("vehicleType") || "").replace(/[^0-9,]/g, ""));
+  // 08.12.2026: «Выгодные» (deal) — редкая узкая выборка по частичному индексу deal_mask>0, поэтому тоже без OR-условий (иначе планировщик уходит с индекса → таймаут)
+  const _vtRare = dealOn || /^(2|4|5|7)$/.test(String(query.get("vehicleType") || "").replace(/[^0-9,]/g, ""));
   const datedLive = () => liveOk && !_vtRare ? `and(sale_date.gte.${_wide},or(sale_date.gte.${_now},live_until.gte.${_now},and(live_until.is.null,sale_date.gte.${_grace})))` : `sale_date.gte.${_grace}`;
   const datedOrNull = () => liveOk && !_vtRare ? `or(sale_date.gte.${_now},live_until.gte.${_now},and(live_until.is.null,sale_date.gte.${_grace}),sale_date.is.null)` : `or(sale_date.gte.${_grace},sale_date.is.null)`;
   let datedOnly = false, datedOnlyFull = null;   // общий каталог: основная выборка — только назначенные торги (см. ниже)
@@ -3958,7 +3959,7 @@ async function searchFromDb(query){
   const perPage = Math.min(100, Math.max(1, Number(query.get("per_page") || query.get("limit") || 50) || 50));
   const page = Math.max(1, Number(query.get("page") || 1) || 1);
   const offset = (page - 1) * perPage;
-  const hasNarrowFilter = !!(query.get("phev") === "1" || /(^|,)5(,|$)/.test(String(query.get("fuel") || "")) || query.get("make") || query.get("model") || query.get("generation") || query.get("vin") || query.get("q") || query.get("name"));
+  const hasNarrowFilter = !!(dealOn || query.get("phev") === "1" || /(^|,)5(,|$)/.test(String(query.get("fuel") || "")) || query.get("make") || query.get("model") || query.get("generation") || query.get("vin") || query.get("q") || query.get("name"));
   // «Широкий» фильтр = любой параметр кроме служебных (вкладка/площадка/сортировка/страница) и без марки/модели/поиска.
   const NON_FILTER_KEYS = new Set(["tab", "auction", "sort", "page", "per_page", "limit", "lang", "_", "fresh", "action", "vehicleType", "debug"]);
   // 09.11.2026 (Федор: «квадрики — одна страница и всё»): тип техники кроме легковых (2 мото, 4 грузовые, 5 квадро, 7 спец.) —
@@ -7571,7 +7572,7 @@ const handlerInner = async function handler(request, response){
   // Supabase, до 6 ч) уже отсортированным, и без соли изменения sortItems /
   // lotQualityScore / окна выборки доходят до людей с опозданием. Поднимать при
   // изменении этой логики.
-  const SEARCH_CACHE_VER = "45";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
+  const SEARCH_CACHE_VER = "46";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
   const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g63" : "";   // g63: тип торгов on_approval → подпись «На утверждении»; g62: bidUpdatedAt у лота; g61: Timed — финал не поднимается до резерва в пределах допуска $50–200; g60: прошлая продажа без цены — цена из закрывающего раунда, история по VIN у лота из базы; g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
   const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + GEN_CACHE_SALT;
   if(freshMode && Date.now() - (freshStamp.get(key) || 0) < FRESH_MIN_MS) freshMode = false;
