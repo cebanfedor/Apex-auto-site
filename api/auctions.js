@@ -3856,6 +3856,8 @@ async function searchFromDb(query){
 
   // Трейлеры убраны с сайта: исключаем из любых выдач без явного выбора типа
   if(!query.get("vehicleType")) ands.push("or(vehicle_type_id.neq.3,vehicle_type_id.is.null)");
+  // Лодки / гидроциклы: оба лежат в типе 7 (body=boat), делим по названию (server/watercraft.js)
+  if(query.get("wc")) ands.push(...require("../server/watercraft").filterConds(String(query.get("wc"))));
 
   // Статусы продажи фильтруем по нормализованному payload.
   // JSON-путь внутри and=() PostgREST не принимает — только отдельным параметром.
@@ -6797,6 +6799,7 @@ async function runResaleCheck(budgetMs){
 
 const handlerInner = async function handler(request, response){
   const query = getQuery(request);
+  require("../server/watercraft").normalizeQuery(query);   // vehicleType=70/71 (лодки/гидроциклы) → тип 7 + wc
   const action = query.get("action") || "search";
 
   // ── Гейт диагностик (аудит 30.09.2026): read-only служебные экшены раскрывали
@@ -6982,9 +6985,9 @@ const handlerInner = async function handler(request, response){
     const S = "/api/auctions?action=search&";
     // Каждый раз: то, что грузит страница без фильтров. Остальное — по кругу (1/3 за тик, полный круг ≈ 9 мин < 13 мин жизни кэша: 180 с + swr 600 с).
     const always = ["/api/auctions?action=manufacturers", "/api/content?rates=1", "/api/auctions?action=count", "/api/auctions?action=search&saleStatus=timed&per_page=1&tab=all&auction=all", "/api/content",
-      ...["1", "2", "5", "7"].map(t => `${S}per_page=30&vehicleType=${t}&sort=smart&auction=all&tab=all`)];
+      ...["1", "2", "5", "70", "71"].map(t => `${S}per_page=30&vehicleType=${t}&sort=smart&auction=all&tab=all`)];
     const tabs = []; for(const tab of ["all", "soon", "buy_now", "archived"]) for(const a of ["all", "copart", "iaai"]) tabs.push(`${S}auction=${a}&tab=${tab}&sort=smart&page=1&per_page=30`);
-    const types = ["1", "2", "5", "7"].map(t => `${S}vehicleType=${t}&auction=all&tab=all&sort=smart&page=1&per_page=30`);
+    const types = ["1", "2", "5", "70", "71"].map(t => `${S}vehicleType=${t}&auction=all&tab=all&sort=smart&page=1&per_page=30`);
     let makes = [];
     // 29.09.2026 (аудит): fetch внутри warm был без AbortController — цикл проверяет бюджет только
     // МЕЖДУ запросами, а зависший fetch внутри итерации мог съесть весь тик до убийства платформой.

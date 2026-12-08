@@ -217,3 +217,16 @@ test("ca-provinces: фильтр провинции собирает код, н�
   const st = cp.normalizeStates([{id:90, name:"texas", code:"tx"}, {id:450, name:"Texas", code:"TX"}, {id:138, name:"saskatchewan", code:""}]);
   assert.strictEqual(st.length, 2); assert.strictEqual(st[1].code, "sk");
 });
+
+// ---- 08.12.2026: лодки / гидроциклы ----
+test("watercraft: vehicleType 70/71 сводится к типу 7 + wc; гидроциклы по названию", () => {
+  const wc = require("../server/watercraft");
+  const q = new URLSearchParams({vehicleType:"71"}); wc.normalizeQuery(q);
+  assert.strictEqual(q.get("vehicleType"), "7"); assert.strictEqual(q.get("wc"), "jet");
+  const q2 = new URLSearchParams({vehicleType:"70"}); wc.normalizeQuery(q2); assert.strictEqual(q2.get("wc"), "boat");
+  const q3 = new URLSearchParams({vehicleType:"70,71"}); wc.normalizeQuery(q3); assert.strictEqual(q3.get("wc"), null);
+  const q4 = new URLSearchParams({vehicleType:"1,70"}); wc.normalizeQuery(q4); assert.strictEqual(q4.get("vehicleType"), "1,7"); assert.strictEqual(q4.get("wc"), null);
+  for(const t of ["2021 Bombardie Sea Doo Gtx", "2018 Yamaha Vx Cruiser", "2015 Kawasaki Ultra 310", "2010 Polaris Slt 780", "2012 Yamaha WaveRunner"]) assert.ok(wc.isJetSkiTitle(t), t);
+  for(const t of ["1997 Sea Ray 440 Express Bridge", "2013 Yamaha Boat", "2000 Bayliner 27'", "2021 Tracker Pro 170"]) assert.ok(!wc.isJetSkiTitle(t), t);
+  assert.ok(wc.filterConds("jet")[0].startsWith("or(title.ilike.*sea*doo*")); assert.ok(wc.filterConds("boat").every(x => x.startsWith("title.not.ilike.")));
+});
