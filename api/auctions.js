@@ -3554,9 +3554,26 @@ async function auctionFacts(){
   return factsBusy;
 }
 
+// Гидроциклы (wc=jet, 08.12.2026): положительный фильтр по названию (title.imatch/ilike) уводил план запроса с индекса типа техники → таймаут 8 с.
+// Лотов типа 7 всего несколько сотен, поэтому читаем их одним запросом по индексу (vehicle_type_id + sale_date), отбираем гидроциклы по названию
+// в памяти (server/watercraft.js) и кэшируем на 20 мин.
+let jetPool = {at:0, items:null};
+async function jetSkisFromPool(query){
+  const perPage = Math.max(1, Math.min(60, Number(query.get("per_page")) || 30)), page = Math.max(1, Number(query.get("page")) || 1);
+  if(String(query.get("tab") || "all") === "archived") return {_db:true, items:[], total:0, page, perPage, _source:"db"};
+  if(!jetPool.items || Date.now() - jetPool.at > 20 * 60e3){
+    const from = new Date(Date.now() - LIVE_GRACE_MS).toISOString();
+    const rows = await syncSbFetch(`/api_lots?vehicle_type_id=eq.7&archived=eq.false&sale_date=gte.${encodeURIComponent(from)}&select=id,sale_date,payload&order=sale_date.asc&limit=1000`);
+    const wcm = require("../server/watercraft");
+    jetPool = {at:Date.now(), items:(rows || []).filter(r => r.payload && wcm.isJetSkiTitle(r.payload.title)).map(r => { const l = sanitizeStoredLot(r.payload); l.title = powertrain.cleanTitle(l.title); return l; })};
+  }
+  const all = jetPool.items, start = (page - 1) * perPage;
+  return {_db:true, items:all.slice(start, start + perPage), total:all.length, page, perPage, _source:"db"};
+}
 async function searchFromDb(query){
   const T = searchFromDb.t = {t0:Date.now()};
   if(!(await lotsDbReady())) return null;
+  if(query.get("wc") === "jet") return await jetSkisFromPool(query);
   T.ready = Date.now() - T.t0;
   const url = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
