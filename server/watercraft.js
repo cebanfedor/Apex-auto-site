@@ -3,9 +3,9 @@
 // гидроциклы отделяем по названию. Для сайта вводятся псевдотипы: vehicleType=70 «Лодки», 71 «Гидроциклы» (на сервере сводятся к типу 7 + параметр wc).
 "use strict";
 // Подстроки названия (ilike *x*): марка/модель гидроцикла. Яхты/катера Yamaha, Honda и т.п. сюда не попадают — только явные признаки.
-const JET_TERMS = ["sea*doo", "seadoo", "bombardi", "wave*runner", "waverunner", "jet*ski", "jetski", "pwc", "aqua*trax", "aquatrax", "super*jet", "personal*water",
+const JET_TERMS = ["sea*doo", "seadoo", "bombardi", "wave*runner", "waverunner", "jet*ski", "jetski", "pwc", "aqua*trax", "aquatrax", "super*jet",
   "kawasaki", "polaris", "yamaha vx", "yamaha fx", "yamaha gp", "yamaha ex", "yamaha sjx", "yamaha xl", "yamaha fz", "yamaha wr", "yamaha jet", "yamaha su"];
-const JET_RE = /sea.?doo|seadoo|bombardi|wave.?runner|jet.?ski|\bpwc\b|aqua.?trax|super.?jet|personal.?water|kawasaki|polaris|yamaha (vx|fx|gp|ex|sjx|xl|fz|wr|jet|su)/i;
+const JET_RE = /sea.?doo|seadoo|bombardi|wave.?runner|jet.?ski|\bpwc\b|aqua.?trax|super.?jet|kawasaki|polaris|yamaha (vx|fx|gp|ex|sjx|xl|fz|wr|jet|su)/i;
 function isJetSkiTitle(t){ return JET_RE.test(String(t || "")); }
 
 // Сводит vehicleType=70/71 к типу 7 + wc=boat|jet (изменяет URLSearchParams). Смешанный выбор с другими типами — без разделения.
@@ -21,7 +21,7 @@ function normalizeQuery(query){
 }
 // Условия PostgREST (в and=(…)) для wc=boat|jet; пусто — без разделения.
 // Одно регулярное выражение (без скобок и запятых — они ломают разбор and=(…)) вместо ~24 условий ilike через OR: цепочка OR уводила план запроса с индекса (таймаут 8 с).
-const JET_PG = "sea.?doo|seadoo|bombardi|wave.?runner|jet.?ski|pwc|aqua.?trax|super.?jet|personal.?water|kawasaki|polaris|yamaha vx|yamaha fx|yamaha gp|yamaha ex|yamaha sjx|yamaha xl|yamaha fz|yamaha wr|yamaha jet|yamaha su";
+const JET_PG = "sea.?doo|seadoo|bombardi|wave.?runner|jet.?ski|pwc|aqua.?trax|super.?jet|kawasaki|polaris|yamaha vx|yamaha fx|yamaha gp|yamaha ex|yamaha sjx|yamaha xl|yamaha fz|yamaha wr|yamaha jet|yamaha su";
 function filterConds(wc){
   if(wc === "jet") return [`title.imatch.${JET_PG}`];
   if(wc === "boat") return [`title.not.imatch.${JET_PG}`];
