@@ -6136,7 +6136,7 @@ function alertable(lot){
       await loadGenIndex();
       if(smartStates) return smartStates;
       try{
-        const [us, ca] = await Promise.all(["us", "ca"].map(c => api(`/api/auctions?action=usadict&dict=states&country=${c}`).then(r => r.items || []).catch(() => [])));
+        const [us, ca] = await Promise.all(["us", "ca"].map(c => api(`/api/auctions?action=usadict&dict=states&country=${c}&v=2`).then(r => r.items || []).catch(() => [])));
         smartStates = [...us, ...ca].filter(s => s && s.name);
       }catch(e){ smartStates = []; }
       return smartStates;
@@ -6516,7 +6516,7 @@ function alertable(lot){
       });
     };
     lazyDict("filterDamageV2", "damageMenuV2", "/api/auctions?action=usadict&dict=damages&v=3", v => { damages = v; });
-    lazyDict("filterStateV2",  "stateMenuV2",  `/api/auctions?action=usadict&dict=states&country=${country}`, v => { states = v; });
+    lazyDict("filterStateV2",  "stateMenuV2",  `/api/auctions?action=usadict&dict=states&country=${country}&v=2`, v => { states = v; });
   }
 
   function bindEvents(){

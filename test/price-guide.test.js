@@ -208,3 +208,12 @@ test("historyAnchor: непроданные раунды $6 600, резерв $8
   assert.strictEqual(pgHist.historyAnchor({lo:6000, mid:8000, hi:10000}, 6600, 8000), null);   // вилка уже около якоря
   assert.strictEqual(pgHist.historyAnchor({lo:13300, mid:15650, hi:18000}, 300, 8000), null);   // ставки «никто не ставил» — не якорь
 });
+
+// ---- 08.12.2026: фильтр по штатам/провинциям ----
+test("ca-provinces: фильтр провинции собирает код, название и пустой state_code с текстом локации; штат США — null", () => {
+  const cp = require("../server/ca-provinces");
+  assert.ok(cp.provinceFilter("sk").includes('state_code.in.("sk","saskatchewan")') && cp.provinceFilter("sk").includes("ilike.*saskatchewan*"));
+  assert.strictEqual(cp.provinceFilter("tx"), null);
+  const st = cp.normalizeStates([{id:90, name:"texas", code:"tx"}, {id:450, name:"Texas", code:"TX"}, {id:138, name:"saskatchewan", code:""}]);
+  assert.strictEqual(st.length, 2); assert.strictEqual(st[1].code, "sk");
+});

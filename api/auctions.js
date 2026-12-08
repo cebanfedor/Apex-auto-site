@@ -3845,7 +3845,12 @@ async function searchFromDb(query){
   const doc = query.get("document");
   if(doc) p.set("document", `ilike.*${pgEscape(doc)}*`);
   const state = query.get("state");
-  if(state) p.set("state_code", `eq.${pgEscape(state).toLowerCase()}`);
+  if(state){
+    // провинции Канады — состояние в базе хранится по-разному (код / название / только в тексте локации), см. server/ca-provinces.js
+    const pf = require("../server/ca-provinces").provinceFilter(state);
+    if(pf){ ands.push(pf); if(!query.get("country")) p.set("country", "eq.ca"); }
+    else p.set("state_code", `eq.${pgEscape(state).toLowerCase()}`);
+  }
   const countries = [...new Set(String(query.get("country") || "").toLowerCase().split(",").map(x => x.replace(/[^a-z]/g, "")).filter(x => x === "us" || x === "ca"))];
   if(countries.length === 1) p.set("country", `eq.${countries[0]}`);
 
@@ -7728,6 +7733,7 @@ const handlerInner = async function handler(request, response){
         code:d.state_code || d.code || d.abbr || ""
       })).filter(d => d.name);
       let outItems = items;
+      if(dict === "states") outItems = require("../server/ca-provinces").normalizeStates(items);
       if(dict === "damages"){
         // Справочник фида: ~2300 служебных кодов продавцов («Dp1142») + однобуквенные обрывки — в фильтре им не место.
         // «Front End Damage» покрывается подстрокой «Front End» (фильтр ilike *x*), поэтому дубли с суффиксом « Damage» убираем.
