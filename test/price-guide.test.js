@@ -228,5 +228,6 @@ test("watercraft: vehicleType 70/71 сводится к типу 7 + wc; гид�
   const q4 = new URLSearchParams({vehicleType:"1,70"}); wc.normalizeQuery(q4); assert.strictEqual(q4.get("vehicleType"), "1,7"); assert.strictEqual(q4.get("wc"), null);
   for(const t of ["2021 Bombardie Sea Doo Gtx", "2018 Yamaha Vx Cruiser", "2015 Kawasaki Ultra 310", "2010 Polaris Slt 780", "2012 Yamaha WaveRunner"]) assert.ok(wc.isJetSkiTitle(t), t);
   for(const t of ["1997 Sea Ray 440 Express Bridge", "2013 Yamaha Boat", "2000 Bayliner 27'", "2021 Tracker Pro 170"]) assert.ok(!wc.isJetSkiTitle(t), t);
-  assert.ok(wc.filterConds("jet")[0].startsWith("or(title.ilike.*sea*doo*")); assert.ok(wc.filterConds("boat").every(x => x.startsWith("title.not.ilike.")));
+  assert.ok(wc.filterConds("jet")[0].startsWith("title.imatch.sea.?doo")); assert.ok(wc.filterConds("boat")[0].startsWith("title.not.imatch."));
+  assert.ok(new RegExp(wc.JET_PG, "i").test("2021 Bombardie Sea Doo Gtx") && !new RegExp(wc.JET_PG, "i").test("1997 Sea Ray 440 Express Bridge"));
 });

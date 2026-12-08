@@ -20,9 +20,11 @@ function normalizeQuery(query){
   else query.delete("wc");
 }
 // Условия PostgREST (в and=(…)) для wc=boat|jet; пусто — без разделения.
+// Одно регулярное выражение (без скобок и запятых — они ломают разбор and=(…)) вместо ~24 условий ilike через OR: цепочка OR уводила план запроса с индекса (таймаут 8 с).
+const JET_PG = "sea.?doo|seadoo|bombardi|wave.?runner|jet.?ski|pwc|aqua.?trax|super.?jet|personal.?water|kawasaki|polaris|yamaha vx|yamaha fx|yamaha gp|yamaha ex|yamaha sjx|yamaha xl|yamaha fz|yamaha wr|yamaha jet|yamaha su";
 function filterConds(wc){
-  if(wc === "jet") return [`or(${JET_TERMS.map(t => `title.ilike.*${t}*`).join(",")})`];
-  if(wc === "boat") return JET_TERMS.map(t => `title.not.ilike.*${t}*`);
+  if(wc === "jet") return [`title.imatch.${JET_PG}`];
+  if(wc === "boat") return [`title.not.imatch.${JET_PG}`];
   return [];
 }
-module.exports = {JET_TERMS, isJetSkiTitle, normalizeQuery, filterConds};
+module.exports = {JET_TERMS, JET_PG, isJetSkiTitle, normalizeQuery, filterConds};
