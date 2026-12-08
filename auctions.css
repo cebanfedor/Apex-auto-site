@@ -2415,3 +2415,6 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
 .dealSubBtnV1 { width:100%; min-height:40px; border:1.5px solid #f3c7cb; border-radius:12px; background:#fff5f6; color:#b4000f; font:700 13px/1.2 inherit; cursor:pointer; }
 .dealSubBtnV1:hover { background:#ffe9eb; }
 @media (max-width:640px){ .dealTabV1 { flex:0 0 auto; } .dbDealTagV1 { bottom:32px; } }
+
+/* 08.12.2026: пометка «вероятно занижена» у оценки ремонта разбитых лотов */
+.dRepLowV1{color:#b45309;font-weight:600;font-size:.92em;white-space:nowrap}

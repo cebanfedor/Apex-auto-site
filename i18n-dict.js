@@ -3823,6 +3823,7 @@ window.__APEX_DICT = (function(){
       "🔔 Уведомлять о выгодных в Telegram":"🔔 Notificări despre loturi avantajoase în Telegram",
       "Выгодно":"Avantajos",
       "Ориентир":"Estimare",
+      "· вероятно занижена":"· probabil subestimată",
       /* articles:start */
       "Все статьи": "Toate articolele",
       "Цены продаж по моделям →": "Prețuri de vânzare pe modele →",
@@ -7729,6 +7730,7 @@ window.__APEX_DICT = (function(){
       "🔔 Уведомлять о выгодных в Telegram":"🔔 Notify me about good deals in Telegram",
       "Выгодно":"Good deal",
       "Ориентир":"Estimate",
+      "· вероятно занижена":"· probably underestimated",
       /* articles:start */
       "Все статьи": "All articles",
       "Цены продаж по моделям →": "Sale prices by model →",

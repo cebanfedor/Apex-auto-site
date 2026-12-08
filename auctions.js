@@ -1877,9 +1877,13 @@ function alertable(lot){
     const cornerHit = /\bfront end\b/.test(String(lot.primaryDamage || "").toLowerCase()) && /\b(left|right) front\b/.test(String(lot.secondaryDamage || "").toLowerCase())
       || /\brear end\b/.test(String(lot.primaryDamage || "").toLowerCase()) && /\b(left|right) rear\b/.test(String(lot.secondaryDamage || "").toLowerCase());
     const multiDmg = !cornerHit && (/&|,|\band\b|\+/.test(dmgTxt) || (lot.secondaryDamage && lot.secondaryDamage !== "-" && !/unknown|none|normal/.test(String(lot.secondaryDamage).toLowerCase())));
+    // тяжёлый удар: торец + обе стороны (зеркалит severeHit в server/price-guide.js)
+    const pdl = String(lot.primaryDamage || "").toLowerCase(), sdl = String(lot.secondaryDamage || "").toLowerCase();
+    const bothSides = s => /left\s*(&|and|\/)\s*right|both sides?/.test(s), endZone = s => /\b(front|rear) end\b/.test(s);
+    const severeHit = (bothSides(pdl) && endZone(sdl)) || (bothSides(sdl) && endZone(pdl));
     let cq = "mid";
     if(ci.tone === "good" && !heavyDmg && !multiDmg) cq = "good";
-    else if(ci.tone === "bad" || heavyDmg) cq = "poor";
+    else if(ci.tone === "bad" || heavyDmg || severeHit) cq = "poor";
     cp.set("cq", cq);
     // Данные для «ориентира ставки» (формула: база × K × коэффициент состояния считается на сервере).
     const dParts = String(lot.damage || "").split(/\s+\/\s+/);
@@ -1921,6 +1925,14 @@ function alertable(lot){
     if(Number(lot.sellerReserve) > 0) cp.set("reserve", String(toUsd(lot.sellerReserve)));
     const maxHistBid = Array.isArray(lot.priceHistory) ? Math.max(0, ...lot.priceHistory.map(h => Number(h && h.bid) || 0)) : 0;
     if(maxHistBid > 0) cp.set("histbid", String(toUsd(maxHistBid)));
+    // 08.12.2026 (Федор, Camry 2026 IAAI 46171161): якорь по прошлым торгам ЭТОЙ машины — макс. ставка в НЕпроданных раундах за ~5 мес.
+    // (не текущий раунд). Сервер опускает слишком высокий ориентир к диапазону «ставка…резерв» (priceGuide.historyAnchor).
+    if(Array.isArray(lot.priceHistory)){
+      const nowMs = Date.now();
+      const ub = Math.max(0, ...lot.priceHistory.filter(h => h && !h.current && /not.?sold|unsold/i.test(String(h.status || "")) && Number(h.bid) > 0
+        && (!h.date || (Date.parse(h.date) <= nowMs && nowMs - Date.parse(h.date) < 150 * 864e5))).map(h => Number(h.bid) || 0));
+      if(ub >= 800) cp.set("ubid", String(toUsd(ub)));
+    }
     if(lot.stateCode) cp.set("state", String(lot.stateCode).slice(0, 10));
     if(lot.location) cp.set("loc", String(lot.location).slice(0, 80));
     return cp;
@@ -3875,6 +3887,16 @@ function alertable(lot){
     const ic = iconOverride || toneIcon(t);
     return `<div class="dRowV2"><span class="dRowLbl">${escapeHtml(L(label))}</span><span class="dRowVal dTone-${t}"><span class="dValUnit">${dbIco(ic)}<span>${escapeHtml(L(value))}</span></span></span></div>`;
   }
+  // 08.12.2026: оценка ремонта из фида у разбитых лотов часто неполная (Camry 2026: удар спереди + обе стороны, «ремонт $2 450» при ACV $43 465).
+  // Зеркалит trustedRepair в server/price-guide.js: тяжёлый удар и ремонт <15% ACV (или <$4 000 без ACV).
+  function repairLooksLow(lot){
+    const r = Number(lot.repairCost) || 0, a = Number(lot.estimatedRetailValue) || 0;
+    if(!(r > 0)) return false;
+    const p = String(lot.primaryDamage || "").toLowerCase(), q = String(lot.secondaryDamage || "").toLowerCase();
+    const both = x => /left\s*(&|and|\/)\s*right|both sides?/.test(x), end = x => /\b(front|rear) end\b/.test(x);
+    const severe = (both(p) && end(q)) || (both(q) && end(p)) || /all over|roll ?over|undercarriage|frame|strip/.test(p + " " + q);
+    return severe && (a > 0 ? r < a * 0.15 : r < 4000);
+  }
   function dPlain(label, valueHtml, iconName, tone){
     if(valueHtml == null || valueHtml === "") return "";
     const inner = iconName ? `<span class="dValUnit">${dbIco(iconName)}<span>${valueHtml}</span></span>` : valueHtml;
@@ -5119,7 +5141,7 @@ function alertable(lot){
               ${dPlain("Локация", (findCanadaLocation(lot) ? CA_FLAG_SVG + " " : "") + escapeHtml(lotLocationText(lot)))}
               ${lot.sellerNote ? dPlain("Примечание продавца", escapeHtml(tc(lot.sellerNote))) : ""}
               ${Number(lot.estimatedRetailValue) > 100 ? dPlain("Оценка (ACV)", caMoney(lot.estimatedRetailValue)) : ""}
-              ${lot.repairCost ? dPlain("Оценка ремонта", caMoney(lot.repairCost)) : ""}
+              ${lot.repairCost ? dPlain("Оценка ремонта", caMoney(lot.repairCost) + (repairLooksLow(lot) ? ` <span class="dRepLowV1">${escapeHtml(L("· вероятно занижена"))}</span>` : "")) : ""}
             </section>
             <section class="dSec">
               <div class="dSecHead">${L("Описание")}</div>

@@ -2,6 +2,7 @@
 // чем средняя цена на похожие»). Чистая логика без сети: отбор кандидатов, сравнение «ориентира» с типичной ценой
 // похожих проданных, текст сообщения менеджеру. Данные приносит api/auctions.js (runBargainScan).
 "use strict";
+const priceGuide = require("./price-guide");
 
 // Пороги (настраиваются в одном месте)
 const CFG = {
@@ -38,14 +39,16 @@ function reject(lot, nowMs, opts){
   if(String(lot.condition || "").toLowerCase() !== "run_and_drives") return "not_running";
   const dmg = `${lot.primaryDamage || ""} ${lot.secondaryDamage || ""} ${lot.damage || ""}`;
   if(HEAVY.test(dmg)) return "heavy_damage";
+  // 08.12.2026 (Федор, Camry 2026 IAAI 46171161: удар спереди + обе стороны, а бот прислал «выгодную покупку»): тяжёлый удар — не кандидат
+  if(priceGuide.severeHit(lot.primaryDamage, lot.secondaryDamage)) return "severe_hit";
   if(JUNK_DOC.test(`${lot.document || ""} ${lot.title || ""}`)) return "junk_title";
-  const acv = num(lot.estimatedRetailValue), rep = num(lot.repairCost);
+  const acv = num(lot.estimatedRetailValue), rep = trustedRep(lot);
   if(acv > 1000 && rep > 0 && rep / acv > CFG.maxRepairToAcv) return "repair_high";
   return null;
 }
 
 // Параметры для computeCompsForQ — зеркало клиентского compsParamsFor (auctions.js), только нужное для оценки.
-function compsQuery(lot){
+function compsQuery(lot, extra){
   const dmg = String(lot.damage || "").split(/\s+\/\s+/);
   const d1 = lot.primaryDamage || dmg[0] || "", d2 = lot.secondaryDamage || dmg[1] || "";
   const dmgTxt = `${d1} ${d2}`.toLowerCase();
@@ -72,6 +75,9 @@ function compsQuery(lot){
   if(lot.airbags) o.airbags = String(lot.airbags).slice(0, 30);
   if(lot.keys) o.keys = String(lot.keys).slice(0, 20);
   if(num(lot.repairCost) > 0) o.repair = String(Math.round(num(lot.repairCost)));
+  // якорь по прошлым торгам этой машины: ubid — макс. ставка в непроданных раундах, areserve — резерв (не «reserve»: тот пишет опровержения в guide_miss)
+  if(extra && extra.ubid > 0) o.ubid = String(Math.round(extra.ubid));
+  if(num(lot.sellerReserve) > 0) o.areserve = String(Math.round(num(lot.sellerReserve)));
   // bid/reserve намеренно НЕ шлём: иначе computeCompsForQ пишет «опровержения» в guide_miss от нашего сканера
   return o;
 }
@@ -85,6 +91,21 @@ function compsQuery(lot){
 const BIT = {buynow:1, bid:2, acv:4, reserve:8, light:16, arch:32};
 const KINDS = Object.keys(BIT);
 const SIG = {reserveSaving: 1500, lightRepairMax: 0.12, lightRatioMax: 0.40, lightMargin: 5000, lightAcvMin: 10000, archMax: 0.65, archSaving: 1500, buyNowMax: 0.7, bidMax: 0.5, bidWindowMs: 6 * 3600e3, acvRatioMax: 0.25, acvMarginMin: 8000, acvMin: 12000, savingMin: 1000};   // пороги по debug-прогону 06.12: при 0.85/0.35 срабатывало ~50% лотов
+// Оценка ремонта из фида, которой можно верить (у тяжёлых ударов она часто неполная — см. priceGuide.trustedRepair)
+function trustedRep(lot){ return priceGuide.trustedRepair(lot.repairCost, num(lot.estimatedRetailValue), lot.primaryDamage, lot.secondaryDamage); }
+// Макс. ставка в НЕпроданных раундах той же машины (по VIN) за ~5 мес., без текущего раунда — якорь для ориентира (priceGuide.historyAnchor).
+function ubidFromEntries(entries, curDayIso, nowMs){
+  nowMs = nowMs || Date.now();
+  const cur = String(curDayIso || "").slice(0, 10);
+  let best = 0;
+  for(const e of Array.isArray(entries) ? entries : []){
+    if(!e || !/not.?sold|unsold/i.test(String(e.status || "")) || !(num(e.bid) > 0)) continue;
+    const t = Date.parse(e.date || "");
+    if(Number.isFinite(t) && (t > nowMs || nowMs - t > 150 * 864e5 || String(e.date).slice(0, 10) === cur)) continue;
+    best = Math.max(best, num(e.bid));
+  }
+  return best >= 800 ? Math.round(best) : 0;
+}
 function acvOf(lot){
   const a = num(lot.estimatedRetailValue);
   if(a > 1000) return a;
@@ -95,7 +116,7 @@ function evaluate(lot, band, typical, nowMs){
   if(!band || !(band.median > 0) || !(band.p25 > 0)) return null;
   nowMs = nowMs || Date.now();
   const lo = band.p25, hi = band.p75, mid = band.median;
-  const bn = num(lot.buyNow), bid = num(lot.currentBid), acv = acvOf(lot), rep = num(lot.repairCost);
+  const bn = num(lot.buyNow), bid = num(lot.currentBid), acv = acvOf(lot), rep = trustedRep(lot);
   const left = Date.parse(lot.auctionDate || "") - nowMs;
   const sig = [];
   if(bn > 0 && bn <= lo * SIG.buyNowMax && mid - bn >= SIG.savingMin) sig.push({kind:"buynow", price:bn, saving:Math.round(mid - bn)});
@@ -125,7 +146,7 @@ function evaluate(lot, band, typical, nowMs){
 // для debug: показатели лота без решения
 function metrics(lot, band, nowMs){
   nowMs = nowMs || Date.now();
-  const acv = acvOf(lot), rep = num(lot.repairCost), mid = band && band.median || 0;
+  const acv = acvOf(lot), rep = trustedRep(lot), mid = band && band.median || 0;
   return {bid:num(lot.currentBid), bn:num(lot.buyNow), acv, repair:rep, hoursLeft:Math.round((Date.parse(lot.auctionDate || "") - nowMs) / 360000) / 10, band:band ? [band.p25, band.p75] : null,
     acvRatio:acv > 0 && mid > 0 ? +((mid + rep) / acv).toFixed(2) : null, bidRatio:band && band.p25 > 0 && num(lot.currentBid) > 0 ? +(num(lot.currentBid) / band.p25).toFixed(2) : null};
 }
@@ -177,4 +198,4 @@ const PRIORITY = ["buynow", "bid", "reserve", "arch", "acv", "light"];
 function kindsOf(mask){ return KINDS.filter(k => mask & BIT[k]); }
 function topKind(mask){ return PRIORITY.find(k => mask & BIT[k]) || ""; }
 
-module.exports = {CFG, SIG, BIT, KINDS, reject, compsQuery, evaluate, metrics, message, masksFor, kindsOf, topKind};
+module.exports = {CFG, SIG, BIT, KINDS, reject, ubidFromEntries, compsQuery, evaluate, metrics, message, masksFor, kindsOf, topKind};

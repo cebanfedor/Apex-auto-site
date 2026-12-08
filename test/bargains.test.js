@@ -72,3 +72,10 @@ test("compsQuery: не шлёт bid/reserve, берёт ACV и ремонт", ()
   assert.strictEqual(q.bid, undefined); assert.strictEqual(q.acv, "20000"); assert.strictEqual(q.repair, "3000"); assert.strictEqual(q.cq, "good");
   assert.strictEqual(bg.compsQuery(lot({secondaryDamage:"Left Side"})).cq, "mid");
 });
+test("reject: тяжёлый удар (торец + обе стороны) — не кандидат", () => {
+  assert.strictEqual(bg.reject(lot({primaryDamage:"Front End", secondaryDamage:"Left & Right Side"}), NOW), "severe_hit");
+});
+test("ubidFromEntries: макс. ставка непроданных прошлых раундов, без текущего", () => {
+  const e = [{date:"2026-12-08T16:30:00", status:"not_sold", bid:2500}, {date:"2026-12-01T16:30:00", status:"not_sold", bid:6575}, {date:"2026-11-17T16:30:00", status:"not_sold", bid:6600}, {date:"2026-11-10T16:30:00", status:"sold", bid:9000}];
+  assert.strictEqual(bg.ubidFromEntries(e, "2026-12-08T16:30:00Z", Date.parse("2026-12-08T10:00:00Z")), 6600);
+});

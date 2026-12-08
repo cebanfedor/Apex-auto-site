@@ -182,3 +182,29 @@ test("conditionCoef: удар в угол (Front End + Left/Right Front, Rear En
   // «Side» (не Left/Right Front) — по-прежнему настоящая вторая зона (не корневой угол)
   assert.ok(Math.abs(pg.conditionCoef({dmg:"Front End", dmg2:"Side"}) - 0.85) < 1e-6);
 });
+
+// ---- 08.12.2026: Camry 2026 IAAI 46171161 (тяжёлый удар, прошлые торги по VIN, заниженная оценка ремонта) ----
+const pgHist = require("../server/price-guide");
+test("severeHit: торец + обе стороны — тяжёлый удар; угол и одна сторона — нет", () => {
+  assert.strictEqual(pgHist.severeHit("Front End", "Left & Right Side"), true);
+  assert.strictEqual(pgHist.severeHit("Left & Right Side", "Rear End"), true);
+  assert.strictEqual(pgHist.severeHit("Front End", "Rear End"), false);
+  assert.strictEqual(pgHist.severeHit("Front End", "Left Front"), false);
+  assert.strictEqual(pgHist.severeHit("Front End", "Left Side"), false);
+});
+test("conditionCoef: тяжёлый удар ниже обычных двух зон", () => {
+  const heavy = pgHist.conditionCoef({dmg:"Front End", dmg2:"Left & Right Side", run:true});
+  const two = pgHist.conditionCoef({dmg:"Front End", dmg2:"Left Side", run:true});
+  assert.strictEqual(heavy, 0.75); assert.ok(heavy < two);
+});
+test("trustedRepair: у тяжёлого удара ремонт $2 450 при ACV $43 465 — не верим; правдоподобный — верим", () => {
+  assert.strictEqual(pgHist.trustedRepair(2450, 43465, "Front End", "Left & Right Side"), 0);
+  assert.strictEqual(pgHist.trustedRepair(9000, 43465, "Front End", "Left & Right Side"), 9000);
+  assert.strictEqual(pgHist.trustedRepair(2450, 43465, "Front End", ""), 2450);
+});
+test("historyAnchor: непроданные раунды $6 600, резерв $8 000 тянут вилку $13–18к вниз; нормальную вилку не трогают", () => {
+  const a = pgHist.historyAnchor({lo:13300, mid:15650, hi:18000}, 6600, 8000);
+  assert.ok(a); assert.ok(a.mid >= 6500 && a.mid <= 7500, "mid " + a.mid); assert.ok(a.hi < 10000);
+  assert.strictEqual(pgHist.historyAnchor({lo:6000, mid:8000, hi:10000}, 6600, 8000), null);   // вилка уже около якоря
+  assert.strictEqual(pgHist.historyAnchor({lo:13300, mid:15650, hi:18000}, 300, 8000), null);   // ставки «никто не ставил» — не якорь
+});

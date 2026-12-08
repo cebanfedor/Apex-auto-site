@@ -4640,13 +4640,15 @@ async function computeCompsForQ(q){
     // базе доля от неё (см. server/price-guide.js, ?action=acvcalib). Считаем один раз — используется
     // и как поправка к таблице Федора (у неё нет комплектации), и как самостоятельная оценка вне таблицы.
     const acvNum = Number(q.get("acv")) || 0;
-    const acvBand = acvNum > 500 ? priceGuide.estimateFromAcv(acvNum, coef, q.get("odometer"), {airbags:q.get("airbags"), keys:q.get("keys"), repairCost:q.get("repair"), fuel:fuelTextToId(fuelText), isTotalDmg:totalDmg}) : null;
+    // 08.12.2026: оценке ремонта из фида у тяжёлых ударов (торец + обе стороны и т.п.) верим только если она правдоподобна (trustedRepair).
+    const repairTrusted = priceGuide.trustedRepair(q.get("repair"), acvNum, q.get("dmg"), q.get("dmg2"));
+    const acvBand = acvNum > 500 ? priceGuide.estimateFromAcv(acvNum, coef, q.get("odometer"), {airbags:q.get("airbags"), keys:q.get("keys"), repairCost:repairTrusted || 0, fuel:fuelTextToId(fuelText), isTotalDmg:totalDmg}) : null;
     // 24.10.2026 (Ford Fusion Hybrid Copart 68212666 — см. nearTotalLossAdj в price-guide.js): посчитано
     // ОДИН раз здесь, применяется ПОСЛЕДНИМ шагом ниже (после «+run»/«пола» — см. там же, почему не раньше
     // и не вместо них: первая версия фикса гасила «+run» целиком и улетела в недооценку).
     const heavyRepairFuelX = fuelTextToId(fuelText);
     const heavyRepairFactor = (heavyRepairFuelX === 3 || heavyRepairFuelX === 5) && !totalDmg
-      ? priceGuide.nearTotalLossAdj(q.get("repair"), acvNum) : 1;
+      ? priceGuide.nearTotalLossAdj(repairTrusted || 0, acvNum) : 1;
     const heavyRepair = heavyRepairFactor !== 1;
     let band = null, src = "guide";
     if(row){
@@ -4727,7 +4729,7 @@ async function computeCompsForQ(q){
       // пол расширен и на потоп/пожар (totalDmg) — именно там repairCost/ACV систематически высокий
       // (страховая иначе не признала бы тотал), а остаточная ценность «ACV минус ремонт» — тот же
       // принцип, по которому страховые/оценщики сами считают выкупную стоимость тотальных лотов.
-      const repairQ = Number(q.get("repair")) || 0;
+      const repairQ = repairTrusted || 0;
       // 04.12.2026 (Федор, IAAI Porsche 718 Boxster 46549925: ACV $49 316, «оценка ремонта» $160, повреждение не указано →
       // пол ≈ ACV поднял вилку ×1.8 до $41,8–56,7к, а такие Boxster реально уходят за $18–21к): «ACV − ремонт» — это цена
       // ЦЕЛОЙ машины, а на страховом аукционе даже почти целые лоты продаются за 0.3–0.45 ACV (acvcalib, коэффициент
@@ -4761,6 +4763,11 @@ async function computeCompsForQ(q){
           if(cal){ band = {lo:cal.lo, mid:cal.mid, hi:cal.hi}; if(cal.changed) src += "+arch"; }
         }catch(_){ /* архив недоступен — остаётся оценка без калибровки */ }
       }
+      // (5) 08.12.2026 (Федор, Camry 2026 IAAI 46171161: «свяжи прошлые торги по машине с ориентиром»): якорь по непроданным раундам
+      // ЭТОЙ ЖЕ машины (ubid — макс. ставка, резерв — из лота или areserve сканера). Только понижает слишком высокую вилку.
+      const reserveForAnchor = Number(q.get("reserve")) || Number(q.get("areserve")) || 0;
+      const hAnch = priceGuide.historyAnchor(band, Number(q.get("ubid")) || 0, reserveForAnchor);
+      if(hAnch){ band = {lo:hAnch.lo, mid:hAnch.mid, hi:hAnch.hi}; src += "+hist"; }
       // Ставка/резерв продавца/прошлый раунд торгов из истории лота уже выше верха вилки —
       // рынок ориентир опроверг (см. logGuideMiss выше). На странице лота цифру не прячем,
       // а помечаем «ставка выше ориентира» (Федор 27.09.2026) — заодно логируем для разбора.
@@ -5838,7 +5845,9 @@ async function runBargainScan(opts){
     if(Date.now() - started > budget) break;
     if(!debug && sent[lot.id]) { out.rejected.already_sent = (out.rejected.already_sent || 0) + 1; continue; }
     try{
-      const q = shim(bg.compsQuery(lot));
+      let ubid = 0;
+      try{ if(isValidVin(String(lot.vin || ""))){ const st = await loadVinHist(String(lot.vin).toUpperCase(), 60 * 864e5); if(st && Array.isArray(st.entries)) ubid = bg.ubidFromEntries(st.entries, lot.auctionDate, now); } }catch(_){}
+      const q = shim(bg.compsQuery(lot, {ubid}));
       const band = await computeCompsForQ(q);
       if(!band || !(band.median > 0)){ out.rejected.no_band = (out.rejected.no_band || 0) + 1; continue; }
       out.evaluated++;
@@ -5900,7 +5909,15 @@ async function dealLotsByIds(ids){
 async function dealEvaluateLot(lot, now){
   const bg = require("../server/bargains");
   const shim = obj => ({get:k => (obj[k] != null && obj[k] !== "" ? String(obj[k]) : null)});
-  const q = shim(bg.compsQuery(lot));
+  // прошлые торги этой машины по VIN (из нашего vin_hist, без запроса к провайдеру) — якорь для ориентира
+  let ubid = 0;
+  try{
+    if(isValidVin(String(lot.vin || ""))){
+      const st = await loadVinHist(String(lot.vin).toUpperCase(), 60 * 864e5);
+      if(st && Array.isArray(st.entries)) ubid = bg.ubidFromEntries(st.entries, lot.auctionDate, now);
+    }
+  }catch(_){}
+  const q = shim(bg.compsQuery(lot, {ubid}));
   const band = await computeCompsForQ(q);
   if(!band || !(band.median > 0)) return {mask:0, noBand:true};
   let d = bg.evaluate(lot, band, null, now);
