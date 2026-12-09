@@ -159,7 +159,7 @@
   // Канада: нет ни ставки, ни цены — показываем «0 $», а калькулятор работает по введённой ставке (Федор 14.11.2026)
   function caPriceOrZero(listing){
     var pr = listingPrice(listing);
-    if(!pr && CA && listing && !listing.archived) pr = {amount:0, cur:(listing.price && listing.price.currency && listing.price.currency.name) || "cad", label:T("Цена"), zero:true};
+    if(!pr && CA && listing && !listing.archived) pr = {amount:0, cur:(listing.price && listing.price.currency && listing.price.currency.name) || "cad", label:T("Ставок пока нет"), zero:true};
     return pr;
   }
   function isLeasing(listing){ return !CA && !!(listing && listing.is_leasing); }
@@ -172,7 +172,6 @@
       if(Number(listing.current_bid) > 0 && Number(listing.current_bid) !== st) return {amount:Number(listing.current_bid), cur:ccur, label:T(olEnded(listing) ? "Последняя ставка на торгах" : "Текущая ставка"), bid:true};
       if(st >= 500) return {amount:st, cur:ccur, label:T("Стартовая ставка")};
       if(listing.price && listing.price.price > 0) return {amount:listing.price.price, cur:ccur, label:T("Цена")};
-      if(Number(o.mv.average_price) > 0) return {amount:Math.round(o.mv.average_price), cur:"cad", label:T("Средняя цена продаж")};
       return null;
     }
     var cur = listing.price && listing.price.currency && listing.price.currency.name;
@@ -1319,7 +1318,7 @@
     h += '<p class="kc__note kc__spec">' + esc(T(FUEL_NAMES[q.fuel] || "Бензин") + (q.eng.l > 0 ? " · " + q.eng.l.toFixed(1).replace(".", ",") + " " + T("л") + (q.eng.src === "vin" ? " (" + T("по VIN") + ")" : "") : (q.isEv ? "" : " · " + T("объём двигателя неизвестен")))) + '</p>';
     // --- первый платёж: сразу после покупки ---
     h += '<section class="kc__grp">' + kcGrpHead("Оплата после покупки", "ставка, сборы и доставка до Клайпеды", kcUsd(payNow), "") + '<ul class="kc__rows">';
-    h += kcRow(pr.label, kcUsd(r.bid), q.cur !== "USD" ? esc(fmtNum(q.amount) + " " + q.cur + " · " + T("курс TD Bank") + " " + kcRate(rates.usdCad)) : "");
+    h += kcRow(q.bd.typed ? T("Ваша ставка") : pr.label, kcUsd(r.bid), q.cur !== "USD" ? esc(fmtNum(q.amount) + " " + q.cur + " · " + T("курс TD Bank") + " " + kcRate(rates.usdCad)) : "");
     h += kcRow("Аукционный сбор", kcUsd(r.auctionFee));
     h += kcRow("Доставка по Канаде", unknownLoc ? esc(T("Уточнить")) : kcUsd(r.dispatch), esc(q.loc && q.loc.name ? caWhere(q.loc) + T("Ближайшая площадка") + ": " + String(q.loc.name).replace(/^(Copart|IAA[AI]?)\s*/i, "") + (q.loc.distKm != null && q.loc.pointSrc !== "province" ? " (≈" + fmtNum(q.loc.distKm) + " " + T("км") + ")" : "") + " → " + T("Монреаль") : T("Город авто в объявлении не указан — доставку по Канаде уточним")), unknownLoc);
     if(r.bankFee) h += kcRow("Комиссия банка TD", kcUsd(r.bankFee));

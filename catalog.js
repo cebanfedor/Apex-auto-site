@@ -1001,7 +1001,6 @@
     if(Number(listing.current_bid) > 0 && Number(listing.current_bid) !== start) return {amt:Number(listing.current_bid), cur:cur, label:T(olEnded(listing) ? "Последняя ставка" : "Текущая ставка"), bid:true};
     if(start >= 500) return {amt:start, cur:cur, label:T("Стартовая ставка")};
     if(listing.price && listing.price.price > 0) return {amt:listing.price.price, cur:cur, label:T("Цена")};
-    if(Number(mv.average_price) > 0) return {amt:Math.round(mv.average_price), cur:"cad", label:T("Средняя цена продаж")};
     return null;
   }
   function olAuctionText(listing){
