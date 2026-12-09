@@ -200,6 +200,22 @@ async function doSearch(q){
   const searchP = cat.catalogFetch("/search", searchQ, {src});
   const countP = cacheCount(src + "|" + countQ, cat.catalogFetch("/search/count", countQ, {src}).catch(e => ({__failed:true, error:e})));
 
+  // Канада (OpenLane): sort=auction_nearest у провайдера не просто сортирует, а ОТСЕКАЕТ машины без торгов впереди
+  // (41 тыс. → 3 тыс.). Поэтому для CA всегда считаем оба числа — «все» и «торги впереди» — и клиент показывает переключатель.
+  let scope = null;
+  if(src === "ca"){
+    try{
+      const mk = async sortName => {
+        const qq = new URLSearchParams(q.toString()); qq.set("sort", sortName);
+        const {query: cq} = await buildSearchQuery(qq, {forCount:true});
+        const r = await cacheCount(src + "|" + cq, cat.catalogFetch("/search/count", cq, {src}).catch(e => ({__failed:true, error:e})));
+        return r && !r.__failed && Number.isFinite(Number(r.count)) ? Number(r.count) : null;
+      };
+      const [all, upcoming] = await Promise.all([mk("newest"), mk("auction_nearest")]);
+      if(all != null || upcoming != null) scope = {all, upcoming};
+    }catch(e){ scope = null; }
+  }
+
   const [searchRes, countRes] = await Promise.all([searchP, countP]);
 
   let total;
@@ -220,6 +236,7 @@ async function doSearch(q){
     items,
     total,
     countApprox:countFailed,
+    scope,
     page:Number(searchRes?.meta?.current_page) || 1,
     perPage,
     lastReachablePage:Math.max(1, Math.floor(10000 / perPage)),

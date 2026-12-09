@@ -899,9 +899,39 @@
     var b = document.getElementById("catRetryBtnV1"); if(b) b.addEventListener("click", search);
     document.getElementById("catPagerV1").innerHTML = "";
   }
-  function renderEmpty(){
+  function renderEmpty(scope){
+    // Канада: «Торги впереди» отсекает машины без предстоящих торгов — пустая выдача чаще всего из-за этого, а не из-за фильтров.
+    var hid = CA && state.sort === "auction_nearest" && scope && scope.all > 0;
+    if(hid){
+      grid.innerHTML = '<div class="catalog-empty col-span-full"><p class="catalog-empty__title">' + esc(T("Нет машин с торгами впереди")) + '</p><p class="catalog-empty__text">' + esc(T("По этим фильтрам торги уже прошли или даты ещё нет.")) + ' ' + esc(T("Всего по фильтрам")) + ': ' + fmtNum(scope.all) + '.</p><button type="button" class="btn btn-dark btn-sm" id="catEmptyAllV1">' + esc(T("Показать все")) + ' · ' + fmtNum(scope.all) + '</button></div>';
+      var a = document.getElementById("catEmptyAllV1"); if(a) a.addEventListener("click", function(){ setScope("all"); });
+      return;
+    }
     grid.innerHTML = '<div class="catalog-empty col-span-full"><p class="catalog-empty__title">' + esc(T("Ничего не найдено")) + '</p><p class="catalog-empty__text">' + esc(T("Попробуйте изменить или сбросить часть фильтров.")) + '</p><button type="button" class="btn btn-dark btn-sm" id="catEmptyResetV1">' + esc(T("Сбросить всё")) + '</button></div>';
     var b = document.getElementById("catEmptyResetV1"); if(b) b.addEventListener("click", resetAll);
+  }
+  // Переключатель «Все · N | Торги впереди · M» (только Канада). Оба числа считает сервер для текущих фильтров.
+  function setScope(which){
+    var want = which === "up" ? "auction_nearest" : (state.sort === "auction_nearest" ? DEF_SORT : state.sort);
+    if(want === state.sort) return;
+    state.sort = want; state.page = 1; renderSortMenu(); pushUrlForce(); search();
+  }
+  function renderScope(scope){
+    if(!CA) return;
+    var box = document.getElementById("catScopeV1");
+    if(!box){
+      var host = grid.parentNode && grid.parentNode.querySelector(".mb-5");
+      if(!host) return;
+      box = document.createElement("div"); box.id = "catScopeV1"; box.className = "catScopeV1"; box.setAttribute("data-no-i18n", "true");
+      host.parentNode.insertBefore(box, host);
+      box.addEventListener("click", function(e){ var b = e.target.closest("[data-scope]"); if(b) setScope(b.getAttribute("data-scope")); });
+    }
+    if(!scope || (scope.all == null && scope.upcoming == null)){ box.style.display = "none"; return; }
+    var up = state.sort === "auction_nearest";
+    function pill(k, label, n, on){ return '<button type="button" data-scope="' + k + '" class="catScopeBtnV1' + (on ? " is-on" : "") + '" aria-pressed="' + (on ? "true" : "false") + '">' + esc(T(label)) + (n != null ? ' <b class="num">' + fmtNum(n) + '</b>' : "") + '</button>'; }
+    box.style.display = "";
+    box.innerHTML = pill("all", "Все", scope.all, !up) + pill("up", "Торги впереди", scope.upcoming, up)
+      + '<span class="catScopeHintV1">' + esc(T(up ? "Сортировка по ближайшему торгу" : "Среди «Все» у большинства торги уже прошли")) + '</span>';
   }
   function pickListing(car){
     var listings = Array.isArray(car.listings) ? car.listings : [];
@@ -1054,7 +1084,8 @@
     grid.setAttribute("aria-busy", "false");
     var items = Array.isArray(data.items) ? data.items : [];
     setHeading(data.total || 0);
-    if(!items.length){ renderEmpty(); renderPager(data); return; }
+    renderScope(data.scope);
+    if(!items.length){ renderEmpty(data.scope); renderPager(data); return; }
     cardPhotos = []; cardData = [];
     grid.innerHTML = items.map(cardHtml).join("");
     applyTurnkey();

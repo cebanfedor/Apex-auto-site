@@ -772,3 +772,13 @@ body.catTgOpenV1 { overflow: hidden; }
 .apx-korea .lot-leasing__t { display: block; font-size: 22px; line-height: 1.2; font-weight: 800; color: #b4000f; letter-spacing: -0.01em; }
 .apx-korea .lot-leasing__p { margin: 6px 0 0; font-size: 14px; line-height: 1.4; color: #5b0a12; }
 .apx-korea .vcard__leasing { color: #b4000f; font-weight: 700; }
+
+/* Канада: переключатель «Все / Торги впереди» (08.12.2026) */
+.apx-korea .catScopeV1 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; }
+.apx-korea .catScopeBtnV1 { height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid rgb(var(--c-line-2)); background: rgb(var(--c-surface)); color: rgb(var(--c-ink-2)); font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: background .15s, border-color .15s, color .15s; }
+.apx-korea .catScopeBtnV1 b { font-weight: 700; color: rgb(var(--c-ink)); }
+.apx-korea .catScopeBtnV1:hover { border-color: rgb(var(--c-ink-4)); }
+.apx-korea .catScopeBtnV1.is-on { background: #ed0012; border-color: #ed0012; color: #fff; }
+.apx-korea .catScopeBtnV1.is-on b { color: #fff; }
+.apx-korea .catScopeHintV1 { font-size: 12.5px; color: rgb(var(--c-ink-4)); }
+@media (max-width: 640px) { .apx-korea .catScopeBtnV1 { flex: 1 1 0; justify-content: center; height: 42px; padding: 0 10px; } .apx-korea .catScopeHintV1 { flex-basis: 100%; } }
