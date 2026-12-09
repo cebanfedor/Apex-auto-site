@@ -970,6 +970,26 @@
   function specLi(icon, text, more){
     return '<li class="' + (more ? "vcard__more" : "flex") + ' min-w-0 items-center gap-2">' + icon + '<span class="truncate" data-no-i18n="true">' + esc(text) + '</span></li>';
   }
+  // Рыночная цена OpenLane (CAD): source_data.market_price_* есть у ~75% машин; openlane_auction.market_value почти всегда пустое (09.12.2026).
+  function olMarket(listing){
+    var sd = listing && listing.source_data || {}, mv = (sd.openlane_auction || {}).market_value || {};
+    var avg = Number(sd.market_price_average) || 0, min = Number(sd.market_price_min) || 0, max = Number(sd.market_price_max) || 0;
+    if(!(avg > 0) && Number(mv.average_price) > 0){ avg = Number(mv.average_price); min = Number(mv.min_price) || 0; max = Number(mv.max_price) || 0; }
+    return avg > 0 ? {avg:avg, min:min, max:max} : null;
+  }
+  // Торги прошли (или объявление снято). Итоговой цены продажи у провайдера нет — только последняя ставка.
+  function olEnded(listing){
+    if(!listing) return false;
+    var t = Date.parse(listing.auction_at || "");
+    return !!listing.archived || (!!t && t < Date.now() - 3 * 3600e3);
+  }
+  // Статус по полю vehicle_status: «AMS Not Sold» = не продан на прошлых торгах (новая дата впереди — выставлен повторно).
+  // «In-Transit» НЕ считаем продажей (скорее везут на площадку) — не показываем.
+  function olStatus(listing){
+    var vs = String(((listing && listing.source_data || {}).openlane_auction || {}).vehicle_status || "");
+    if(vs === "AMS Not Sold") return olEnded(listing) ? "notsold" : "relisted";
+    return "";
+  }
   // OpenLane (Канада) — дилерский аукцион: обычной цены почти нет. Показываем текущую ставку, иначе стартовую (не символическую 50 CAD),
   // иначе цену, иначе среднюю цену продаж таких машин на OpenLane (market_value, их данные), иначе «по запросу».
   function olPrice(listing){
@@ -978,7 +998,7 @@
     var cur = (listing.price && listing.price.currency && listing.price.currency.name) || "cad";
     var start = Number(sd.starting_bid || oa.start_price || 0);
     // До первых ставок фид кладёт стартовую в current_bid — это не «текущая ставка»
-    if(Number(listing.current_bid) > 0 && Number(listing.current_bid) !== start) return {amt:Number(listing.current_bid), cur:cur, label:T("Текущая ставка")};
+    if(Number(listing.current_bid) > 0 && Number(listing.current_bid) !== start) return {amt:Number(listing.current_bid), cur:cur, label:T(olEnded(listing) ? "Последняя ставка" : "Текущая ставка"), bid:true};
     if(start >= 500) return {amt:start, cur:cur, label:T("Стартовая ставка")};
     if(listing.price && listing.price.price > 0) return {amt:listing.price.price, cur:cur, label:T("Цена")};
     if(Number(mv.average_price) > 0) return {amt:Math.round(mv.average_price), cur:"cad", label:T("Средняя цена продаж")};
@@ -1040,11 +1060,17 @@
     var leasing = !CA && !!(listing && listing.is_leasing);
     if(leasing) price = null;
     var priceLabel = listing && listing.is_auction && listing.current_bid != null ? T("Текущая ставка") : T(CA ? "Цена" : "Цена в Корее");
-    var aucLine = "";
+    var aucLine = "", mktLine = "", mktTone = "";
     if(CA){
       var op = olPrice(listing);
       price = op ? {amt:op.amt, cur:op.cur} : null; priceLabel = op ? op.label : "";
       aucLine = olAuctionText(listing);
+      var mk = olMarket(listing);
+      if(mk){
+        var pct = op && op.bid ? Math.round(op.amt / mk.avg * 100) : 0;
+        mktLine = T("Рынок") + " ≈ " + priceText(mk.avg, "cad") + (pct > 0 && pct < 400 ? " · " + T("ставка") + " " + pct + "%" : "");
+        mktTone = pct > 0 && pct <= 70 ? "is-low" : pct >= 100 ? "is-high" : "";
+      }
     }
     cardData[idx] = {car:car, listing:listing, price:price};
     var src = CA ? "" : (listing && listing.external && listing.external.domain && listing.external.domain.name || "");
@@ -1057,7 +1083,8 @@
         + '<span class="vcard__scrim" aria-hidden="true"></span>'
         + favHeartHtml(car)
         + '<div class="vcard__badges pointer-events-none absolute start-2.5 top-2.5 z-[2] flex flex-wrap items-start gap-1.5 end-11">' + badges + mobReports + '</div>'
-        + (sold ? '<span class="vcard__sold">' + esc(T("Продано")) + '</span>' : "")
+        + (CA ? (olStatus(listing) ? '<span class="vcard__sold vcard__sold--' + olStatus(listing) + '">' + esc(T(olStatus(listing) === "notsold" ? "Не продан" : "Повторные торги")) + '</span>' : (sold ? '<span class="vcard__sold">' + esc(T("Торги завершены")) + '</span>' : ""))
+             : (sold ? '<span class="vcard__sold">' + esc(T("Продано")) + '</span>' : ""))
       + '</div>'
       + '<div class="vcard__body flex flex-1 flex-col gap-3 px-4 pb-4 pt-3.5">'
         + '<div class="vcard__main">'
@@ -1075,6 +1102,7 @@
             + '<div class="vcard__price-row flex items-center gap-2"><p class="vcard__price num whitespace-nowrap font-display text-[18px] font-semibold leading-tight tracking-tight text-ink" data-no-i18n="true"' + (price ? ' data-price-amt="' + price.amt + '" data-price-cur="' + esc(price.cur || "") + '"' : "") + '>' + (price ? esc(priceText(price.amt, price.cur)) : '<span class="vcard__noprice' + (leasing ? ' vcard__leasing' : '') + '">' + esc(T(leasing ? "В лизинге · цена не актуальна" : "Цена по запросу")) + '</span>') + '</p></div>'
           + (CA ? "" : '<p class="vcard__tk" data-tk="' + idx + '"></p>')
           + (aucLine ? '<p class="vcard__auc text-[11.5px] leading-snug text-ink-4" data-no-i18n="true">' + esc(aucLine) + '</p>' : "")
+          + (mktLine ? '<p class="vcard__mkt ' + mktTone + '" data-no-i18n="true">' + esc(mktLine) + '</p>' : "")
           + '</div></div>'
         + '</div>'
       + '</div>'

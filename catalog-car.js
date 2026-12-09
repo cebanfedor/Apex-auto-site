@@ -136,6 +136,26 @@
   function usdApprox(amount, cur){ var u = toUsd(amount, cur); return u != null ? "≈ " + fmtNum(Math.round(u)) + " $" : fmtNum(amount) + " " + String(cur || "").toUpperCase(); }
   // OpenLane (Канада) — дилерский аукцион: текущая ставка → стартовая (не символическая 50 CAD) → цена → средняя цена продаж на OpenLane.
   function olAuction(listing){ var sd = listing && listing.source_data || {}; return {sd:sd, oa:sd.openlane_auction || {}, mv:(sd.openlane_auction || {}).market_value || {}}; }
+  // Рыночная цена OpenLane (CAD): source_data.market_price_* есть у ~75% машин; openlane_auction.market_value почти всегда пустое (09.12.2026).
+  function olMarket(listing){
+    var sd = listing && listing.source_data || {}, mv = (sd.openlane_auction || {}).market_value || {};
+    var avg = Number(sd.market_price_average) || 0, min = Number(sd.market_price_min) || 0, max = Number(sd.market_price_max) || 0;
+    if(!(avg > 0) && Number(mv.average_price) > 0){ avg = Number(mv.average_price); min = Number(mv.min_price) || 0; max = Number(mv.max_price) || 0; }
+    return avg > 0 ? {avg:avg, min:min, max:max} : null;
+  }
+  // Торги прошли (или объявление снято). Итоговой цены продажи у провайдера нет — только последняя ставка.
+  function olEnded(listing){
+    if(!listing) return false;
+    var t = Date.parse(listing.auction_at || "");
+    return !!listing.archived || (!!t && t < Date.now() - 3 * 3600e3);
+  }
+  // Статус по полю vehicle_status: «AMS Not Sold» = не продан на прошлых торгах (новая дата впереди — выставлен повторно).
+  // «In-Transit» НЕ считаем продажей (скорее везут на площадку) — не показываем.
+  function olStatus(listing){
+    var vs = String(((listing && listing.source_data || {}).openlane_auction || {}).vehicle_status || "");
+    if(vs === "AMS Not Sold") return olEnded(listing) ? "notsold" : "relisted";
+    return "";
+  }
   // Канада: нет ни ставки, ни цены — показываем «0 $», а калькулятор работает по введённой ставке (Федор 14.11.2026)
   function caPriceOrZero(listing){
     var pr = listingPrice(listing);
@@ -149,7 +169,7 @@
     if(CA){
       var o = olAuction(listing), ccur = (listing.price && listing.price.currency && listing.price.currency.name) || "cad";
       var st = Number(o.sd.starting_bid || o.oa.start_price || 0);
-      if(Number(listing.current_bid) > 0 && Number(listing.current_bid) !== st) return {amount:Number(listing.current_bid), cur:ccur, label:T("Текущая ставка")};
+      if(Number(listing.current_bid) > 0 && Number(listing.current_bid) !== st) return {amount:Number(listing.current_bid), cur:ccur, label:T(olEnded(listing) ? "Последняя ставка на торгах" : "Текущая ставка"), bid:true};
       if(st >= 500) return {amount:st, cur:ccur, label:T("Стартовая ставка")};
       if(listing.price && listing.price.price > 0) return {amount:listing.price.price, cur:ccur, label:T("Цена")};
       if(Number(o.mv.average_price) > 0) return {amount:Math.round(o.mv.average_price), cur:"cad", label:T("Средняя цена продаж")};
@@ -1004,6 +1024,9 @@
       var inc = Number(o.oa.bid_increment || o.sd.bid_increment || 0); if(inc > 0) ad += infoRow(T("Шаг ставки"), fmtNum(inc) + " CAD");
       var rs = Number(o.sd.reserve_price || o.oa.reserve_price || 0);
       if(rs > 0) ad += infoRow(T("Резерв продавца"), cadTxt(rs));
+      var olm = olMarket(listing);
+      if(olm && !(Number(o.mv.average_price) > 0)) ad += infoRow(T("Рыночная цена"), (olm.min > 0 && olm.max > 0 ? fmtNum(Math.round(olm.min)) + "–" + fmtNum(Math.round(olm.max)) + " " + ccur + " · " : "") + T("в среднем") + " " + cadTxt(olm.avg));
+      var ols = olStatus(listing); if(ols) ad += infoRow(T("Статус торгов"), T(ols === "notsold" ? "Не продан на торгах" : "Выставлен повторно (не продан ранее)"), "is-warn");
       if(Number(o.mv.average_price) > 0) ad += infoRow(T("Оценка рынка"), fmtNum(Math.round(o.mv.min_price || o.mv.average_price)) + "–" + fmtNum(Math.round(o.mv.max_price || o.mv.average_price)) + " " + ccur + (o.mv.total_sales ? " · " + o.mv.total_sales + " " + plural(o.mv.total_sales, T("продажа"), T("продажи"), T("продаж")) : ""));
       var CONF = {HIGH:"высокая", MEDIUM:"средняя", LOW:"низкая"}; if(Number(o.mv.average_price) > 0 && CONF[o.mv.confidence]) ad += infoRow(T("Точность оценки рынка"), T(CONF[o.mv.confidence]), o.mv.confidence === "HIGH" ? "is-ok" : "");
       var dc = olDamageCost(); if(dc != null) ad += infoRow(T("Оценка ремонта (осмотр)"), dc > 0 ? cadTxt(dc) : T("Не требуется"), dc > 3000 ? "is-warn" : "is-ok");
@@ -1352,6 +1375,22 @@
     if(t.hasAttribute && t.hasAttribute("data-kc-kg")){ kc.kg = String(t.value || "").replace(/[^\d]/g, ""); renderKC(); }
   });
 
+  // Канада: рыночная цена OpenLane и доля ставки от неё (09.12.2026). После торгов это последняя ставка, не подтверждённая продажа.
+  function olMarketHtml(listing, pr){
+    var mk = olMarket(listing), out = "";
+    var st = olStatus(listing);
+    if(st === "notsold") out += '<p class="lot-mkt__st">' + esc(T("Не продан на торгах")) + '</p>';
+    else if(st === "relisted") out += '<p class="lot-mkt__st">' + esc(T("Выставлен повторно (не продан ранее)")) + '</p>';
+    if(!mk) return out;
+    var pct = pr && pr.bid && pr.amount > 0 ? Math.round(pr.amount / mk.avg * 100) : 0;
+    var u = toUsd(mk.avg, "cad");
+    var range = mk.min > 0 && mk.max > 0 ? fmtNum(Math.round(mk.min)) + "–" + fmtNum(Math.round(mk.max)) + " CAD" : "";
+    out += '<div class="lot-mkt" data-no-i18n="true"><div class="lot-mkt__row"><span>' + esc(T("Рыночная цена")) + '</span><b class="num">' + (u != null ? fmtNum(Math.round(u)) + " $" : fmtNum(Math.round(mk.avg)) + " CAD") + '</b></div>'
+      + (range ? '<p class="lot-mkt__sub num">' + esc(T("диапазон") + " " + range) + '</p>' : "")
+      + (pct > 0 && pct < 400 ? '<p class="lot-mkt__pct ' + (pct <= 70 ? "is-low" : pct >= 100 ? "is-high" : "") + '">' + esc(T(olEnded(listing) ? "Последняя ставка" : "Ставка") + " — " + pct + "% " + T("от рынка")) + '</p>' : "")
+      + '</div>';
+    return out;
+  }
   function renderBuy(){
     var car = state.car, listing = state.listing;
     var pr = caPriceOrZero(listing), mp = pr ? moneyParts(pr.amount, pr.cur) : null;
@@ -1367,6 +1406,7 @@
         : '<div class="lot-price__head"><p class="lot-price__label">' + esc(pr ? pr.label : T(CA ? "Цена" : "Цена в Корее")) + '</p><p class="lot-price__value num" data-no-i18n="true">' + esc(mp ? mp.main : T("По запросу")) + '</p></div>')
       + (mp && mp.sub ? '<p class="lot-price__sub num" data-no-i18n="true">' + esc(mp.sub) + '</p>' : "")
       + (listing && listing.archived ? '<p class="lot-price__sub lot-price__sub--sold">' + esc(T("Объявление снято с продажи")) + '</p>' : "")
+      + (CA ? olMarketHtml(listing, pr) : "")
       + (listing && listing.price && listing.price.negotiable ? '<p class="lot-price__sub">' + esc(T("Возможен торг")) + '</p>' : "")
       + trendChipHtml(listing)
       + (CA ? caEtaHtml() + '<details class="kc" id="kcV1" hidden></details><p class="kc__top kc__top--bottom" id="kcTopV1" hidden></p>'   // Канада: итог «под ключ» внизу калькулятора, не в шапке цены (Федор 14.11.2026)

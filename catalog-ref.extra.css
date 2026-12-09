@@ -508,3 +508,18 @@ body.catTgOpenV1 { overflow: hidden; }
 .apx-korea .catScopeBtnV1.is-on b { color: #fff; }
 .apx-korea .catScopeHintV1 { font-size: 12.5px; color: rgb(var(--c-ink-4)); }
 @media (max-width: 640px) { .apx-korea .catScopeBtnV1 { flex: 1 1 0; justify-content: center; height: 42px; padding: 0 10px; } .apx-korea .catScopeHintV1 { flex-basis: 100%; } }
+
+/* Канада: рыночная цена, доля ставки, статус торгов (09.12.2026) */
+.vcard__mkt { font-size: 11.5px; line-height: 1.35; color: rgb(var(--c-ink-3)); }
+.vcard__mkt.is-low { color: #14804a; font-weight: 600; }
+.vcard__mkt.is-high { color: #b45309; font-weight: 600; }
+.vcard__sold--notsold { background: rgba(180, 83, 9, .92); }
+.vcard__sold--relisted { background: rgba(37, 99, 235, .9); }
+.lot-mkt { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgb(var(--c-surface-2)); border: 1px solid rgb(var(--c-line)); }
+.lot-mkt__row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: 13px; color: rgb(var(--c-ink-3)); }
+.lot-mkt__row b { font-size: 16px; color: rgb(var(--c-ink)); }
+.lot-mkt__sub { margin-top: 2px; font-size: 12px; color: rgb(var(--c-ink-4)); }
+.lot-mkt__pct { margin-top: 6px; font-size: 12.5px; font-weight: 600; color: rgb(var(--c-ink-2)); }
+.lot-mkt__pct.is-low { color: #14804a; }
+.lot-mkt__pct.is-high { color: #b45309; }
+.lot-mkt__st { margin-top: 8px; font-size: 12.5px; font-weight: 600; color: #b45309; }
