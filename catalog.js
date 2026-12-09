@@ -1068,8 +1068,8 @@
       var mk = olMarket(listing);
       if(mk){
         var pct = op && op.bid ? Math.round(op.amt / mk.avg * 100) : 0;
-        mktLine = T("Рынок") + " ≈ " + priceText(mk.avg, "cad") + (pct > 0 && pct < 400 ? " · " + T("ставка") + " " + pct + "%" : "");
-        mktTone = pct > 0 && pct <= 70 ? "is-low" : pct >= 100 ? "is-high" : "";
+        mktLine = T("Рынок") + " ≈ " + priceText(mk.avg, "cad") + (pct >= 8 && pct < 400 ? " · " + T("ставка") + " " + pct + "%" : "");
+        mktTone = pct >= 8 && pct <= 70 ? "is-low" : pct >= 100 ? "is-high" : "";
       }
     }
     cardData[idx] = {car:car, listing:listing, price:price};

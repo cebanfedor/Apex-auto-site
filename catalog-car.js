@@ -1387,7 +1387,7 @@
     var range = mk.min > 0 && mk.max > 0 ? fmtNum(Math.round(mk.min)) + "–" + fmtNum(Math.round(mk.max)) + " CAD" : "";
     out += '<div class="lot-mkt" data-no-i18n="true"><div class="lot-mkt__row"><span>' + esc(T("Рыночная цена")) + '</span><b class="num">' + (u != null ? fmtNum(Math.round(u)) + " $" : fmtNum(Math.round(mk.avg)) + " CAD") + '</b></div>'
       + (range ? '<p class="lot-mkt__sub num">' + esc(T("диапазон") + " " + range) + '</p>' : "")
-      + (pct > 0 && pct < 400 ? '<p class="lot-mkt__pct ' + (pct <= 70 ? "is-low" : pct >= 100 ? "is-high" : "") + '">' + esc(T(olEnded(listing) ? "Последняя ставка" : "Ставка") + " — " + pct + "% " + T("от рынка")) + '</p>' : "")
+      + (pct >= 8 && pct < 400 ? '<p class="lot-mkt__pct ' + (pct <= 70 ? "is-low" : pct >= 100 ? "is-high" : "") + '">' + esc(T(olEnded(listing) ? "Последняя ставка" : "Ставка") + " — " + pct + "% " + T("от рынка")) + '</p>' : "")
       + '</div>';
     return out;
   }
