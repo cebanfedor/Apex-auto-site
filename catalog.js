@@ -1066,7 +1066,7 @@
       price = op ? {amt:op.amt, cur:op.cur} : null; priceLabel = op ? op.label : "";
       aucLine = olAuctionText(listing);
       var mk = olMarket(listing);
-      if(mk){
+      if(mk && !(op && !op.bid && Math.round(op.amt) === Math.round(mk.avg))){   // цена и так «рыночная» — не дублируем
         var pct = op && op.bid ? Math.round(op.amt / mk.avg * 100) : 0;
         mktLine = T("Рынок") + " ≈ " + priceText(mk.avg, "cad") + (pct >= 8 && pct < 400 ? " · " + T("ставка") + " " + pct + "%" : "");
         mktTone = pct >= 8 && pct <= 70 ? "is-low" : pct >= 100 ? "is-high" : "";
