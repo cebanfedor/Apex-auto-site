@@ -71,3 +71,23 @@ test("processSearches: проверка не чаще раза в 20 минут"
   await s.api.processSearches(Date.now(), {searchErr:0, newMsgs:0}, 20000);
   assert.strictEqual(s.calls.length, 0);
 });
+
+const carAt = (id, createdIso, auctionIso) => ({id, year:2022, brand:{name:"Toyota"}, model:{name:"RAV4"}, vin:"", listings:[{price:{price:20000, currency:{name:"cad"}}, odometer:30000, images:[], created_at:createdIso, auction_at:auctionIso, source_data:{market_price_average:28000}}]});
+
+test("Канада: старые по created_at и с прошедшими торгами НЕ приходят как новые, новое — с датой торгов и рынком", async () => {
+  const now = Date.now(), hourAgo = new Date(now - 3600e3).toISOString();
+  const sub = {id:9, token:"t".repeat(24), kind:"search", qs:"src=ca", name:"Все", created_at:new Date(now - 7200e3).toISOString(), last_check:new Date(now - 3600e3).toISOString(), state:{seen:["a1"]}};
+  const items = [
+    carAt("old-reimport", "2026-01-01T10:00:00Z", new Date(now + 86400e3).toISOString()),        // перезалив старого объявления
+    carAt("ended", hourAgo, new Date(now - 6 * 3600e3).toISOString()),                          // торги уже прошли
+    carAt("good", hourAgo, new Date(now + 5 * 3600e3).toISOString()),                           // настоящая новинка
+  ];
+  const s = setup({subs:[sub], catItems:items});
+  await s.api.processSearches(now, {searchErr:0, newMsgs:0}, 20000);
+  const msg = s.sent.find(x => x.method === "sendMessage");
+  assert.ok(msg, "сообщение о новинке отправлено");
+  assert.ok(/Toyota RAV4/.test(msg.body.text) && /торги:/.test(msg.body.text) && /рынок ≈ \$20/.test(msg.body.text), msg.body.text);
+  assert.strictEqual((msg.body.text.match(/•/g) || []).length, 1, msg.body.text);
+  const upd = s.patches.find(p => p.body.state);
+  assert.ok(upd.body.state.seen.includes("old-reimport") && upd.body.state.seen.includes("ended"));   // запомнены, чтобы не вернуться к ним
+});

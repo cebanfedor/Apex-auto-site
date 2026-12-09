@@ -1454,7 +1454,7 @@
       return alApi("/api/auctions?action=alertsub", {token:link.token, kind:"search", qs:alQs(), name:alSearchName()}).then(function(res){
         alSubsCache = null; alRefreshCount();
         if(link.bound || res.bound){
-          alToast("ok", res.dup ? T("Такая подписка уже есть") : T("Готово — уведомления включены. Подтверждение придёт в Telegram."));
+          alToast("ok", res.dup ? T("Такая подписка уже есть") : T(CA ? "Готово — будем присылать новые лоты в Telegram. Подтверждение уже в чате." : "Готово — уведомления включены. Подтверждение придёт в Telegram."));
         }else{
           alToast("connect", T("Осталось нажать Start в Telegram — тогда придёт подтверждение и уведомления заработают."), link.url);
           if(link.url){ try{ window.open(link.url, "_blank", "noopener"); }catch(e){} }
@@ -1517,6 +1517,11 @@
   (function(){
     var a = document.getElementById("catAlertBtnV1"), s = document.getElementById("catSavedBtnV1");
     if(a) a.addEventListener("click", alSubscribe);
+    // Канада: понятная подпись — это подписка на НОВЫЕ лоты (с текущими фильтрами; без фильтров — все новые) в Telegram
+    if(a && CA){
+      var sp = a.querySelector("span"); if(sp){ sp.setAttribute("data-no-i18n", "true"); sp.textContent = T("Новые лоты в Telegram"); }
+      a.setAttribute("title", T("Присылать в Telegram новые лоты по текущим фильтрам (без фильтров — все новые)"));
+    }
     if(s) s.addEventListener("click", alTogglePanel);
     document.addEventListener("keydown", function(e){ if(e.key === "Escape") alClosePanel(); });
     document.addEventListener("click", function(e){

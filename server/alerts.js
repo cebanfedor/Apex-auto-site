@@ -676,13 +676,29 @@ function create(deps){
     const usd = catUsd(car, rates, src);
     const km = ls && Number(ls.odometer) > 0 ? ` · ${money(ls.odometer)} ${lang === "en" ? "km" : "км"}` : "";
     const price = usd > 0 ? ` · ≈ $${money(Math.round(usd / 10) * 10)}` : "";
-    return `• <a href="${SITE}${CAT_SRC[src].path}/${encodeURIComponent(catSlug(car))}">${esc(title)}</a>${price}${km}`;
+    let extra = "";
+    if(src === "ca" && ls){
+      const at = Date.parse(ls.auction_at || "");
+      if(Number.isFinite(at)) extra += `\n   🕒 ${lang === "en" ? "auction" : lang === "ro" ? "licitație" : "торги"}: ${fmtDate(new Date(at).toISOString(), lang)}`;
+      const mk = Number(ls.source_data && ls.source_data.market_price_average);
+      if(mk > 0 && rates && rates.usdCad) extra += `${extra ? " · " : "\n   "}${lang === "en" ? "market" : lang === "ro" ? "piață" : "рынок"} ≈ $${money(Math.round(mk / rates.usdCad / 10) * 10)}`;
+    }
+    return `• <a href="${SITE}${CAT_SRC[src].path}/${encodeURIComponent(catSlug(car))}">${esc(title)}</a>${price}${km}${extra}`;
   }
-  function catParams(qs, src){
+  function catParams(qs, src, page){
     const p = new URLSearchParams(qs || "");
     for(const k of CAT_DROP_KEYS) p.delete(k);
-    p.set("src", src); p.set("sort", "newest"); p.set("per_page", "50"); p.set("page", "1"); p.set("lang", "en");
+    p.set("src", src); p.set("sort", "newest"); p.set("per_page", "50"); p.set("page", String(page || 1)); p.set("lang", "en");
     return p;
+  }
+  // «Новая» машина для уведомления: объявление создано не раньше подписки (у провайдера бывают массовые перезаливки с одной датой
+  // created_at — без этой проверки при тасовке порядка они приходили бы как «новые»), а у Канады торги ещё не прошли.
+  function catIsNew(car, src, now, sinceMs){
+    const ls = require("./og-catcar").defaultListing(car) || {};
+    const cr = Date.parse(ls.created_at || "");
+    if(Number.isFinite(cr) && Number.isFinite(sinceMs) && cr < sinceMs) return false;
+    if(src === "ca"){ const at = Date.parse(ls.auction_at || ""); if(Number.isFinite(at) && at < now) return false; }
+    return true;
   }
   // Источник подписки-поиска: "ca" / "kr" для каталогов целых авто, "" для обычного поиска аукционов.
   function catSubOf(qs){
@@ -697,10 +713,19 @@ function create(deps){
     let res = null;
     try{ res = await catSearch(catParams(s.qs, src)); }catch(_){ res = null; }
     if(!res || !Array.isArray(res.items)){ out.searchErr++; return; }
-    const ids = res.items.map(c => String(c.id)).filter(Boolean);
     const seen = new Set(Array.isArray(s.state && s.state.seen) ? s.state.seen : []);
     const baseline = !(s.state && Array.isArray(s.state.seen));       // первый проход без снимка — просто запоминаем, не шлём
-    const fresh = baseline ? [] : res.items.filter(c => c.id && !seen.has(String(c.id)));
+    const sinceMs = Date.parse(s.created_at || "") - 10 * 60e3;
+    const isFresh = c => c.id && !seen.has(String(c.id)) && catIsNew(c, src, now, sinceMs);
+    // Все 50 свежих на первой странице — новых больше, чем влезает: добираем ещё 2 страницы (ограничение, чтобы не нагружать провайдера)
+    let items = res.items.slice();
+    for(let pg = 2; pg <= 3 && !baseline && items.length >= 50 * (pg - 1) && items.slice(-50).every(isFresh); pg++){
+      let more = null; try{ more = await catSearch(catParams(s.qs, src, pg)); }catch(_){ more = null; }
+      if(!more || !Array.isArray(more.items) || !more.items.length) break;
+      items = items.concat(more.items);
+    }
+    const ids = items.map(c => String(c.id)).filter(Boolean);
+    const fresh = baseline ? [] : items.filter(isFresh);
     const nextSeen = [...ids, ...seen].filter((v, i, a) => a.indexOf(v) === i).slice(0, CAT_SEEN_KEEP);
     if(!fresh.length){ await patchSub(s.id, {last_check:startedAt, state:{seen:nextSeen}}); return; }
     const lang = link.lang || "ru", T = tx(lang);
@@ -708,7 +733,7 @@ function create(deps){
     const back = new URLSearchParams(s.qs || ""); CAT_DROP_KEYS.forEach(k => back.delete(k));
     const openUrl = `${SITE}${CAT_SRC[src].path}${back.toString() ? "?" + back.toString() : ""}`;
     const shown = fresh.slice(0, 5);
-    const text = `${T.newCars(fresh.length >= 50 ? "50+" : fresh.length, esc(s.name || ""))}\n\n${shown.map(c => catLine(c, src, rates, lang)).join("\n")}${fresh.length > shown.length ? `\n${T.more(fresh.length - shown.length)}` : ""}`;
+    const text = `${T.newCars(fresh.length >= 150 ? "150+" : fresh.length, esc(s.name || ""))}\n\n${shown.map(c => catLine(c, src, rates, lang)).join("\n")}${fresh.length > shown.length ? `\n${T.more(fresh.length - shown.length)}` : ""}`;
     const r = await send(link.chat_id, text, [{text:T.openAll, url:openUrl}], {push:true});
     if(!r.ok && !r.dead){ out.searchErr++; return; }                  // временный сбой Telegram — курсор и «виденные» не двигаем
     await patchSub(s.id, r.dead ? {active:false} : {last_check:startedAt, last_sent:startedAt, sent_count:(Number(s.sent_count) || 0) + 1, state:{seen:nextSeen}});
