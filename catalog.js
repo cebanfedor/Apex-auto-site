@@ -920,7 +920,7 @@
     if(!CA) return;
     var box = document.getElementById("catScopeV1");
     if(!box){
-      var host = grid.parentNode && grid.parentNode.querySelector(".mb-5");
+      var hd = document.getElementById("catHeadingV1"), host = hd && hd.closest(".mb-5");
       if(!host) return;
       box = document.createElement("div"); box.id = "catScopeV1"; box.className = "catScopeV1"; box.setAttribute("data-no-i18n", "true");
       host.parentNode.insertBefore(box, host);
