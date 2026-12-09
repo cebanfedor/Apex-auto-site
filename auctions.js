@@ -1762,7 +1762,7 @@ function alertable(lot){
         <div class="dbMobMetaV1">
           <span class="dbMobDateV1${lot.auctionDate ? "" : " dbNoDateV1"}">${dbIco("calendar")}${escapeHtml(dbDate(lot.auctionDate))}${(() => { if(!isSold) return ""; const ago = timeAgoRu(lot.auctionDate); return ago ? ` <i class="dAgoV1">${escapeHtml(ago)}</i>` : ""; })()}</span>
           <div class="dbMobPanelV1">
-          ${Number(priceVal) > 0 || lot.auctionDate || isSold ? `<span class="dbMobPriceV1">${L(priceLabel)}: <b>${Number(priceVal) > 0 ? price : isSold ? L(bidExistsUnknown(lot) ? "цена уточняется" : "ставок не было") : L("ставок пока нет")}</b></span>` : ""}
+          ${Number(priceVal) > 0 || lot.auctionDate || isSold ? `<span class="dbMobPriceV1">${L(priceLabel)}: <b>${Number(priceVal) > 0 ? price : isSold ? L(bidExistsUnknown(lot) ? "цена не опубликована" : "ставок не было") : L("ставок пока нет")}</b></span>` : ""}
           ${Number(lot.sellerReserve) > 0 && !isSold ? `<span class="dbMobReserveV1">${L("Резерв продавца")}: <b>${findCanadaLocation(lot) ? moneyCad(lot.sellerReserve) : money(lot.sellerReserve)}</b></span>` : ""}
           <div class="dbForecastV1 dbMobForecastV1" data-forecast="${escapeHtml(lot.id)}"${forecastPending(lot) ? ' data-pending="1"><span class="dbForecastSkelV1"></span>' : " hidden>"}</div>
           </div>
@@ -1811,7 +1811,7 @@ function alertable(lot){
         <div class="dbPriceWrap">
           <div class="dbPriceBox${isSold ? " dbPriceSold" : ""}">
             <span>${priceLabel}</span>
-            ${Number(priceVal) > 0 ? `<b>${price}</b>` : isSold ? `<b class="dbNoBidV1">${L(bidExistsUnknown(lot) ? "цена уточняется" : "ставок не было")}</b>` : `<b class="dbNoBidV1">${L("ставок пока нет")}</b>`}
+            ${Number(priceVal) > 0 ? `<b>${price}</b>` : isSold ? `<b class="dbNoBidV1">${L(bidExistsUnknown(lot) ? "цена не опубликована" : "ставок не было")}</b>` : `<b class="dbNoBidV1">${L("ставок пока нет")}</b>`}
             ${(() => {
               if(isSold) return "";
               const b = budgetValue();
@@ -3384,7 +3384,7 @@ function alertable(lot){
         ${effectiveFinalBid ? `
         <b id="soldFinalV1">${fmtBid(effectiveFinalBid)}</b>
         ${isCa ? `<i id="soldUsdHintV1">≈ ${money(Math.round(effectiveFinalBid * calc.cadUsd))}</i>` : ""}
-        ` : `<b id="soldFinalV1" class="soldFinalUnknownV1">${L(bidExistsUnknown(lot) ? "Итоговая цена уточняется" : "Ставок не было")}</b>`}
+        ` : `<b id="soldFinalV1" class="soldFinalUnknownV1">${L(bidExistsUnknown(lot) ? "Цена не опубликована" : "Ставок не было")}</b>`}
         ${(() => {
           if(!lot.auctionDate) return "";
           const ago = timeAgoRu(lot.auctionDate);
@@ -5020,7 +5020,7 @@ function alertable(lot){
               const when = lot.auctionDate ? dbDate(lot.auctionDate) : L("Дата аукциона не назначена");
               if(st.isSold){
                 const ago = timeAgoRu(lot.auctionDate);
-                return `<div class="dMobSumV1 isSoldV1"><span class="dmsPriceV1"><small>${L(st.onApproval ? "На утверждении" : (b ? "Продано за" : "Торги прошли"))}</small><b>${b ? money(b) : L(bidExistsUnknown(lot) ? "Итоговая цена уточняется" : "Ставок не было")}</b></span><span class="dmsDateV1"><small>${L(st.onApproval ? "Дата торгов" : "Дата продажи")}</small><b>${escapeHtml(when)}</b>${ago ? ` <i class="dAgoV1">${escapeHtml(ago)}</i>` : ""}</span></div>`;
+                return `<div class="dMobSumV1 isSoldV1"><span class="dmsPriceV1"><small>${L(st.onApproval ? "На утверждении" : (b ? "Продано за" : "Торги прошли"))}</small><b>${b ? money(b) : L(bidExistsUnknown(lot) ? "Цена не опубликована" : "Ставок не было")}</b></span><span class="dmsDateV1"><small>${L(st.onApproval ? "Дата торгов" : "Дата продажи")}</small><b>${escapeHtml(when)}</b>${ago ? ` <i class="dAgoV1">${escapeHtml(ago)}</i>` : ""}</span></div>`;
               }
               return `<div class="dMobSumV1">${b ? `<span><small>${L(st.onApproval ? "На утверждении" : st.isSold ? "Продано" : "Ставка")}</small><b>${money(b)}</b></span>` : ""}<span class="dmsDateRowV1"><small>${L("Дата аукциона")}</small><b>${escapeHtml(when)}</b></span></div>`;
             })()}
