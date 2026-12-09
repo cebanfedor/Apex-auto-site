@@ -1956,6 +1956,10 @@ async function lotFromDbRow(auction, lotNo){
     }catch(_){}
     // «скудная» строка (нет названия/марки или нет ни пробега, ни повреждений, ни двигателя) — база не годится для показа клиенту, лучше живой запрос
     if(!l.title || !l.make || (!Number(l.odometer) && !l.primaryDamage && !l.engine)) l._skimpy = true;
+    // 09.12.2026 (Федор, Porsche Macan 76042766: при обновлении страницы «меняется инфа»): торги по строке давно прошли (>1 ч), а статус не «продан/не продан»
+    // (6/7/8) — база отстаёт от фида, страница из неё показывает «ориентир/резерв/история недоступна», а живой запрос — «продан». Такую строку не отдаём как есть.
+    { const t = Date.parse(l.auctionDate || ""), sid = Number(l.statusId) || 0;
+      if(Number.isFinite(t) && Date.now() - t > 3600e3 && ![6, 7, 8].includes(sid) && !l.soldOnTimed && !l.soldByBuyNow) l._skimpy = true; }
     return l;
   }catch(_){ return null; }
 }
