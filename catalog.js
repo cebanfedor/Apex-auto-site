@@ -14,8 +14,9 @@
   // Источник по странице (06.11.2026): /korea — Encar (Корея), /canada — OpenLane (Канада). Разметка /canada — canada.html
   // (собирается scripts/build-canada-pages.js из catalog.html), движок общий, запросы к API с src=ca.
   var CA = !!document.querySelector('main[data-cat-src="ca"]');
-  // Канада по умолчанию — «Ближайшие аукционы» (Федор 06.11.2026: машины с прошедшими торгами неинтересны)
-  var DEF_SORT = CA ? "auction_nearest" : "newest";
+  // 09.12.2026: «Ближайшие аукционы» ФИЛЬТРУЕТ набор до лотов с датой торгов — после починки у провайдера их 37 из 25 653 (у остальных
+  // нет openlane_auction), поэтому по умолчанию показываем всё; «Ближайшие аукционы» остаётся в меню сортировки.
+  var DEF_SORT = "newest";
   var BASE = CA ? "/canada" : "/korea";
   var API = "/api/catalog?" + (CA ? "src=ca&" : "");
   var PAGE_NAME = CA ? "Авто из Канады" : "Авто из Кореи";
