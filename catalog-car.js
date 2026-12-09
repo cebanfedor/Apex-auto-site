@@ -1412,7 +1412,8 @@
       + (CA ? caEtaHtml() + '<details class="kc" id="kcV1" hidden></details><p class="kc__top kc__top--bottom" id="kcTopV1" hidden></p>'   // Канада: итог «под ключ» внизу калькулятора, не в шапке цены (Федор 14.11.2026)
              : '<p class="kc__top" id="kcTopV1" hidden></p>' + etaHtml() + '<details class="kc" id="kcV1" hidden></details>')
       + '<div class="lot-price__actions">'
-        + '<button type="button" class="btn btn-primary btn-lg" data-lead>' + esc(T("Написать менеджеру")) + '<span class="btn-chip">' + I.arrR + '</span></button>'
+        + (CA && !olEnded(listing) ? '<button type="button" class="btn btn-primary btn-lg" data-lead-bid>' + esc(T("Хочу эту машину — указать ставку")) + '<span class="btn-chip">' + I.arrR + '</span></button><button type="button" class="btn btn-secondary btn-lg" data-lead>' + esc(T("Написать менеджеру")) + '</button>'
+             : '<button type="button" class="btn btn-primary btn-lg" data-lead>' + esc(T("Написать менеджеру")) + '<span class="btn-chip">' + I.arrR + '</span></button>')
         + encarBtnHtml(listing)
         + '<div class="lot-messengers"><p class="lot-messengers__or">' + esc(T("или напишите в мессенджер")) + '</p><div class="lot-messengers__row" style="grid-template-columns: repeat(2, minmax(0, 1fr))">'
           + '<a href="https://t.me/fedukusa?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener noreferrer nofollow" class="lot-messenger" style="--brand: #229ed9" aria-label="' + esc(T("Написать в Telegram")) + '" data-copy-silent="' + esc(msg) + '"><span class="lot-messenger__icon">' + tgIc + '</span><span class="lot-messenger__name">Telegram</span></a>'
@@ -1427,6 +1428,7 @@
     renderKC();
   }
   document.addEventListener("click", function(e){
+    if(e.target.closest("[data-lead-bid]")){ e.preventDefault(); openLeadModal("bid"); return; }
     if(e.target.closest("[data-lead]")){ e.preventDefault(); openLeadModal(); return; }
     var tg = e.target.closest("[data-copy-silent]");
     if(tg && navigator.clipboard) navigator.clipboard.writeText(tg.getAttribute("data-copy-silent")).then(function(){ toast(T("Текст заявки скопирован, вставьте его в чат")); }).catch(function(){});
@@ -1966,14 +1968,19 @@
     if(modal) return modal;
     modal = document.createElement("div"); modal.className = "lot-modal"; modal.hidden = true;
     modal.innerHTML = '<div class="lot-modal__card"><button type="button" class="sheet-close lot-modal__close" data-close aria-label="' + esc(T("Закрыть")) + '">' + I.x + '</button><h3 class="lot-modal__title">' + esc(T("Написать менеджеру")) + '</h3><p class="lot-modal__car" id="catLeadCarLineV1" data-no-i18n="true"></p>'
-      + '<form id="catLeadFormV1" novalidate class="lot-modal__form"><input class="cf-input" name="name" type="text" autocomplete="name" placeholder="' + esc(T("Ваше имя")) + '" required><input class="cf-input" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="' + esc(T("Телефон или Telegram")) + '" required><input name="hp_website" type="text" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><button type="submit" class="btn btn-primary btn-lg w-full">' + esc(T("Оставить заявку")) + '</button><small class="lot-modal__msg" id="catLeadMsgV1"></small></form></div>';
+      + '<form id="catLeadFormV1" novalidate class="lot-modal__form"><input class="cf-input" name="name" type="text" autocomplete="name" placeholder="' + esc(T("Ваше имя")) + '" required><input class="cf-input" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="' + esc(T("Телефон или Telegram")) + '" required><input class="cf-input" name="maxbid" type="text" inputmode="numeric" autocomplete="off" placeholder="' + esc(T("Максимальная ставка, CAD")) + '" hidden><input name="hp_website" type="text" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><button type="submit" class="btn btn-primary btn-lg w-full">' + esc(T("Оставить заявку")) + '</button><small class="lot-modal__msg" id="catLeadMsgV1"></small></form></div>';
     document.body.appendChild(modal);
     modal.addEventListener("click", function(e){ if(e.target === modal || e.target.closest("[data-close]")) closeLeadModal(); });
     modal.querySelector("#catLeadFormV1").addEventListener("submit", submitLead);
     return modal;
   }
-  function openLeadModal(){
+  var leadBidMode = false;
+  function openLeadModal(mode){
     var mo = ensureModal(), line = mo.querySelector("#catLeadCarLineV1");
+    leadBidMode = mode === "bid";
+    var mb = mo.querySelector("[name=maxbid]"), ttl = mo.querySelector(".lot-modal__title");
+    if(mb){ mb.hidden = !leadBidMode; mb.value = leadBidMode && kc.bid ? String(kc.bid) : ""; }
+    if(ttl) ttl.textContent = T(leadBidMode ? "Хочу эту машину" : "Написать менеджеру");
     if(line) line.textContent = titleOf(state.car, state.listing) + (state.car.badge ? " " + state.car.badge : "");
     var form = mo.querySelector("#catLeadFormV1"); form.reset(); form.hidden = false;
     var ok = mo.querySelector(".lot-modal__ok"); if(ok) ok.remove();
@@ -1986,9 +1993,20 @@
     var form = e.target, msg = document.getElementById("catLeadMsgV1");
     var name = form.name.value.trim(), phone = form.phone.value.trim();
     if(name.length < 2 || phone.length < 5){ if(msg) msg.textContent = T("Укажите имя и контакт для связи"); return; }
+    var maxBid = leadBidMode ? Number(String(form.maxbid.value || "").replace(/[^\d]/g, "")) : 0;
+    if(leadBidMode && !(maxBid > 0)){ if(msg) msg.textContent = T("Укажите максимальную ставку"); return; }
     var btn = form.querySelector("button[type=submit]"); btn.disabled = true;
     var car = state.car, listing = state.listing;
-    fetch("/api/auctions?action=lead", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({name:name, phone:phone, hp_website:form.hp_website.value, source:(CA ? "Авто из Канады (OpenLane)" : "Каталог Encar"), vin:car.vin || "", page:location.href, comment:"Каталог Encar " + (car.id || "") + ": " + titleOf(car, listing) + (listing && listing.odometer ? " — " + fmtNum(listing.odometer) + " км" : "")})})
+    var bidNote = "";
+    if(leadBidMode){
+      bidNote = " | " + T("Макс. ставка") + ": " + fmtNum(maxBid) + " CAD";
+      try{                                  // итог «под ключ» при этой ставке (подставляем во «Ваша ставка», считаем, возвращаем как было)
+        var keep = kc.bid; kc.bid = String(maxBid); var qq = caQuote(); kc.bid = keep;
+        if(qq && qq.totalUsd) bidNote += " | " + T("Под ключ при этой ставке") + " ≈ " + fmtNum(qq.totalUsd) + " $" + ((qq.noEngine || (qq.r && qq.r.dispatchUnknown)) ? " (" + T("без части расходов") + ")" : "");
+      }catch(err){}
+      var oe = olAuction(listing).oa.ends_at || (listing && listing.auction_at); if(oe) bidNote += " | " + T("Окончание торгов") + ": " + oe;
+    }
+    fetch("/api/auctions?action=lead", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({name:name, phone:phone, hp_website:form.hp_website.value, source:(CA ? (leadBidMode ? "Авто из Канады — хочу купить (макс. ставка)" : "Авто из Канады (OpenLane)") : "Каталог Encar"), vin:car.vin || "", page:location.href, comment:"Каталог Encar " + (car.id || "") + ": " + titleOf(car, listing) + (listing && listing.odometer ? " — " + fmtNum(listing.odometer) + " км" : "") + bidNote})})
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return r.ok && d.ok; }); }).catch(function(){ return false; })
       .then(function(ok){
         if(ok){ form.hidden = true; var div = document.createElement("div"); div.className = "lot-modal__ok"; div.innerHTML = "<b>" + esc(T("Заявка отправлена!")) + "</b><span>" + esc(T("Мы свяжемся с вами в ближайшее время.")) + "</span>"; form.closest(".lot-modal__card").appendChild(div); }

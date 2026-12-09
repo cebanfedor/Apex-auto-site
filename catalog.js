@@ -1009,7 +1009,13 @@
     if(!t) return "";
     var loc = uiLang() === "en" ? "en-GB" : uiLang() === "ro" ? "ro-RO" : "ru-RU";
     var d = new Date(t).toLocaleString(loc, {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit"});
-    return t < Date.now() - 3 * 3600e3 ? T("Торги прошли") + " · " + new Date(t).toLocaleDateString(loc, {day:"numeric", month:"short"}) : T("Торги") + ": " + d;
+    if(t < Date.now() - 3 * 3600e3) return T("Торги прошли") + " · " + new Date(t).toLocaleDateString(loc, {day:"numeric", month:"short"});
+    var left = t - Date.now(), eta = "";
+    if(left > 0 && left < 48 * 3600e3){   // таймер «через N ч»: сразу видно, что скоро
+      var mins = Math.round(left / 60000);
+      eta = " · " + T("через") + " " + (mins < 60 ? mins + " " + T("мин.") : Math.floor(mins / 60) + " " + T("ч.") + (mins % 60 ? " " + (mins % 60) + " " + T("мин.") : ""));
+    }
+    return T("Торги") + ": " + d + eta;
   }
   function imageFull(img){ return img.original || img.preview || img.downloaded || ""; }
   var cardPhotos = [];   // для просмотра фото без перехода на лот: [{full:[…], thumbs:[…]}] по номеру карточки на странице
