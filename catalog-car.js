@@ -444,6 +444,7 @@
     renderInfo();
     renderBuy();
     if(CA) loadVpic();
+    if(CA) loadCaResults();
     renderBelow();
     renderExtras();
   }
@@ -1391,6 +1392,25 @@
       + '</div>';
     return out;
   }
+  // Как уходили похожие (последние ставки перед окончанием торгов) — из нашего архива (крон caarchive). Итог продажи провайдер не отдаёт.
+  function loadCaResults(){
+    var car = state.car, listing = state.listing;
+    if(!car || !car.brand || !car.model) return;
+    fetch("/api/catalog?action=caresults&brand=" + encodeURIComponent(car.brand.name) + "&model=" + encodeURIComponent(car.model.name) + (car.year ? "&year=" + car.year : ""))
+      .then(function(r){ return r.json(); }).then(function(d){
+        var box = document.getElementById("caResV1");
+        if(!box || !d || !d.ok || !d.sum || d.sum.withBids < 3 || !d.sum.bid) return;
+        var cad = function(v){ var u = toUsd(v, "cad"); return fmtNum(Math.round(v)) + " CAD" + (u != null ? " ≈ " + fmtNum(Math.round(u)) + " $" : ""); };
+        var b = d.sum.bid, h = '<div class="lot-mkt lot-res"><div class="lot-mkt__row"><span>' + esc(T("Как уходили похожие")) + '</span><b class="num">' + esc(fmtNum(Math.round(b.median)) + " CAD") + '</b></div>'
+          + '<p class="lot-mkt__sub num">' + esc(T("обычно") + " " + fmtNum(b.p25) + "–" + fmtNum(b.p75) + " CAD · " + d.sum.withBids + " " + T("лотов") + (d.scope === "year" ? " · " + T("тот же год ±1") : "")) + '</p>';
+        if(d.sum.ratio) h += '<p class="lot-mkt__sub">' + esc(T("Ставка перед концом торгов — в среднем") + " " + Math.round(d.sum.ratio.median * 100) + "% " + T("от рынка")) + '</p>';
+        var mk = olMarket(listing), pr = listingPrice(listing);
+        if(d.dealReady && d.overall && d.overall.ratio && mk && pr && pr.bid && pr.amount / mk.avg <= d.overall.ratio.p25)
+          h += '<p class="lot-mkt__pct is-low">💎 ' + esc(T("Ставка ниже типичной для таких лотов")) + '</p>';
+        h += '<p class="lot-mkt__sub lot-res__note">' + esc(T("Это последняя ставка перед окончанием торгов, а не подтверждённая цена продажи.")) + '</p></div>';
+        box.innerHTML = h;
+      }).catch(function(){});
+  }
   function renderBuy(){
     var car = state.car, listing = state.listing;
     var pr = caPriceOrZero(listing), mp = pr ? moneyParts(pr.amount, pr.cur) : null;
@@ -1406,7 +1426,7 @@
         : '<div class="lot-price__head"><p class="lot-price__label">' + esc(pr ? pr.label : T(CA ? "Цена" : "Цена в Корее")) + '</p><p class="lot-price__value num" data-no-i18n="true">' + esc(mp ? mp.main : T("По запросу")) + '</p></div>')
       + (mp && mp.sub ? '<p class="lot-price__sub num" data-no-i18n="true">' + esc(mp.sub) + '</p>' : "")
       + (listing && listing.archived ? '<p class="lot-price__sub lot-price__sub--sold">' + esc(T("Объявление снято с продажи")) + '</p>' : "")
-      + (CA ? olMarketHtml(listing, pr) : "")
+      + (CA ? olMarketHtml(listing, pr) + '<div id="caResV1" data-no-i18n="true"></div>' : "")
       + (listing && listing.price && listing.price.negotiable ? '<p class="lot-price__sub">' + esc(T("Возможен торг")) + '</p>' : "")
       + trendChipHtml(listing)
       + (CA ? caEtaHtml() + '<details class="kc" id="kcV1" hidden></details><p class="kc__top kc__top--bottom" id="kcTopV1" hidden></p>'   // Канада: итог «под ключ» внизу калькулятора, не в шапке цены (Федор 14.11.2026)

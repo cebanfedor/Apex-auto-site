@@ -8,6 +8,9 @@ const cat = require("../server/catalog-api");
 const {fetchCadUsdRate} = require("../server/cad-rate");
 const {fetchT} = require("../server/fetchx");
 const pt = require("../server/powertrain");
+const car_ = require("../server/ca-results");
+const sbr = require("../server/supabase");
+const clients = require("../server/clients");
 
 const LANGS = new Set(["en", "ru", "uk", "pl", "bg", "sq"]);
 const SORTS = new Set(["newest", "oldest", "cheaper", "expensive", "odometer_asc", "odometer_desc", "year_asc", "year_desc", "auction_nearest"]);
@@ -437,6 +440,67 @@ async function catalogShowcase(src){
   return c ? c.v : v;
 }
 
+
+// ---- Канада: собственный архив итогов торгов (крон) и статистика «как уходили похожие» (09.12.2026) ----
+let caOverall = {at: 0, v: null};
+async function caOverallStats(){
+  if(caOverall.v && Date.now() - caOverall.at < 30 * 60e3) return caOverall.v;
+  const since = new Date(Date.now() - 90 * 24 * 3600e3).toISOString(), until = new Date(Date.now() - 60 * 60e3).toISOString();
+  const rows = await sbr.rest(`/ca_results?ends_at=gte.${encodeURIComponent(since)}&ends_at=lt.${encodeURIComponent(until)}&select=had_bids,last_bid,market_avg&order=ends_at.desc&limit=5000`);
+  caOverall = {at: Date.now(), v: car_.summarize(Array.isArray(rows) ? rows : [])};
+  return caOverall.v;
+}
+async function caArchiveTick(res){
+  const search = async page => {
+    const qq = new URLSearchParams({src:"ca", sort:"auction_nearest", per_page:"50", page:String(page), lang:"en"});
+    const {query} = await buildSearchQuery(qq, {forCount:false});
+    const r = await cat.catalogFetch("/search", query, {src:"ca"});
+    return Array.isArray(r && r.data) ? r.data : [];
+  };
+  const upsert = rows => sbr.rest(`/ca_results?on_conflict=id`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify(rows)});
+  let out;
+  try{ out = await car_.collect({search, upsert}); }
+  catch(e){ return sendJson(res, 200, {ok:false, error:String(e && e.message || e).slice(0, 200)}, {"cache-control":"no-store"}); }
+  // «Выгодный лот»: ставка ≤ нижней четверти исторических долей от рынка, торги заканчиваются в ближайший час → менеджеру в Telegram
+  let deals = 0;
+  try{
+    const overall = await caOverallStats();
+    const soon = out.rows.filter(r => r.year >= 2016 && Date.parse(r.ends_at) - Date.now() < 60 * 60e3 && Date.parse(r.ends_at) > Date.now() && car_.dealVerdict(r, overall));
+    if(soon.length){
+      const ids = soon.map(r => `"${r.id}"`).join(",");
+      const done = await sbr.rest(`/ca_results?id=in.(${encodeURIComponent(ids)})&notified=eq.true&select=id`).catch(() => []);
+      const skip = new Set((done || []).map(x => x.id));
+      const rates = await getRates().catch(() => null);
+      for(const r of soon.filter(x => !skip.has(x.id)).slice(0, 4)){
+        const v = car_.dealVerdict(r, overall);
+        const usd = rates && rates.usdCad ? ` ≈ $${Math.round(r.last_bid / rates.usdCad / 10) * 10}` : "";
+        const mins = Math.max(1, Math.round((Date.parse(r.ends_at) - Date.now()) / 60000));
+        const link = `${clients.SITE}/canada/${encodeURIComponent(catSlug({id:r.car_id, vin:r.vin, year:r.year, brand:{name:r.brand}, model:{name:r.model}}))}`;
+        const text = `💎 <b>Канада: ставка ниже типичной</b>\n${clients.esc([r.year, r.brand, r.model, r.badge].filter(Boolean).join(" "))}${r.odometer ? " · " + r.odometer.toLocaleString("ru-RU") + " км" : ""}\nСтавка ${r.last_bid.toLocaleString("ru-RU")} CAD${usd} — ${Math.round(v.ratio * 100)}% от рынка (обычно уходят от ${Math.round(v.p25 * 100)}%, медиана ${Math.round(v.median * 100)}%)\nТорги закончатся через ~${mins} мин`;
+        const ok = await clients.notifyManager(sbr.rest, "cadeal", text, [{text:"Открыть лот", url:link}]).catch(() => false);
+        if(ok){ await sbr.rest(`/ca_results?id=eq.${encodeURIComponent(r.id)}`, {method:"PATCH", headers:{prefer:"return=minimal"}, body:JSON.stringify({notified:true})}).catch(() => {}); deals++; }
+      }
+    }
+  }catch(_){}
+  return sendJson(res, 200, {ok:true, pages:out.pages, seen:out.seen, written:out.written, deals}, {"cache-control":"no-store"});
+}
+// Как уходили похожие (последние ставки): та же марка+модель, год ±1 (если мало — все годы), сводка + 6 последних
+async function caResultsStats(q, res){
+  const brand = String(q.get("brand") || "").slice(0, 60), model = String(q.get("model") || "").slice(0, 60), year = Number(q.get("year")) || 0;
+  if(!brand || !model) return sendJson(res, 400, {ok:false, error:"bad_params"});
+  let rows;
+  try{
+    rows = await sbr.rest(`/ca_results?brand=eq.${encodeURIComponent(brand)}&model=eq.${encodeURIComponent(model)}&select=year,odometer,ends_at,start_bid,last_bid,market_avg,had_bids&order=ends_at.desc&limit=400`);
+  }catch(e){ return sendJson(res, 200, {ok:false, error:"unavailable"}, {"cache-control":"public, max-age=60"}); }
+  rows = Array.isArray(rows) ? rows : [];
+  const near = year ? rows.filter(r => Math.abs((r.year || 0) - year) <= 1) : rows;
+  const use = near.length >= 8 ? near : rows;
+  const sum = car_.summarize(use);
+  const overall = await caOverallStats().catch(() => null);
+  const recent = use.filter(r => r.had_bids && r.last_bid > 0).slice(0, 6).map(r => ({year:r.year, odometer:r.odometer, bid:r.last_bid, ends_at:r.ends_at, market:r.market_avg}));
+  return sendJson(res, 200, {ok:true, scope: use === near ? "year" : "all", sum, recent, overall: overall && overall.ratio ? {ratio: overall.ratio} : null, dealReady: !!(overall && overall.ratio && overall.ratio.n >= car_.MIN_SAMPLES_DEAL)}, {"cache-control":"public, max-age=600, s-maxage=1800"});
+}
+
 module.exports = async function handler(req, res){
   if(req.method !== "GET") return methodNotAllowed(res);
   const q = getQuery(req);
@@ -444,6 +508,12 @@ module.exports = async function handler(req, res){
   const src = pickSrc(q);
 
   try{
+    if(action === "caarchive"){
+      const sec = process.env.CRON_SECRET, auth = String(req.headers.authorization || "");
+      if(!sec || auth !== "Bearer " + sec) return sendJson(res, 401, {ok:false, error:"unauthorized"}, {"cache-control":"no-store"});
+      return await caArchiveTick(res);
+    }
+    if(action === "caresults") return await caResultsStats(q, res);
     if(action === "search"){
       const data = await doSearch(q);
       return sendJson(res, 200, data, {"cache-control":"no-store, private"});

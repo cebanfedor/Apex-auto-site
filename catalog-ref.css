@@ -797,3 +797,5 @@ body.catTgOpenV1 { overflow: hidden; }
 .lot-mkt__pct.is-low { color: #14804a; }
 .lot-mkt__pct.is-high { color: #b45309; }
 .lot-mkt__st { margin-top: 8px; font-size: 12.5px; font-weight: 600; color: #b45309; }
+.lot-res { margin-top: 10px; }
+.lot-res__note { margin-top: 6px; font-size: 11.5px; line-height: 1.35; color: rgb(var(--c-ink-4)); }
