@@ -5870,8 +5870,9 @@ async function runBargainScan(opts){
     if(Date.now() - started > budget) break;
     if(!debug && sent[lot.id]) { out.rejected.already_sent = (out.rejected.already_sent || 0) + 1; continue; }
     try{
-      let ubid = 0;
-      try{ if(isValidVin(String(lot.vin || ""))){ const st = await loadVinHist(String(lot.vin).toUpperCase(), 60 * 864e5); if(st && Array.isArray(st.entries)) ubid = bg.ubidFromEntries(st.entries, lot.auctionDate, now); } }catch(_){}
+      let ubid = 0, hWhy = null;
+      try{ if(isValidVin(String(lot.vin || ""))){ const st = await loadVinHist(String(lot.vin).toUpperCase(), 60 * 864e5); if(st && Array.isArray(st.entries)){ ubid = bg.ubidFromEntries(st.entries, lot.auctionDate, now); hWhy = bg.historyReject(st.entries, lot.auctionDate, now); } } }catch(_){}
+      if(hWhy){ out.rejected[hWhy] = (out.rejected[hWhy] || 0) + 1; continue; }
       const q = shim(bg.compsQuery(lot, {ubid}));
       const band = await computeCompsForQ(q);
       if(!band || !(band.median > 0)){ out.rejected.no_band = (out.rejected.no_band || 0) + 1; continue; }
@@ -5935,13 +5936,14 @@ async function dealEvaluateLot(lot, now){
   const bg = require("../server/bargains");
   const shim = obj => ({get:k => (obj[k] != null && obj[k] !== "" ? String(obj[k]) : null)});
   // прошлые торги этой машины по VIN (из нашего vin_hist, без запроса к провайдеру) — якорь для ориентира
-  let ubid = 0;
+  let ubid = 0, hWhy = null;
   try{
     if(isValidVin(String(lot.vin || ""))){
       const st = await loadVinHist(String(lot.vin).toUpperCase(), 60 * 864e5);
-      if(st && Array.isArray(st.entries)) ubid = bg.ubidFromEntries(st.entries, lot.auctionDate, now);
+      if(st && Array.isArray(st.entries)){ ubid = bg.ubidFromEntries(st.entries, lot.auctionDate, now); hWhy = bg.historyReject(st.entries, lot.auctionDate, now); }
     }
   }catch(_){}
+  if(hWhy) return {mask:0, rejected:hWhy};   // перекуп: были продажи или 2+ захода
   const q = shim(bg.compsQuery(lot, {ubid}));
   const band = await computeCompsForQ(q);
   if(!band || !(band.median > 0)) return {mask:0, noBand:true};

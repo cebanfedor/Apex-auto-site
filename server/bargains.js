@@ -21,6 +21,71 @@ const NOT_CAR = /bike|motorcycle|moped|scooter|atv|quad|snowmobile|watercraft|je
 const HEAVY = /all over|roll ?over|undercarriage|frame|burn|fire|flood|water|strip|biohazard|mechanical|stripped/i;
 const JUNK_DOC = /non-?repairable|cert(ificate)?\s*of\s*destruction|junk|parts?\s*only|for\s*parts|dismantle|scrap|bill\s*of\s*sale/i;
 
+// 09.12.2026 (Федор: «ты кидаешь хлам: перекупы, пустая комплектация, большой двигатель — пойми, что интересно молдавскому рынку»).
+// Профиль спроса Молдовы: ходовые марки, двигатель до 3.0 л (акциз растёт с объёмом), не базовая комплектация, не грузовые/пикапы/фургоны,
+// только настоящие страховые продавцы (не дилеры/частники/прокат) и машины без богатой истории перепродаж.
+const MD_MAKES = /^(toyota|lexus|honda|acura|hyundai|kia|genesis|volkswagen|vw|audi|bmw|mercedes|mercedes-benz|porsche|mini|mazda|subaru|tesla|volvo|nissan|ford|chevrolet)$/i;
+// из «широких» марок берём только то, что реально покупают в Молдове
+const MD_MODEL_ONLY = {
+  ford: /\b(escape|edge|fusion|mustang mach|mach-e|bronco sport|focus|fiesta|kuga)\b/i,
+  chevrolet: /\b(bolt|volt|equinox|malibu|cruze)\b/i,
+  nissan: /\b(leaf|rogue|altima|qashqai|x-trail|juke|sentra)\b/i
+};
+const NOT_MD_BODY = /pickup|truck|van\b|cargo|chassis|bus|cutaway/i;
+const NOT_MD_TITLE = /cargo|promaster|transit|express|sprinter|\bnv\d|savana|ram \d|sierra|silverado|f-?\d{3}|ranger|colorado|canyon|frontier|tacoma|tundra|ridgeline|titan|maverick|santa cruz|gladiator|raptor|\bsrt\b|hellcat|trackhawk/i;
+// базовые комплектации (последний значимый токен названия): L/LS/LX/S/XL/WT/Base …
+const BASE_TRIM = new Set(["base", "l", "ls", "lx", "s", "xl", "wt", "st", "e", "dx", "ce", "work", "tradesman", "standard"]);
+const DRIVE_TOK = new Set(["awd", "fwd", "rwd", "4wd", "2wd", "4x4", "2x4", "4matic", "xdrive", "quattro", "sdrive", "4motion", "automatic", "manual", "cvt"]);
+const MD_MAX_L = 3.0;
+function engineLiters(lot){
+  const m = String(lot.engine || "").match(/(\d{1,2}\.\d)\s*l\b/i);
+  return m ? Number(m[1]) : 0;
+}
+function isElectric(lot){ return Number(lot.fuelKind) === 2 || /electric/i.test(String(lot.fuel || lot.engine || "")); }
+function baseTrim(lot){
+  const toks = String(lot.title || "").toLowerCase().replace(/[^a-z0-9+\- ]/g, " ").split(/\s+/).filter(Boolean);
+  while(toks.length && DRIVE_TOK.has(toks[toks.length - 1])) toks.pop();
+  const last = toks[toks.length - 1] || "";
+  const model = String(lot.model || "").toLowerCase().split(/\s+/).pop();
+  return toks.length > 3 && last !== model && BASE_TRIM.has(last);
+}
+function marketReject(lot){
+  const make = String(lot.make || "").trim().toLowerCase();
+  if(!MD_MAKES.test(make)) return "md_make";
+  const only = MD_MODEL_ONLY[make];
+  if(only && !only.test(`${lot.model || ""} ${lot.title || ""}`)) return "md_model";
+  if(NOT_MD_BODY.test(String(lot.body || "")) || NOT_MD_TITLE.test(String(lot.title || ""))) return "md_body";
+  if(!isElectric(lot)){
+    const l = engineLiters(lot);
+    if(!(l > 0)) return "md_engine_unknown";
+    if(l > MD_MAX_L) return "md_engine_big";
+  }
+  if(baseTrim(lot)) return "md_base_trim";
+  // только страховые: у дилеров/частников/проката много перепродаж и «пустых» машин
+  const st = String(lot.sellerType || "");
+  if(!(/insurance/i.test(st) && !/non.?insurance/i.test(st))) return "md_seller";
+  if(/\b(sixt|turo|avis|hertz|enterprise|budget rent|national car|alamo|thrifty|zipcar|getaround|u-?haul|ryder|penske|firefly|payless|fox rent)/i.test(String(lot.seller || ""))) return "md_seller";
+  if(lot.resale === 1 || lot.resale === 2) return "resale";
+  return null;
+}
+// История VIN из vin_hist: прошлые заходы, кроме текущего дня. Перекуп = были продажи или ≥2 непроданных захода.
+function historyReject(entries, curDayIso, nowMs){
+  nowMs = nowMs || Date.now();
+  const cur = String(curDayIso || "").slice(0, 10);
+  let rounds = 0, sold = 0;
+  for(const e of Array.isArray(entries) ? entries : []){
+    if(!e) continue;
+    const t = Date.parse(e.date || "");
+    if(String(e.date || "").slice(0, 10) === cur || (Number.isFinite(t) && t > nowMs)) continue;
+    rounds++;
+    const st = String(e.status || "");
+    if(/sold/i.test(st) && !/not.?sold|unsold/i.test(st)) sold++;
+  }
+  if(sold > 0) return "resold";
+  if(rounds >= 2) return "many_rounds";
+  return null;
+}
+
 const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 
 // Можно ли лот вообще рассматривать. Возвращает null (подходит) или короткую причину отказа.
@@ -45,7 +110,7 @@ function reject(lot, nowMs, opts){
   if(JUNK_DOC.test(`${lot.document || ""} ${lot.title || ""}`)) return "junk_title";
   const acv = num(lot.estimatedRetailValue), rep = trustedRep(lot);
   if(acv > 1000 && rep > 0 && rep / acv > CFG.maxRepairToAcv) return "repair_high";
-  return null;
+  return marketReject(lot);
 }
 
 // Параметры для computeCompsForQ — зеркало клиентского compsParamsFor (auctions.js), только нужное для оценки.
@@ -203,4 +268,4 @@ const PRIORITY = ["buynow", "bid", "reserve", "arch", "acv", "light"];
 function kindsOf(mask){ return KINDS.filter(k => mask & BIT[k]); }
 function topKind(mask){ return PRIORITY.find(k => mask & BIT[k]) || ""; }
 
-module.exports = {CFG, SIG, BIT, KINDS, reject, ubidFromEntries, compsQuery, evaluate, metrics, message, masksFor, kindsOf, topKind};
+module.exports = {CFG, SIG, BIT, KINDS, reject, marketReject, historyReject, engineLiters, ubidFromEntries, compsQuery, evaluate, metrics, message, masksFor, kindsOf, topKind};

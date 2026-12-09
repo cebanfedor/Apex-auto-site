@@ -5,7 +5,7 @@ const bg = require("../server/bargains");
 const NOW = Date.parse("2026-12-06T10:00:00Z");
 const lot = (o = {}) => Object.assign({id:"copart-71000001", auction:"copart", lot:"71000001", year:2020, makeId:140, modelId:1000, make:"Toyota", model:"Camry",
   title:"2020 Toyota Camry SE", odometer:60000, condition:"run_and_drives", primaryDamage:"Front End", secondaryDamage:"", document:"Salvage",
-  auctionDate:new Date(NOW + 6 * 3600e3).toISOString(), currentBid:1500, estimatedRetailValue:20000, repairCost:3000, location:"Dallas, TX"}, o);
+  auctionDate:new Date(NOW + 6 * 3600e3).toISOString(), currentBid:1500, estimatedRetailValue:20000, repairCost:3000, location:"Dallas, TX", engine:"2.5l i-4", body:"sedan", sellerType:"insurance", seller:"State Farm Insurance"}, o);
 
 test("reject: подходящий лот проходит", () => assert.strictEqual(bg.reject(lot(), NOW), null));
 test("reject: фильтры", () => {
@@ -83,4 +83,24 @@ test("ubidFromEntries: макс. ставка непроданных прошл�
 });
 test("evaluate: дешёвые лоты (середина вилки < $4 000) не считаются выгодными", () => {
   assert.strictEqual(bg.evaluate(lot({buyNow:600, currentBid:0, estimatedRetailValue:0}), {p25:1400, p75:2200, median:1800}, null, NOW), null);
+});
+
+test("market: хлам для Молдовы отсекается", () => {
+  assert.strictEqual(bg.reject(lot({make:"RAM", model:"1500", title:"2021 Ram 1500 Big Horn", engine:"5.7l 8", body:"pickup"}), NOW), "md_make");
+  assert.strictEqual(bg.reject(lot({make:"Ford", model:"F-150", title:"2021 Ford F-150 Xl", engine:"5.0l v-8", body:"pickup"}), NOW), "md_model");
+  assert.strictEqual(bg.reject(lot({make:"Ford", model:"Transit-250", title:"2020 Ford Transit-250 EL Medium Roof"}), NOW), "md_model");
+  assert.strictEqual(bg.reject(lot({make:"Toyota", model:"4Runner", title:"2022 Toyota 4Runner Sr5", engine:"4.0l v-6"}), NOW), "md_engine_big");
+  assert.strictEqual(bg.reject(lot({make:"Kia", model:"Rio", title:"2020 Kia Rio S", engine:"1.6l i-4"}), NOW), "md_base_trim");
+  assert.strictEqual(bg.reject(lot({make:"Honda", model:"CR-V", title:"2026 Honda Cr-V Lx Awd", engine:"1.5l i-4"}), NOW), "md_base_trim");
+  assert.strictEqual(bg.reject(lot({sellerType:"non_insurance", seller:"Дилер / частник"}), NOW), "md_seller");
+  assert.strictEqual(bg.reject(lot({seller:"Turo Inc", sellerType:"insurance"}), NOW), "md_seller");
+  assert.strictEqual(bg.reject(lot({engine:""}), NOW), "md_engine_unknown");
+  assert.strictEqual(bg.reject(lot({make:"Tesla", model:"Model Y", title:"2023 Tesla Model Y Long Range", engine:"electric", fuelKind:2}), NOW), null);
+  assert.strictEqual(bg.reject(lot({make:"Toyota", model:"RAV4", title:"2022 Toyota Rav4 Xle Premium", engine:"2.5l i-4"}), NOW), null);
+});
+test("history: перекуп по VIN отсекается", () => {
+  const e = (date, status) => ({date, status, bid:1000});
+  assert.strictEqual(bg.historyReject([e("2026-11-01", "not_sold"), e("2026-11-20", "not_sold")], "2026-12-06", NOW), "many_rounds");
+  assert.strictEqual(bg.historyReject([e("2026-10-01", "sold")], "2026-12-06", NOW), "resold");
+  assert.strictEqual(bg.historyReject([e("2026-11-01", "not_sold"), e("2026-12-06", "not_sold")], "2026-12-06", NOW), null);
 });
