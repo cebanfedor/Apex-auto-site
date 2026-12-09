@@ -525,7 +525,7 @@
       + '<h1><span class="lot-head__title" data-no-i18n="true">' + esc(title) + '</span>' + (car.badge ? ' <span class="lot-head__trim" data-no-i18n="true">' + esc(car.badge) + '</span>' : "") + '</h1>'
       + (car.vin ? '<button type="button" class="lot-head__vin" data-copy="' + esc(String(car.vin).toUpperCase()) + '" data-copy-message="' + esc(T("VIN скопирован")) + '" aria-label="' + esc(T("Скопировать VIN")) + '"><span class="lot-head__vin-label">VIN</span><span class="num" data-no-i18n="true">' + esc(String(car.vin).toUpperCase()) + '</span>' + (ART.copy || I.copy) + '</button>' : "")
       + '</div>'
-      + '<div class="lot-head__actions">' + favBtnHtml("lot-icon-btn") + shareHtml + tgBtnHtml() + '</div>'
+      + '<div class="lot-head__actions">' + watchBtnHtml(listing) + favBtnHtml("lot-icon-btn") + shareHtml + tgBtnHtml() + '</div>'
       + '<div class="lot-chips">' + chips + '</div>';
     tgBtnInit();
   }
@@ -1452,7 +1452,7 @@
       + (CA ? caEtaHtml() + '<details class="kc" id="kcV1" hidden></details><p class="kc__top kc__top--bottom" id="kcTopV1" hidden></p>'   // Канада: итог «под ключ» внизу калькулятора, не в шапке цены (Федор 14.11.2026)
              : '<p class="kc__top" id="kcTopV1" hidden></p>' + etaHtml() + '<details class="kc" id="kcV1" hidden></details>')
       + '<div class="lot-price__actions">'
-        + (CA && !olEnded(listing) ? '<button type="button" class="btn btn-primary btn-lg" data-lead-bid>' + esc(T("Хочу эту машину — указать ставку")) + '<span class="btn-chip">' + I.arrR + '</span></button><button type="button" class="btn btn-secondary btn-lg" data-watch><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg> <span>' + esc(T("Напоминать о торгах в Telegram")) + '</span></button><button type="button" class="btn btn-secondary btn-lg" data-lead>' + esc(T("Написать менеджеру")) + '</button>'
+        + (CA && !olEnded(listing) ? '<button type="button" class="btn btn-primary btn-lg" data-lead-bid>' + esc(T("Хочу эту машину — указать ставку")) + '<span class="btn-chip">' + I.arrR + '</span></button><button type="button" class="btn btn-secondary btn-lg" data-lead>' + esc(T("Написать менеджеру")) + '</button>'
              : '<button type="button" class="btn btn-primary btn-lg" data-lead>' + esc(T("Написать менеджеру")) + '<span class="btn-chip">' + I.arrR + '</span></button>')
         + encarBtnHtml(listing)
         + '<div class="lot-messengers"><p class="lot-messengers__or">' + esc(T("или напишите в мессенджер")) + '</p><div class="lot-messengers__row" style="grid-template-columns: repeat(2, minmax(0, 1fr))">'
@@ -2030,8 +2030,20 @@
   function paintWatch(){
     document.querySelectorAll("[data-watch]").forEach(function(b){
       b.classList.toggle("is-on", watching);
-      var sp = b.querySelector("span"); if(sp) sp.textContent = T(watching ? "Напоминания о торгах включены — отключить" : "Напоминать о торгах в Telegram");
+      b.setAttribute("aria-pressed", watching ? "true" : "false");
+      var full = T(watching ? "Перестать следить за лотом" : "Следить за лотом");
+      b.setAttribute("title", full); b.setAttribute("aria-label", full);
+      var f = b.querySelector(".lF"), sh = b.querySelector(".lS");
+      if(f) f.textContent = T(watching ? "Не следить" : "Следить за лотом");
+      if(sh) sh.textContent = T(watching ? "Не следить" : "Следить");
     });
+  }
+  // Кнопка «Следить за лотом» в шапке машины (как на лотах США): уведомления в Telegram — день торгов, за час, за 15 минут, итог
+  function watchBtnHtml(listing){
+    if(!CA || olEnded(listing)) return "";
+    var bell = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+    var t = T("Следить за лотом");
+    return '<button type="button" class="lot-watch-btn" data-watch aria-pressed="false" title="' + esc(t) + '" aria-label="' + esc(t) + '">' + bell + '<span class="lF">' + esc(t) + '</span><span class="lS">' + esc(T("Следить")) + '</span></button>';
   }
   function loadWatch(){
     var t = alToken(); if(!t || !CA) return;
