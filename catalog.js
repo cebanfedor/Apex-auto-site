@@ -16,7 +16,7 @@
   var CA = !!document.querySelector('main[data-cat-src="ca"]');
   // 09.12.2026: «Ближайшие аукционы» ФИЛЬТРУЕТ набор до лотов с датой торгов — после починки у провайдера их 37 из 25 653 (у остальных
   // нет openlane_auction), поэтому по умолчанию показываем всё; «Ближайшие аукционы» остаётся в меню сортировки.
-  var DEF_SORT = "newest";
+  var DEF_SORT = CA ? "auction_nearest" : "newest";   // Канада: по умолчанию «Торги впереди» (Федор 09.12.2026)
   var BASE = CA ? "/canada" : "/korea";
   var API = "/api/catalog?" + (CA ? "src=ca&" : "");
   var PAGE_NAME = CA ? "Авто из Канады" : "Авто из Кореи";
@@ -912,7 +912,7 @@
   }
   // Переключатель «Все · N | Торги впереди · M» (только Канада). Оба числа считает сервер для текущих фильтров.
   function setScope(which){
-    var want = which === "up" ? "auction_nearest" : (state.sort === "auction_nearest" ? DEF_SORT : state.sort);
+    var want = which === "up" ? "auction_nearest" : (state.sort === "auction_nearest" ? "newest" : state.sort);
     if(want === state.sort) return;
     state.sort = want; state.page = 1; renderSortMenu(); pushUrlForce(); search();
   }
