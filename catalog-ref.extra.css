@@ -529,3 +529,7 @@ body.catTgOpenV1 { overflow: hidden; }
 /* Канада: кнопка напоминаний о торгах (09.12.2026) */
 .lot-price__actions [data-watch] { gap: 8px; }
 .lot-price__actions [data-watch].is-on { border-color: #14804a; color: #14804a; background: rgba(20, 128, 74, .06); }
+
+.lot-past { margin-top: 10px; }
+.lot-past__list { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; color: rgb(var(--c-ink-2)); }
+.lot-past__list b { color: rgb(var(--c-ink)); }

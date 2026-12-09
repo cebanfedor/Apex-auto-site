@@ -1377,6 +1377,26 @@
   });
 
   // Канада: рыночная цена OpenLane и доля ставки от неё (09.12.2026). После торгов это последняя ставка, не подтверждённая продажа.
+  // Прошлые торги этой же машины (другие объявления того же car: архивные раунды) — по чему она уже торговалась (09.12.2026)
+  function olPastRoundsHtml(listing){
+    var car = state.car; if(!car || !Array.isArray(car.listings)) return "";
+    var curId = listing && listing.external && listing.external.id;
+    var rows = car.listings.filter(function(l){
+      if(!l || (l.external && l.external.id) === curId) return false;
+      var t = Date.parse(l.auction_at || ""); return Number.isFinite(t) && t < Date.now();
+    }).sort(function(a, b){ return Date.parse(b.auction_at) - Date.parse(a.auction_at); }).slice(0, 3);
+    if(!rows.length) return "";
+    var loc = uiLang() === "en" ? "en-GB" : uiLang() === "ro" ? "ro-RO" : "ru-RU";
+    var cad = function(v){ var u = toUsd(v, "cad"); return fmtNum(Math.round(v)) + " CAD" + (u != null ? " ≈ " + fmtNum(Math.round(u)) + " $" : ""); };
+    var items = rows.map(function(l){
+      var sd = (l.source_data || {}), st = Number(sd.starting_bid || (sd.openlane_auction || {}).start_price || 0), bid = Number(l.current_bid) || 0;
+      var d = new Date(l.auction_at).toLocaleDateString(loc, {day:"numeric", month:"short"});
+      var txt = bid > 0 && bid > st ? T("Последняя ставка") + ": " + cad(bid) + (st >= 500 ? " · " + T("старт") + " " + fmtNum(st) : "") : T("ставок не было") + (st >= 500 ? " · " + T("старт") + " " + fmtNum(st) + " CAD" : "");
+      return '<li><b>' + esc(d) + '</b> · ' + esc(txt) + '</li>';
+    }).join("");
+    return '<div class="lot-mkt lot-past" data-no-i18n="true"><div class="lot-mkt__row"><span>' + esc(T("Прошлые торги этой машины")) + '</span></div><ul class="lot-past__list">' + items + '</ul>'
+      + '<p class="lot-mkt__sub lot-res__note">' + esc(T("Машина уже выставлялась — это последние ставки прошлых торгов, а не цена продажи.")) + '</p></div>';
+  }
   function olMarketHtml(listing, pr){
     var mk = olMarket(listing), out = "";
     var st = olStatus(listing);
@@ -1426,7 +1446,7 @@
         : '<div class="lot-price__head"><p class="lot-price__label">' + esc(pr ? pr.label : T(CA ? "Цена" : "Цена в Корее")) + '</p><p class="lot-price__value num" data-no-i18n="true">' + esc(mp ? mp.main : T("По запросу")) + '</p></div>')
       + (mp && mp.sub ? '<p class="lot-price__sub num" data-no-i18n="true">' + esc(mp.sub) + '</p>' : "")
       + (listing && listing.archived ? '<p class="lot-price__sub lot-price__sub--sold">' + esc(T("Объявление снято с продажи")) + '</p>' : "")
-      + (CA ? olMarketHtml(listing, pr) + '<div id="caResV1" data-no-i18n="true"></div>' : "")
+      + (CA ? olMarketHtml(listing, pr) + olPastRoundsHtml(listing) + '<div id="caResV1" data-no-i18n="true"></div>' : "")
       + (listing && listing.price && listing.price.negotiable ? '<p class="lot-price__sub">' + esc(T("Возможен торг")) + '</p>' : "")
       + trendChipHtml(listing)
       + (CA ? caEtaHtml() + '<details class="kc" id="kcV1" hidden></details><p class="kc__top kc__top--bottom" id="kcTopV1" hidden></p>'   // Канада: итог «под ключ» внизу калькулятора, не в шапке цены (Федор 14.11.2026)
