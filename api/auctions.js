@@ -1954,6 +1954,8 @@ async function lotFromDbRow(auction, lotNo){
         }else if(!(Array.isArray(l.priceHistory) && l.priceHistory.some(h => h && h.lot && String(h.lot) !== String(l.lot)))) l.vinChecked = false;
       }
     }catch(_){}
+    // «скудная» строка (нет названия/марки или нет ни пробега, ни повреждений, ни двигателя) — база не годится для показа клиенту, лучше живой запрос
+    if(!l.title || !l.make || (!Number(l.odometer) && !l.primaryDamage && !l.engine)) l._skimpy = true;
     return l;
   }catch(_){ return null; }
 }
@@ -5300,7 +5302,7 @@ async function syncUpsertRows(rows, deadline, opts = {}){
   // Пред-чтение ключевых полей: (а) пропуск неизменившихся, (б) защита записей о продаже от перезаписи.
   try{
     const ids = rows.map(r => `"${String(r.id).replace(/[^a-z0-9_-]/gi, "")}"`).join(",");
-    const ex = await syncSbFetch(`/api_lots?id=in.(${ids})&select=id,${keyFields.join(",")},tm:payload->>timed,sr:payload->>sellerReserve${hasPhotos ? ",ph0:photos->>0" : ""}`);
+    const ex = await syncSbFetch(`/api_lots?id=in.(${ids})&select=id,${keyFields.join(",")},mk0:make_id,tm:payload->>timed,sr:payload->>sellerReserve${hasPhotos ? ",ph0:photos->>0" : ""}`);
     if(Array.isArray(ex)){
       const map = new Map(ex.map(r => [r.id, r]));
       // Строку-продажу нельзя ухудшить: входящая без финала и без БУДУЩИХ торгов (sold без даты, not_sold-раунд
@@ -5329,7 +5331,10 @@ async function syncUpsertRows(rows, deadline, opts = {}){
         if(!(Number(r.final_bid) > 0)) return true;
         return Number(r.final_bid) < Number(e.final_bid);
       };
-      const before0 = rows.length; rows = rows.filter(r => !degrading(r)); syncUpsertRows.skippedDegrading = before0 - rows.length;
+      // 09.12.2026 (Федор, BMW M8 IAAI 46191786: страница лота без названия/пробега/повреждений): входящая запись без марки не должна затирать
+      // уже полную строку (в строке есть make_id) — теряются название, пробег, повреждения, документ.
+      const poorer = r => { const e = map.get(r.id); return !!(e && e.mk0 && !r.make_id); };
+      const before0 = rows.length; rows = rows.filter(r => !degrading(r) && !poorer(r)); syncUpsertRows.skippedDegrading = before0 - rows.length;
       const toPreserveRows = rows.filter(r => { const e = map.get(r.id); return isSaleRow(e) && (r.archived !== true || Math.abs((Date.parse(r.sale_date) || 0) - (Date.parse(e.sale_date) || 0)) > 3600e3); });
       if(toPreserveRows.length){
         const laterTs = {}; toPreserveRows.forEach(r => { laterTs[r.id] = Date.parse(r.sale_date || ""); });
@@ -7798,8 +7803,9 @@ const handlerInner = async function handler(request, response){
       // обслуживаем любые запросы без кэша, если лот есть в базе — провайдера не трогаем.
       if(query.get("light") !== "1" && (query.get("db") === "1" || apiLoadLevel() >= 1)){
         const dbLot = await lotFromDbRow(normalizeAuction(query.get("auction")), query.get("lot"));
-        if(dbLot){ sendJson(response, 200, {ok:true, lot:dbLot, fromDb:true, stale:true}, {"cache-control":"public, s-maxage=300, stale-while-revalidate=600"}); return; }
-        if(query.get("db") === "1" && apiLoadLevel() >= 1){ sendJson(response, 503, {ok:false, error:"temporarily unavailable"}, {"cache-control":"no-store"}); return; }
+        // скудную строку отдаём только при самой жёсткой экономии (уровень 3), иначе идём за свежими данными
+        if(dbLot && !(dbLot._skimpy && apiLoadLevel() < 3)){ sendJson(response, 200, {ok:true, lot:dbLot, fromDb:true, stale:true}, {"cache-control":"public, s-maxage=300, stale-while-revalidate=600"}); return; }
+        if(query.get("db") === "1" && apiLoadLevel() >= 1 && !dbLot){ sendJson(response, 503, {ok:false, error:"temporarily unavailable"}, {"cache-control":"no-store"}); return; }
       }
       // light=1 (27.11.2026): листание фото в карточке каталога — нужен только полный набор снимков: один запрос /search-lot,
       // без истории по VIN (/search-vin) и расшифровки; ответ кэшируется.
