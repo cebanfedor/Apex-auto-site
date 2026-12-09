@@ -54,6 +54,11 @@ const TXT = {
     sold: b => `🏁 Лот продан за $${b}`,
     notSold: "🏁 Торги прошли, лот не продан (возможно, перенесён или выставлен снова)",
     moved: d => `📅 Торги перенесены на ${d}`,
+    caDay: (d, h, b) => `📆 Сегодня торги: ${d}${h ? " (через ~" + h + " ч)" : ""}${b ? "\n" + b : ""}`,
+    caSoon: (m, b) => `⏰ Через ~${m} мин торги${b ? "\n" + b : ""}`,
+    caResult: b => `🏁 Торги прошли. Последняя ставка: ${b}\nЭто последняя ставка перед окончанием, а не подтверждённая цена продажи.`,
+    caNoBids: "🏁 Торги прошли — ставок сверх стартовой не было (возможно, лот не продан).",
+    caBid: "Ставка",
     bid: "Ставка",
     date: "Торги",
     openCab: "Личный кабинет",
@@ -94,6 +99,11 @@ const TXT = {
     sold: b => `🏁 Lot vândut cu $${b}`,
     notSold: "🏁 Licitația s-a încheiat, lotul nu s-a vândut (posibil reprogramat sau scos din nou)",
     moved: d => `📅 Licitația a fost mutată pe ${d}`,
+    caDay: (d, h, b) => `📆 Astăzi licitație: ${d}${h ? " (peste ~" + h + " h)" : ""}${b ? "\n" + b : ""}`,
+    caSoon: (m, b) => `⏰ Licitația se încheie peste ~${m} min${b ? "\n" + b : ""}`,
+    caResult: b => `🏁 Licitația s-a încheiat. Ultima ofertă: ${b}\nAceasta este ultima ofertă înainte de final, nu un preț de vânzare confirmat.`,
+    caNoBids: "🏁 Licitația s-a încheiat — nu au fost oferte peste cea de start (posibil nevândut).",
+    caBid: "Oferta",
     bid: "Ofertă",
     date: "Licitație",
     openCab: "Contul personal",
@@ -134,6 +144,11 @@ const TXT = {
     sold: b => `🏁 Lot sold for $${b}`,
     notSold: "🏁 Auction ended, the lot did not sell (it may be rescheduled or relisted)",
     moved: d => `📅 Auction moved to ${d}`,
+    caDay: (d, h, b) => `📆 Auction today: ${d}${h ? " (in ~" + h + " h)" : ""}${b ? "\n" + b : ""}`,
+    caSoon: (m, b) => `⏰ Auction in ~${m} min${b ? "\n" + b : ""}`,
+    caResult: b => `🏁 Auction ended. Last bid: ${b}\nThis is the last bid before the end, not a confirmed sale price.`,
+    caNoBids: "🏁 Auction ended — no bids above the starting bid (possibly unsold).",
+    caBid: "Bid",
     bid: "Bid",
     date: "Auction",
     openCab: "My account",
@@ -214,6 +229,7 @@ function lotBlock(title, id, vin, lotNo){
   return `<b>${esc(title)}</b>\n${meta ? meta + "\n" : ""}${lotUrl(id, title, vin)}`;
 }
 function lotUrl(id, title, vin){
+  if(/^ca-/.test(String(id))) return `${SITE}/canada/${encodeURIComponent(String(id).slice(3))}`;   // целые авто Канады (каталог): id машины провайдера; SSR-страница сама поправит адрес
   const m = String(id).match(/^(copart|iaai)-(.+)$/i);
   if(m && (title || vin)) return `${SITE}/auctions/${encodeURIComponent(lotSlug({auction:m[1], lot:m[2], title, vin}))}`;
   return `${SITE}/auctions/${encodeURIComponent(id)}`;
@@ -221,7 +237,7 @@ function lotUrl(id, title, vin){
 function ymd(iso){ const d = new Date(iso); return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10).replace(/-/g, ""); }
 
 function create(deps){
-  const {sb, searchFromDb, sendJson, readBody, isAdmin, liveLot, catSearch, catRates} = deps;
+  const {sb, searchFromDb, sendJson, readBody, isAdmin, liveLot, catSearch, catRates, catCar} = deps;
   let botName = null, botNameAt = 0;
 
   const tgToken = () => process.env.ALERTS_BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || "";
@@ -502,7 +518,7 @@ function create(deps){
   const localHour = ms => Number(new Date(ms).toLocaleString("en-GB", {timeZone:"Europe/Chisinau", hour:"2-digit", hour12:false}));
 
   async function processLots(now, out){
-    const subs = await sb(`/alert_subs?kind=eq.lot&active=eq.true&select=*&order=sale_date.asc.nullslast&limit=300`).catch(() => []);
+    const subs = (await sb(`/alert_subs?kind=eq.lot&active=eq.true&select=*&order=sale_date.asc.nullslast&limit=300`).catch(() => [])).filter(x => !/^ca-/.test(x.lot_id || ""));
     if(!subs.length) return;
     const links = await linksFor([...new Set(subs.map(s => s.token))]);
     const live = subs.filter(s => links[s.token]);
@@ -740,6 +756,79 @@ function create(deps){
     out.newMsgs++;
   }
 
+  // ---- Целые авто Канады (каталог OpenLane): «Следить за лотом» — напоминания про день торгов, час, 15 минут, перенос и итог ----
+  const CA_GAP_NEAR_MS = 12 * 60e3, CA_GAP_FAR_MS = 6 * 3600e3;
+  async function processCaLots(now, out, budgetMs){
+    if(!catCar) return;
+    const t0 = Date.now();
+    const subs = await sb(`/alert_subs?kind=eq.lot&lot_id=like.ca-*&active=eq.true&select=*&order=sale_date.asc.nullslast&limit=200`).catch(() => []);
+    if(!subs.length) return;
+    const links = await linksFor([...new Set(subs.map(x => x.token))]);
+    let rates = null;
+    for(const s of subs){
+      if(Date.now() - t0 > budgetMs) break;
+      const link = links[s.token]; if(!link) continue;
+      const st = {...(s.state || {})};
+      if(st.res) continue;
+      const saleMs0 = s.sale_date ? Date.parse(s.sale_date) : NaN;
+      const near = !Number.isFinite(saleMs0) || (saleMs0 < now + 36 * 3600e3);
+      const gap = near ? CA_GAP_NEAR_MS : CA_GAP_FAR_MS;
+      if(st.t && now - st.t < gap) continue;
+      let car = null; try{ car = await catCar(String(s.lot_id).slice(3)); }catch(_){ car = null; }
+      st.t = now;
+      if(!car){                                                    // провайдер не отдал машину: после нескольких промахов подписку закрываем
+        st.miss = (st.miss || 0) + 1;
+        await patchSub(s.id, st.miss >= 6 ? {active:false, state:st} : {state:st});
+        continue;
+      }
+      st.miss = 0;
+      const ls = require("./og-catcar").defaultListing(car) || {};
+      const sd = ls.source_data || {}, oa = sd.openlane_auction || {};
+      const lang = link.lang || "ru", T = tx(lang), prefs = {...PREF_DEFAULT, ...(link.prefs || {})};
+      const saleMs = Date.parse(ls.auction_at || oa.ends_at || "");
+      const saleIso = Number.isFinite(saleMs) ? new Date(saleMs).toISOString() : null;
+      const title = [car.year, car.brand && car.brand.name, car.model && car.model.name].filter(Boolean).join(" ") || s.lot_title || s.lot_id;
+      const start = Number(sd.starting_bid || oa.start_price || 0), bid = Number(ls.current_bid) || 0, hasBid = bid > 0 && bid > start;
+      if(!rates){ try{ rates = catRates ? await catRates() : null; }catch(_){ rates = null; } }
+      const bidText = n => `${money(n)} CAD${rates && rates.usdCad ? ` ≈ $${money(Math.round(n / rates.usdCad / 10) * 10)}` : ""}`;
+      const bidLine = hasBid ? `${T.caBid}: ${bidText(bid)}` : (start >= 500 ? `${T.caBid}: ${bidText(start)}` : "");
+      const url = `${SITE}/canada/${encodeURIComponent(require("./slug").catSlug(car))}`;
+      const head = `<b>${esc(title)}</b>${car.vin ? `\nVIN <code>${esc(String(car.vin).toUpperCase())}</code>` : ""}\n${url}\n\n`;
+      const btn = [{text:T.openLot, url}];
+      const patch = {};
+      let dead = false;
+      const say = async text => { const r = await send(link.chat_id, head + text, btn, {push:true}); if(r.dead) dead = true; patch.last_sent = new Date().toISOString(); };
+      if(saleIso){
+        if(!Number.isFinite(saleMs0)){ if(prefs.date) await say(T.dateSet(fmtDate(saleIso, lang))); }
+        else if(Math.abs(saleMs - saleMs0) > 2 * 3600e3 && saleMs0 > now - 3600e3){
+          if(prefs.play) await say(T.moved(fmtDate(saleIso, lang)));
+          st.day = st.hour = st.m15 = undefined;
+        }
+        patch.sale_date = saleIso;
+        const key = String(saleMs), left = saleMs - now;
+        if(left > LOT_REMIND_MS && st.day !== localYmd(saleMs) && localYmd(saleMs) === localYmd(now) && localHour(now) >= DAY_NOTIFY_HOUR){
+          if(prefs.day) await say(T.caDay(fmtDate(saleIso, lang), Math.round(left / 3600e3), bidLine));
+          st.day = localYmd(saleMs);
+        }
+        if(left > 0 && left <= LOT_REMIND_MS && st.hour !== key){
+          if(prefs.hour) await say(T.caSoon(Math.max(1, Math.round(left / 60000)), bidLine));
+          st.hour = key;
+        }
+        if(left > 0 && left <= 15 * 60e3 && st.m15 !== key){
+          if(prefs.hour) await say(T.caSoon(Math.max(1, Math.round(left / 60000)), bidLine));
+          st.m15 = key;
+        }
+        if(left < -10 * 60e3){                                         // торги закончились: итог (последняя ставка) и закрываем подписку
+          if(prefs.play) await say(hasBid ? T.caResult(bidText(bid)) : T.caNoBids);
+          st.res = true; patch.stage = 3; patch.active = false; out.sold = (out.sold || 0) + 1;
+        }
+      }
+      patch.state = st;
+      if(dead){ await patchSub(s.id, {active:false}); continue; }
+      await patchSub(s.id, patch);
+    }
+  }
+
   async function processSearches(now, out, budgetMs){
     const t0 = Date.now();
     const olderCheck = new Date(now - SEARCH_CHECK_GAP_MS).toISOString();
@@ -909,6 +998,7 @@ function create(deps){
     const started = Date.now();
     out.poll = await pollUpdates().catch(e => ({ok:false, reason:String(e.message || e)}));
     await processLots(Date.now(), out).catch(e => { out.lotErr = String(e.message || e).slice(0, 120); });
+    await processCaLots(Date.now(), out, 12000).catch(e => { out.caLotErr = String(e.message || e).slice(0, 120); });
     await processSearches(Date.now(), out, Math.max(5000, 40000 - (Date.now() - started))).catch(e => { out.searchFail = String(e.message || e).slice(0, 120); });
     const left = 50000 - (Date.now() - started);
     if(left > 7000) await processCars(Math.min(left - 2000, 16000), out).catch(e => { out.carErr = String(e.message || e).slice(0, 120); });
@@ -1069,7 +1159,7 @@ function create(deps){
       // пару — не проблема, DELETE уберёт все совпавшие, включая случайные дубли от гонки двух кликов).
       if(action === "alertdellot"){
         const lotId = String(body.lot_id || "");
-        if(!/^(copart|iaai)-[A-Za-z0-9_-]{3,30}$/.test(lotId)){ sendJson(response, 400, {ok:false}, NO); return true; }
+        if(!/^((copart|iaai)-[A-Za-z0-9_-]{3,30}|ca-[A-Za-z0-9_-]{8,40})$/.test(lotId)){ sendJson(response, 400, {ok:false}, NO); return true; }
         await sb(`/alert_subs?token=eq.${q(body.token)}&kind=eq.lot&lot_id=eq.${q(lotId)}`, {method:"DELETE", headers:{prefer:"return=minimal"}});
         sendJson(response, 200, {ok:true}, NO);
         return true;
@@ -1093,7 +1183,7 @@ function create(deps){
       }else if(body.kind === "lot"){
         for(const l of (Array.isArray(body.lots) ? body.lots : []).slice(0, 40)){
           const id = String(l && l.id || "");
-          if(!/^(copart|iaai)-[A-Za-z0-9_-]{3,30}$/.test(id)) continue;
+          if(!/^((copart|iaai)-[A-Za-z0-9_-]{3,30}|ca-[A-Za-z0-9_-]{8,40})$/.test(id)) continue;
           if(existing.some(e => e.kind === "lot" && e.lot_id === id)) continue;
           const sd = l.saleDate && Number.isFinite(Date.parse(l.saleDate)) ? new Date(l.saleDate).toISOString() : null;
           rows.push({token:body.token, kind:"lot", vin_hint:/^[A-HJ-NPR-Z0-9]{17}$/i.test(String(l.vin || "")) ? String(l.vin).toUpperCase() : "", lot_id:id, lot_title:String(l.title || id).slice(0, 140), name:String(l.title || id).slice(0, 140), sale_date:sd, stage:0});
@@ -1127,7 +1217,7 @@ function create(deps){
     return false;
   }
 
-  return {handle, tick, pollUpdates, processSearches};
+  return {handle, tick, pollUpdates, processSearches, processCaLots};
 }
 
 module.exports = {create, trackState, carMessage};

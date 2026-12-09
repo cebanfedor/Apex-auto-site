@@ -628,6 +628,7 @@ module.exports = async function handler(req, res){
 };
 module.exports.getRates = getRates;
 module.exports.doSearch = doSearch;
+module.exports.fetchCar = async (id, src) => { const d = await cat.catalogFetch(`/cars/${encodeURIComponent(id)}`, "lang=en", {src:src || "ca"}); return (d && d.data) || d || null; };
 module.exports.catalogFacts = catalogFacts;
 module.exports.catalogShowcase = catalogShowcase;
 module.exports.showcaseItem = showcaseItem;

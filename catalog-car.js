@@ -445,6 +445,7 @@
     renderBuy();
     if(CA) loadVpic();
     if(CA) loadCaResults();
+    if(CA) loadWatch();
     renderBelow();
     renderExtras();
   }
@@ -1432,7 +1433,7 @@
       + (CA ? caEtaHtml() + '<details class="kc" id="kcV1" hidden></details><p class="kc__top kc__top--bottom" id="kcTopV1" hidden></p>'   // Канада: итог «под ключ» внизу калькулятора, не в шапке цены (Федор 14.11.2026)
              : '<p class="kc__top" id="kcTopV1" hidden></p>' + etaHtml() + '<details class="kc" id="kcV1" hidden></details>')
       + '<div class="lot-price__actions">'
-        + (CA && !olEnded(listing) ? '<button type="button" class="btn btn-primary btn-lg" data-lead-bid>' + esc(T("Хочу эту машину — указать ставку")) + '<span class="btn-chip">' + I.arrR + '</span></button><button type="button" class="btn btn-secondary btn-lg" data-lead>' + esc(T("Написать менеджеру")) + '</button>'
+        + (CA && !olEnded(listing) ? '<button type="button" class="btn btn-primary btn-lg" data-lead-bid>' + esc(T("Хочу эту машину — указать ставку")) + '<span class="btn-chip">' + I.arrR + '</span></button><button type="button" class="btn btn-secondary btn-lg" data-watch><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg> <span>' + esc(T("Напоминать о торгах в Telegram")) + '</span></button><button type="button" class="btn btn-secondary btn-lg" data-lead>' + esc(T("Написать менеджеру")) + '</button>'
              : '<button type="button" class="btn btn-primary btn-lg" data-lead>' + esc(T("Написать менеджеру")) + '<span class="btn-chip">' + I.arrR + '</span></button>')
         + encarBtnHtml(listing)
         + '<div class="lot-messengers"><p class="lot-messengers__or">' + esc(T("или напишите в мессенджер")) + '</p><div class="lot-messengers__row" style="grid-template-columns: repeat(2, minmax(0, 1fr))">'
@@ -1448,6 +1449,7 @@
     renderKC();
   }
   document.addEventListener("click", function(e){
+    if(e.target.closest("[data-watch]")){ e.preventDefault(); toggleWatch(); return; }
     if(e.target.closest("[data-lead-bid]")){ e.preventDefault(); openLeadModal("bid"); return; }
     if(e.target.closest("[data-lead]")){ e.preventDefault(); openLeadModal(); return; }
     var tg = e.target.closest("[data-copy-silent]");
@@ -1993,6 +1995,59 @@
     modal.addEventListener("click", function(e){ if(e.target === modal || e.target.closest("[data-close]")) closeLeadModal(); });
     modal.querySelector("#catLeadFormV1").addEventListener("submit", submitLead);
     return modal;
+  }
+  // ============ «Напоминать о торгах в Telegram» (Канада): подписка kind=lot, lot_id = "ca-<id машины>" — как «Следить за лотом» у Copart/IAAI ============
+  var AL_TOKEN = "apexAlertTokenV1", watching = false, watchPoll = null;
+  function alToken(){ try{ return localStorage.getItem(AL_TOKEN) || ""; }catch(e){ return ""; } }
+  function alTokenSet(t){ try{ localStorage.setItem(AL_TOKEN, t); }catch(e){} }
+  function alApi(url, body){
+    var o = body ? {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)} : {};
+    return fetch(url, o).then(function(r){ return r.json().catch(function(){ return {}; }); }).then(function(j){
+      if(!j || j.ok === false) throw new Error((j && j.error) || "fail");
+      return j;
+    });
+  }
+  function watchId(){ return state.car ? "ca-" + state.car.id : ""; }
+  function paintWatch(){
+    document.querySelectorAll("[data-watch]").forEach(function(b){
+      b.classList.toggle("is-on", watching);
+      var sp = b.querySelector("span"); if(sp) sp.textContent = T(watching ? "Напоминания о торгах включены — отключить" : "Напоминать о торгах в Telegram");
+    });
+  }
+  function loadWatch(){
+    var t = alToken(); if(!t || !CA) return;
+    alApi("/api/auctions?action=alertstatus&token=" + encodeURIComponent(t)).then(function(st){
+      watching = !!(st.exists && (st.subs || []).some(function(x){ return x.kind === "lot" && x.lot_id === watchId(); }));
+      paintWatch();
+    }).catch(function(){});
+  }
+  function watchEnsureLink(){
+    var t = alToken();
+    var make = function(){ return alApi("/api/auctions?action=alertlink", {lang:uiLang()}).then(function(r){ alTokenSet(r.token); return {token:r.token, bound:false, url:r.url}; }); };
+    if(!t) return make();
+    return alApi("/api/auctions?action=alertstatus&token=" + encodeURIComponent(t)).then(function(st){ return st.exists ? {token:t, bound:!!st.bound, url:st.url || ""} : make(); }, function(){ return make(); });
+  }
+  function toggleWatch(){
+    var id = watchId(); if(!id || !state.car) return;
+    if(watching){
+      alApi("/api/auctions?action=alertdellot", {token:alToken(), lot_id:id}).then(function(){ watching = false; paintWatch(); toast(T("Напоминания отключены")); })
+        .catch(function(){ toast(T("Не удалось. Попробуйте позже.")); });
+      return;
+    }
+    var oa = olAuction(state.listing).oa, ends = oa.ends_at || (state.listing && state.listing.auction_at) || "";
+    watchEnsureLink().then(function(link){
+      return alApi("/api/auctions?action=alertsub", {token:link.token, kind:"lot", lots:[{id:id, title:titleOf(state.car, state.listing), saleDate:ends, vin:state.car.vin || ""}]}).then(function(res){
+        watching = true; paintWatch();
+        if(link.bound || res.bound){ toast(T("Готово — напомним о торгах в Telegram")); return; }
+        toast(T("Осталось нажать Start в Telegram — тогда придёт подтверждение и напоминания."));
+        if(link.url){ try{ window.open(link.url, "_blank", "noopener"); }catch(e){} }
+        clearInterval(watchPoll); var until = Date.now() + 5 * 60e3;
+        watchPoll = setInterval(function(){
+          if(Date.now() > until){ clearInterval(watchPoll); return; }
+          alApi("/api/auctions?action=alertstatus&token=" + encodeURIComponent(link.token)).then(function(st){ if(st.bound){ clearInterval(watchPoll); toast(T("Telegram подключён — напоминания включены")); } }).catch(function(){});
+        }, 3000);
+      });
+    }).catch(function(e){ toast(T(e && e.message === "limit" ? "Слишком много подписок (максимум 100)" : "Не удалось включить напоминания. Попробуйте позже.")); });
   }
   var leadBidMode = false;
   function openLeadModal(mode){

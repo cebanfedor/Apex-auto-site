@@ -183,7 +183,10 @@
   }
   function lotUrl(id){
     var f = /^(kr|ca)-/.test(String(id)) ? (S.favs.filter(function(x){ return x.id === id; })[0] || S.recent.filter(function(x){ return x.id === id; })[0]) : null;
-    return f && f.url ? f.url : "/auctions/" + encodeURIComponent(id);
+    if(f && f.url) return f.url;
+    var mm = String(id).match(/^(kr|ca)-(.+)$/);
+    if(mm) return (mm[1] === "ca" ? "/canada/" : "/korea/") + encodeURIComponent(mm[2]);
+    return "/auctions/" + encodeURIComponent(id);
   }
   function img(l){ return l.image || (l.images && l.images[0]) || ""; }
   function titleOf(l){ return l.title || [l.year, l.make, l.model].filter(Boolean).join(" ") || l.id; }
