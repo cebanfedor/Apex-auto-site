@@ -11,6 +11,8 @@ const MIN_YEAR = 2016, PAGE = 1000, MAX_PAGES = 10;   // до 10 тыс. VIN н�
 const BASE = "https://apexauto.md";
 const isVin = v => /^[A-HJ-NPR-Z0-9]{17}$/i.test(String(v || ""));
 const xml = body => `<?xml version="1.0" encoding="UTF-8"?>\n${body}\n`;
+const VH = require("../server/vin-hidden");
+const hiddenSet = async () => { try{ return await VH.load(async path => { const m = path.match(/k=eq\.([^&]+)/); return list("alert_meta", {k:"eq." + m[1], select:"v", limit:"1"}); }); }catch(_){ return new Set(); } };
 const ymd = t => new Date(t).toISOString().slice(0, 10);
 
 function send(res, status, body, maxAge){
@@ -22,6 +24,7 @@ function send(res, status, body, maxAge){
 async function dayUrls(day){
   const from = `${day}T00:00:00Z`, to = ymd(Date.parse(from) + 86400e3) + "T00:00:00Z";
   const seen = new Set(), urls = [];
+  const hid = await hiddenSet();
   for(let p = 0; p < MAX_PAGES; p++){
     const rows = await list("api_lots", {
       select:"vin,synced_at",
@@ -36,7 +39,7 @@ async function dayUrls(day){
     const arr = Array.isArray(rows) ? rows : [];
     for(const r of arr){
       const v = String(r.vin || "").toUpperCase();
-      if(!isVin(v) || seen.has(v)) continue;
+      if(!isVin(v) || seen.has(v) || hid.has(v)) continue;
       seen.add(v);
       urls.push(`<url><loc>${BASE}/vin/${v}</loc><lastmod>${r.synced_at ? ymd(r.synced_at) : day}</lastmod></url>`);
     }
@@ -47,9 +50,10 @@ async function dayUrls(day){
 
 async function transitUrls(){
   const urls = [];
+  const hid = await hiddenSet();
   try{
     const rows = await list("vin_hist", {select:"vin,checked_at,rounds_n", order:"checked_at.desc", limit:"1000"});
-    (Array.isArray(rows) ? rows : []).filter(r => isVin(r.vin) && Number(r.rounds_n) > 0).forEach(r => {
+    (Array.isArray(rows) ? rows : []).filter(r => isVin(r.vin) && Number(r.rounds_n) > 0 && !hid.has(String(r.vin).toUpperCase())).forEach(r => {
       urls.push(`<url><loc>${BASE}/vin/${String(r.vin).toUpperCase()}</loc>${r.checked_at ? `<lastmod>${ymd(r.checked_at)}</lastmod>` : ""}</url>`);
     });
   }catch(e){ /* best-effort */ }

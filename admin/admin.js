@@ -647,6 +647,7 @@ async function refresh(){
   if(state.view === "customers") await loadCustomers();
   if(state.view === "deals") await loadDeals();
   if(state.view === "cabclients" && window.loadCabClients) await window.loadCabClients();
+  if(state.view === "vinhide" && window.loadVinHide) await window.loadVinHide();
   if(state.view === "leads"){
     await Promise.all([loadCustomers(), loadVehicles()]);
     await loadLeads();

@@ -2032,6 +2032,7 @@ function compactVinEntries(list){
   });
 }
 async function saveVinHist(vin, entries, latest){
+  if(require("../server/vin-hidden").current().has(String(vin || "").toUpperCase())) return;   // скрытый VIN историю больше не копим
   const last = vinStoreThrottle.get(vin);
   if(last && Date.now() - last < 10 * 60e3) return;
   vinStoreThrottle.set(vin, Date.now()); if(vinStoreThrottle.size > 5000) vinStoreThrottle.clear();
@@ -6927,6 +6928,46 @@ const handlerInner = async function handler(request, response){
   }
 
   if(action === "lead") return handleLead(request, response);
+  // 13.12.2026: скрыть / вернуть / полностью удалить данные по VIN (админка → «Скрыть VIN»). GET — список, POST {vin, mode:"hide"|"show"|"purge", note}.
+  if(action === "vinhide"){
+    const {requireAdmin} = require("../server/auth");
+    if(!requireAdmin(request, response)) return;
+    const VH = require("../server/vin-hidden");
+    const noStore = {"cache-control":"no-store"};
+    try{
+      await VH.load(syncSbFetch, true);
+      if(request.method === "GET"){
+        sendJson(response, 200, {ok:true, vins:Object.entries(VH.currentMap()).map(([vin, m]) => ({vin, ...m})).sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")))}, noStore);
+        return;
+      }
+      if(request.method !== "POST"){ methodNotAllowed(response, ["GET", "POST"]); return; }
+      const body = await readBody(request);
+      const vin = VH.clean(body.vin);
+      const mode = String(body.mode || "hide");
+      if(!VH.isVin(vin)){ sendJson(response, 400, {ok:false, error:"Некорректный VIN (17 символов, без I, O, Q)"}, noStore); return; }
+      const map = {...VH.currentMap()};
+      const out = {ok:true, vin, mode};
+      if(mode === "show"){ delete map[vin]; }
+      else if(mode === "hide" || mode === "purge"){
+        map[vin] = {at:new Date().toISOString(), note:String(body.note || "").slice(0, 200), purged:mode === "purge"};
+        if(mode === "purge"){
+          // Окончательно: строки лотов (в т.ч. архив) и накопленная история. Активные лоты синк может завести снова — их скрывает список.
+          const lots = await syncSbFetch(`/api_lots?vin=eq.${vin}&select=id&limit=500`).catch(() => []);
+          out.lots = Array.isArray(lots) ? lots.length : 0;
+          await syncSbFetch(`/api_lots?vin=eq.${vin}`, {method:"DELETE", headers:{prefer:"return=minimal"}});
+          await syncSbFetch(`/vin_hist?vin=eq.${vin}`, {method:"DELETE", headers:{prefer:"return=minimal"}}).catch(() => {});
+        }
+      }else{ sendJson(response, 400, {ok:false, error:"mode: hide | show | purge"}, noStore); return; }
+      await syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"},
+        body:JSON.stringify([{k:VH.KEY, v:{vins:map}, updated_at:new Date().toISOString()}])});
+      VH.remember(map);
+      out.total = Object.keys(map).length;
+      sendJson(response, 200, out, noStore);
+    }catch(error){
+      sendJson(response, 500, {ok:false, error:String(error && error.message || error).slice(0, 200)}, noStore);
+    }
+    return;
+  }
   // Публикация лота в канал — POST, поэтому диспетчеризуем ДО общего GET-гейта ниже.
   if(action === "tgpost"){
     const {requireAdmin} = require("../server/auth");
@@ -8788,6 +8829,10 @@ module.exports = async function handler(request, response){
   return callCtx.run({action:act, cls:clientClass(request), who}, async () => {
     try{
       await Promise.race([apiLoadRefresh(), new Promise(r => setTimeout(r, 1200))]);
+      if(act !== "vinhide"){
+        const hid = await Promise.race([require("../server/vin-hidden").load(syncSbFetch), new Promise(r => setTimeout(() => r(null), 800))]);
+        if(hid && hid.size) require("../server/vin-hidden").guardResponse(response, hid);
+      }
       return await handlerInner(request, response);
     }
     finally{ whoFlush(); await usageFlush(true).catch(() => {}); }

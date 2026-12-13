@@ -41,6 +41,7 @@
           <button data-view="leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-6 9 6-9 6-9-6Z"/><path d="M7 11.5V17c0 1 2.2 2.5 5 2.5s5-1.5 5-2.5v-5.5"/></svg><span class="navLabelV1">Заявки</span></button>
           <button data-view="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V10M11 19V5M18 19v-7"/></svg><span class="navLabelV1">Аналитика</span></button>
           <button data-view="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12v9M4.5 7.5 12 12l7.5-4.5"/></svg><span class="navLabelV1">Оценка лотов</span></button>
+          <button data-view="vinhide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z"/><path d="M4 4l16 16"/></svg><span class="navLabelV1">Скрыть VIN</span></button>
           <button data-view="content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6V3Z"/><path d="M15 3v4h4M9 12h6M9 16h6"/></svg><span class="navLabelV1">Контент сайта</span></button>
         </nav>
         <button id="logoutBtn" class="logoutBtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span class="navLabelV1">Выйти</span></button>
@@ -339,6 +340,23 @@
           <div id="analyticsBox"></div>
         </section>
 
+        <section id="vinhideView" class="view">
+          <div class="panel">
+            <h2>Скрыть данные по VIN</h2>
+            <p class="formHintV1">Скрытый VIN пропадает с сайта: страница <b>/vin/…</b>, лоты и архив продаж с этим VIN, карточки в каталоге и поиске, история («продан ранее»), карта сайта. <b>Скрыть</b> — обратимо (можно вернуть). <b>Удалить совсем</b> — дополнительно стирает строки лотов и накопленную историю из базы (необратимо; если лот ещё на торгах, он может подтянуться снова, но останется скрытым). Закэшированные страницы исчезают в течение ~15 минут.</p>
+            <form id="vhForm" class="formPanel" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:12px">
+              <label style="flex:1 1 260px">VIN<input id="vhVin" maxlength="17" placeholder="5YMTS0C04L9B55115" autocomplete="off" style="text-transform:uppercase"></label>
+              <label style="flex:2 1 260px">Заметка (для себя)<input id="vhNote" maxlength="200" placeholder="Например: просьба владельца 13.12"></label>
+              <div class="formActions" style="display:flex;gap:8px"><button type="submit">Скрыть</button><button type="button" class="ghost" id="vhPurge" style="color:var(--red)">Удалить совсем</button></div>
+            </form>
+            <p class="formHintV1" id="vhMsg" role="status"></p>
+          </div>
+          <div class="panel">
+            <h2>Скрытые VIN <span id="vhCount"></span></h2>
+            <div id="vhList"></div>
+          </div>
+        </section>
+
         <section id="guideView" class="view">
           <div class="panel">
             <h2>Таблица оценки — ориентир ставки</h2>
@@ -422,8 +440,9 @@
     </section>
   </main>
 
-  <script src="/admin/admin.js?v=admin-v194"></script>
+  <script src="/admin/admin.js?v=admin-v195"></script>
   <script src="/admin-badge.js?v=v1" defer></script>
   <script src="/admin/clients.js?v=cc-v10"></script>
+  <script src="/admin/vinhide.js?v=vh-v1"></script>
 </body>
 </html>
