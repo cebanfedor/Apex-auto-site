@@ -2419,3 +2419,18 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
 /* 08.12.2026: пометка «вероятно занижена» у оценки ремонта разбитых лотов */
 .dRepLowV1{color:#b45309;font-weight:600;font-size:.92em;white-space:nowrap}
 .calcTimedEndedV1 small { font-weight:500; opacity:.9; }
+
+/* Страница «Удалить данные по VIN» (13.12.2026) */
+.vinRmV1 { padding:8px 0 40px; }
+.vinRmFormV1 { display:grid; gap:12px; max-width:520px; margin-top:14px; }
+.vinRmFormV1 label { display:grid; gap:4px; font-size:13px; font-weight:700; color:var(--aInk,#111827); }
+.vinRmFormV1 label i { font-style:normal; font-weight:500; color:var(--aMuted,#6b7280); }
+.vinRmFormV1 input, .vinRmFormV1 textarea { width:100%; box-sizing:border-box; }
+.vinRmFormV1 button { justify-self:start; min-height:46px; padding:0 22px; border:0; cursor:pointer; }
+.vinRmFormV1 button:disabled { opacity:.6; cursor:default; }
+.vinRmMsgV1 { margin:0; min-height:20px; font-size:13.5px; font-weight:700; }
+.vinRmMsgV1.isBadV1 { color:#c62828; }
+.vinRmMsgV1.isOkV1 { color:#177a43; }
+.vinRmNoteV1 { margin-top:18px; font-size:12.5px; color:var(--aMuted,#6b7280); max-width:520px; }
+.vhRmLinkV1 { margin:22px 0 0; font-size:13px; color:var(--aMuted,#6b7280); }
+.vhRmLinkV1 a { color:inherit; text-decoration:underline; }

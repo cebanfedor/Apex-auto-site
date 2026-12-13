@@ -39,5 +39,16 @@
     const b = ev.target.closest("[data-vh-show]");
     if(b && confirm("Вернуть VIN " + b.dataset.vhShow + " на сайт? Если строки были удалены, останутся только новые данные.")) send(b.dataset.vhShow, "show", "");
   });
-  window.loadVinHide = load;
+  // Ссылка из Telegram-уведомления о заявке: /admin/#vinhide=<VIN> — открыть вкладку и подставить VIN
+  function fromHash(){
+    const m = String(location.hash || "").match(/vinhide=([A-Za-z0-9]{17})/);
+    if(!m) return false;
+    const btn = document.querySelector('[data-view="vinhide"]');
+    if(btn) btn.click();
+    setTimeout(() => { const i = $("#vhVin"); if(i) i.value = m[1].toUpperCase(); }, 150);
+    return true;
+  }
+  window.loadVinHide = async function(){ await load(); const m = String(location.hash || "").match(/vinhide=([A-Za-z0-9]{17})/); if(m && $("#vhVin") && !$("#vhVin").value) $("#vhVin").value = m[1].toUpperCase(); };
+  window.addEventListener("hashchange", fromHash);
+  setTimeout(fromHash, 900);
 })();

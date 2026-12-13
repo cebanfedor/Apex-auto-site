@@ -2467,7 +2467,8 @@ async function handleLead(request, response){
     // всё равно дойдёт до менеджера. (Фон: после обслуживания базы у leads пропала
     // колонка message, у customers — UNIQUE на phone → запись в CRM падала и
     // блокировала всю заявку.)
-    const tgOk = await notifyTelegram({name, phone, comment, lot, vin, auction, lotUrl, source, page, channel, campaign, landing}).catch(() => false);
+    const tgComment = source === "Скрыть VIN" && vin.length === 17 ? `${comment}${comment ? "\n" : ""}Скрыть в админке: https://apexauto.md/admin/#vinhide=${vin.toUpperCase()}` : comment;
+    const tgOk = await notifyTelegram({name, phone, comment:tgComment, lot, vin, auction, lotUrl, source, page, channel, campaign, landing}).catch(() => false);
     // Заявка от человека, который уже в кабинете (подтверждённый номер): менеджеру — отдельная короткая строка с кнопкой на его карточку.
     // Жёсткий лимит 3 с: заявка уже ушла, это приятное дополнение, а не критичный канал.
     await Promise.race([leadCabinetNote(phone, name, body.ref), new Promise(r => setTimeout(r, 3000))]).catch(() => {});

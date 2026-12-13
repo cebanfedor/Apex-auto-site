@@ -260,6 +260,7 @@ module.exports = async function(req, res){
     ${factsTable}
     ${activeHtml}
     ${extraHtml}
+    <p class="vhRmLinkV1" data-no-i18n="true">${escHtml(L3("Это ваш автомобиль?", "Este mașina dumneavoastră?", "Is this your car?"))} <a href="/vin-remove?vin=${vin}${lang !== "ru" ? "&lang=" + lang : ""}" rel="nofollow">${escHtml(L3("Попросить убрать данные по VIN", "Cereți eliminarea datelor pentru acest VIN", "Ask to remove the data for this VIN"))}</a></p>
     <h2 class="vhH2V1">${escHtml(L3("История торгов по VIN", "Istoricul licitațiilor după VIN", "Auction history by VIN"))}</h2>
     ${history.length ? `
     <table class="vhTableV1">

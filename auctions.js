@@ -5136,7 +5136,7 @@ function alertable(lot){
             <section class="dSec">
               <div class="dSecHead">${L("Аукцион")}</div>
               ${dPlain("VIN", copyChip(lot.vin, "Скопировать VIN", "dCopyValV1", ""))}
-              ${/^[A-HJ-NPR-Z0-9]{17}$/i.test(lot.vin || "") ? dPlain("История по VIN", `<a class="dLink" href="/vin/${escapeHtml(String(lot.vin).toUpperCase())}">${L("Подробнее")} →</a>`) : ""}
+              ${/^[A-HJ-NPR-Z0-9]{17}$/i.test(lot.vin || "") ? dPlain("История по VIN", `<a class="dLink" href="/vin/${escapeHtml(String(lot.vin).toUpperCase())}">${L("Подробнее")} →</a> · <a class="dLink dLinkMutedV1" href="/vin-remove?vin=${escapeHtml(String(lot.vin).toUpperCase())}" rel="nofollow">${L("Убрать данные")}</a>`) : ""}
               ${dPlain("Номер лота", `${copyChip(lot.lot, "Скопировать номер лота", "dCopyValV1", "")} ${aucLinkBadge(lot)}`)}
               ${Number(lot.sellerReserve) > 0 ? dPlain("Резерв продавца", `<b>${money(lot.sellerReserve)}</b>${lot.sellerReserveAt ? ` <i class="dReserveAtV1">${L("от")} ${escapeHtml(shortDate(lot.sellerReserveAt))}</i>` : ""}`) : ""}
               ${lot.timed && Number(lot.timedStartBid) > 0 ? dPlain("Стартовая цена", `<b>${findCanadaLocation(lot) ? moneyCad(lot.timedStartBid) : money(lot.timedStartBid)}</b>`) : ""}
