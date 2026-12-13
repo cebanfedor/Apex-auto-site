@@ -2434,3 +2434,13 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
 .vinRmNoteV1 { margin-top:18px; font-size:12.5px; color:var(--aMuted,#6b7280); max-width:520px; }
 .vhRmLinkV1 { margin:22px 0 0; font-size:13px; color:var(--aMuted,#6b7280); }
 .vhRmLinkV1 a { color:inherit; text-decoration:underline; }
+
+/* Кнопка «Удалить историю VIN» на лотах из архива (13.12.2026) */
+.dDelVinRowV1 { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:10px; }
+.dDelVinBtnV1 { display:inline-flex; align-items:center; gap:8px; height:40px; padding:0 16px; border:1px solid #f0b4b9; border-radius:11px; background:#fff5f5; color:#b3261e; font-weight:700; font-size:13px; text-decoration:none; white-space:nowrap; }
+.dDelVinBtnV1:hover { background:#ffe9ea; border-color:#e58d94; }
+.dDelVinBtnV1 .dbIco { width:16px; height:16px; flex:none; }
+.dDelVinRowV1 small { font-size:12px; color:var(--aMuted,#6b7280); }
+@media (max-width:640px) { .dDelVinRowV1 { flex-direction:column; align-items:stretch; gap:6px; } .dDelVinBtnV1 { justify-content:center; height:44px; } .dDelVinRowV1 small { text-align:center; } }
+.vhRmBtnV1 { display:inline-flex; align-items:center; gap:8px; height:42px; padding:0 18px; border:1px solid #f0b4b9; border-radius:11px; background:#fff5f5; color:#b3261e; font-weight:700; font-size:14px; text-decoration:none; margin-top:8px; }
+.vhRmBtnV1:hover { background:#ffe9ea; }

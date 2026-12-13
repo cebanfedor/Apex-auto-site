@@ -1307,6 +1307,7 @@ function alertable(lot){
     bell:'<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 7.5H4c0-1 2-2.5 2-7.5z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     bellOff:'<path d="M6 9a6 6 0 0 1 9.4-4.9M18 9c0 5 2 6.5 2 7.5H7M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/>',
     star:'<path d="M12 4l2.3 4.9 5.2.7-3.8 3.7.9 5.2L12 16.7 7.4 18.2l.9-5.2L4.5 9.6l5.2-.7z"/>',
+    trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
     vin:'<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M6 10v4M9 10v4M12 10v4M15 10v4M18 10v4"/>',
     zoom:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4M11 8v6M8 11h6"/>',
     play:'<circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/>',
@@ -5041,6 +5042,15 @@ function alertable(lot){
             ${alertable(lot) ? `<button type="button" class="dFavBtnV1 dBellBtnV1${alertLots().has(String(lot.id)) ? " is-on" : ""}" data-alert-lot="${escapeHtml(lot.id)}" title="${escapeHtml(L(alertLots().has(String(lot.id)) ? "Перестать следить за лотом" : "Следить за лотом"))}">${dbIco(alertLots().has(String(lot.id)) ? "bellOff" : "bell")}<span>${alertLots().has(String(lot.id)) ? dualLbl("Больше не следить", "Не следить") : dualLbl("Следить за лотом", "Следить")}</span></button>` : ""}
             ${vinReport ? `<a class="dVinBtn" href="${vinReport}" target="_blank" rel="noopener">${dbIco("vin")}<span>${L("VIN отчёт")}</span></a>` : ""}
           </div>
+          ${(() => {
+            // 13.12.2026 (Федор): на КАЖДОМ лоте из архива (продан / торги прошли) заметная кнопка «Удалить историю VIN» —
+            // человек ищет свой VIN в Google, попадает на страницу машины и просит убрать историю (заявка менеджеру, см. /vin-remove).
+            const v = String(lot.vin || "").toUpperCase();
+            if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(v)) return "";
+            const st = lotSaleState(lot);
+            if(!(st.isSold || st.notSold || lotAuctionEnded(lot))) return "";
+            return `<div class="dDelVinRowV1"><a class="dDelVinBtnV1" href="/vin-remove?vin=${escapeHtml(v)}${window.APEX_LANG === "ro" || window.APEX_LANG === "en" ? "&lang=" + window.APEX_LANG : ""}" rel="nofollow">${dbIco("trash")}<span>${L("Удалить историю VIN")}</span></a><small>${L("Скрыть торги и продажи этой машины на сайте")}</small></div>`;
+          })()}
         </div>
         ${(() => {
           // Этот заход уже прошёл, а машину выставили снова под другим номером (перекуп) — ведём на живой лот.
