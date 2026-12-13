@@ -48,12 +48,25 @@ function fuelClass(raw){
 
 // Подбор строки таблицы под лот. Все токены строки обязаны найтись в модели/названии/коде кузова;
 // год — внутри диапазона; топливо — если задано в строке. Из подошедших — самая специфичная.
+// 13.12.2026 (Федор, BMW X3 M Competition Copart 95628975: ориентир $12 900–17 000, а лот не продался даже на $28 500):
+// строка таблицы «X3» описывает обычный X3, а «M Competition» — другая машина (в 1.5–2 раза дороже), но токен «x3»
+// находился и в её названии → оценка шла по базовой модели. Если у лота «заряженная» версия (BMW M / Competition,
+// Mercedes-AMG, Audi RS), а в строке таблицы такой версии нет — строку НЕ применяем (дальше оценка по ACV и продажам).
+const RE_PERF_LOT = /\bcompetition\b|\bx[3-7]\s?m\b|\bm[2-8]\b|\bamg\b(?!\s*line)|\brs\s?\d\b/i;
+const RE_PERF_TOKEN = /^(m|competition|amg|rs\d*|m[2-8]|x[3-7]m)$/;
+function isPerformanceTrim(lot){
+  const t = `${lot.model || ""} ${lot.title || ""}`;
+  if(!RE_PERF_LOT.test(t)) return false;
+  const mk = normMake(lot.make);
+  return mk === "bmw" || /mercedes/.test(mk) || mk === "audi";
+}
 function matchGuide(rows, lot){
   const make = normMake(lot.make);
   const yr = Number(lot.year) || 0;
   if(!make || !yr || !rows || !rows.length) return null;
   const hay = hayTokens(lot.model, lot.title, lot.gen);
   const fc = fuelClass(lot.fuel);
+  const perfLot = isPerformanceTrim(lot);
   let best = null, bestScore = -1;
   for(const r of rows){
     if(normMake(r.make) !== make) continue;
@@ -64,6 +77,7 @@ function matchGuide(rows, lot){
     // Версии вида «40i/45e/530i» в названиях BMW склеены с приводом («xDrive40i») — допускаем суффикс.
     const has = t => hay.has(t) || (/^[a-z]?\d{2,3}[a-z]{1,2}$/.test(t) && [...hay].some(h => h.length > t.length && h.endsWith(t)));
     if(!tk.length || !tk.every(has)) continue;
+    if(perfLot && !tk.some(t => RE_PERF_TOKEN.test(t))) continue;
     const rf = String(r.fuel || "any");
     if(rf !== "any"){
       // «hybrid» в таблице покрывает и плагин (фид часто пишет PHEV просто как Hybrid) и наоборот
@@ -317,5 +331,5 @@ function estimateFromAcv(acv, coef, odometerMi, extra){
   return {lo:round100(mid * 0.85), mid:round100(mid), hi:round100(Math.min(mid * 1.15, a * 0.9))};
 }
 
-module.exports = {mileageFactor, loadGuide, resetGuideCache, matchGuide, conditionCoef, guideBand, fuelClass, normMake, squash,
+module.exports = {isPerformanceTrim, mileageFactor, loadGuide, resetGuideCache, matchGuide, conditionCoef, guideBand, fuelClass, normMake, squash,
   acvRatioFor, acvMileageAdj, acvExtraAdj, acvFuelAdj, repairRatioAdj, nearTotalLossAdj, estimateFromAcv, isTotalDamage, severeHit, trustedRepair, historyAnchor};

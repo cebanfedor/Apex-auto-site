@@ -2418,3 +2418,4 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
 
 /* 08.12.2026: пометка «вероятно занижена» у оценки ремонта разбитых лотов */
 .dRepLowV1{color:#b45309;font-weight:600;font-size:.92em;white-space:nowrap}
+.calcTimedEndedV1 small { font-weight:500; opacity:.9; }

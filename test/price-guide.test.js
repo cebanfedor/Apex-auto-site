@@ -232,3 +232,17 @@ test("watercraft: vehicleType 70/71 сводится к типу 7 + wc; гид�
   assert.ok(wc.filterConds("jet")[0].startsWith("title.imatch.sea.?doo")); assert.ok(wc.filterConds("boat")[0].startsWith("title.not.imatch."));
   assert.ok(new RegExp(wc.JET_PG, "i").test("2021 Bombardie Sea Doo Gtx") && !new RegExp(wc.JET_PG, "i").test("1997 Sea Ray 440 Express Bridge"));
 });
+
+test("matchGuide: «M Competition» не оценивается по строке обычного X3", () => {
+  const pg = require("../server/price-guide");
+  const rows = [{make:"BMW", tokens:"x3", year_from:2018, year_to:2024, fuel:"any", base_price:30000, k:1}];
+  const m = {make:"BMW", model:"X3", title:"2020 BMW X3 M Competition", year:2020, fuel:"gas"};
+  assert.equal(pg.matchGuide(rows, m), null);
+  assert.ok(pg.matchGuide(rows, {...m, title:"2020 BMW X3 xDrive30i"}));
+  assert.ok(pg.matchGuide(rows, {...m, title:"2020 BMW X3 M40i"}) );
+  // есть своя строка «x3 m» — используется
+  const rows2 = rows.concat([{make:"BMW", tokens:"x3 m", year_from:2019, year_to:2024, fuel:"any", base_price:50000, k:1}]);
+  assert.equal(pg.matchGuide(rows2, m).base_price, 50000);
+  assert.equal(pg.isPerformanceTrim({make:"BMW", title:"2020 BMW 330i M Sport"}), false);
+  assert.equal(pg.isPerformanceTrim({make:"Mercedes-Benz", title:"2021 MERCEDES-BENZ C 63 AMG"}), true);
+});

@@ -1407,6 +1407,17 @@ function alertable(lot){
     const win = lot.timed ? 90 * 60e3 : (run > 0 ? Math.min(3 * 3600e3, (run * pace * 1.3 + 600) * 1000) : 3 * 3600e3);
     return Date.now() > t + win;
   }
+  // 13.12.2026 (Федор, BMW X3 M Competition Copart 95628975: торги 6 мар., не продан, а на странице «Текущая ставка», «Сколько ставить» и «есть риск переплатить»):
+  // у лота с прошедшими торгами (не продан / ждём результат / Timed закрыт) нет «текущей ставки» и нечего планировать.
+  function lotAuctionEnded(lot){
+    if(!lot) return false;
+    const st = lotSaleState(lot);
+    if(st.notSold) return true;
+    const t = lot.auctionDate ? new Date(lot.auctionDate).getTime() : NaN;
+    if(!Number.isFinite(t) || t > Date.now()) return false;
+    if(lot.timed) return t < Date.now() - 90 * 60e3;
+    return auctionOver(lot);
+  }
   function dbLive(lot){
     const s = String(lot.statusName || lot.lotStatus || "").toLowerCase();
     const dd = lot.auctionDate ? new Date(lot.auctionDate) : null;
@@ -3356,7 +3367,7 @@ function alertable(lot){
     const reserveSlack = Math.min(200, (Number(lot.sellerReserve) || 0) * 0.03);
     const reserveMet = Number(lot.currentBid) > 0 && Number(lot.sellerReserve) > 0 && Number(lot.currentBid) >= Number(lot.sellerReserve) - reserveSlack;
     // isSold теперь всегда уходит в отдельный calcSoldCardV1 (см. ниже) — эта метка только для активных торгов.
-    const bidLabel = liveEnded ? "Последняя ставка в данных" : timedEnded ? "Ставка на закрытии Timed" : isLive ? "Ставка на торгах" : "Текущая ставка";
+    const bidLabel = _st.notSold ? "Последняя ставка" : liveEnded ? "Последняя ставка в данных" : timedEnded ? "Ставка на закрытии Timed" : isLive ? "Ставка на торгах" : "Текущая ставка";
     const kind = vehicleKind(lot);
     const fuelVal = mapFuel(lot.fuel, false, lot);
     const engL = numberFromEngine(lot.engine);
@@ -3377,7 +3388,7 @@ function alertable(lot){
     const topBidValue = isSold ? initialBid : currOnly;
     const banned = exportBan(lot);
     return `<aside class="lotCalcV2${banned ? " calcBannedV1" : ""}">
-      ${_st.notSold ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L("Торги завершены — лот не продан")}${_st.highBid > 0 ? ` · ${L("Наивысшая ставка")}: <b>${fmtBid(_st.highBid)}</b>` : ""}</span></div>` : ""}
+      ${_st.notSold ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L("Торги завершены — лот не продан")}${_st.highBid > 0 ? ` · ${L("Наивысшая ставка")}: <b>${fmtBid(_st.highBid)}</b>` : ""}${lot.auctionDate ? `<br><small>${L("Дата аукциона")}: ${escapeHtml(dbDate(lot.auctionDate, true))}${timeAgoRu(lot.auctionDate) ? ` · ${escapeHtml(timeAgoRu(lot.auctionDate))}` : ""}</small>` : ""}</span></div>` : ""}
       ${isSold ? `
       <div class="calcSoldCardV1">
         <span>${L(lotSaleState(lot).onApproval ? "На утверждении" : (effectiveFinalBid ? "Продано" : "Торги прошли"))}</span>
@@ -3591,7 +3602,7 @@ function alertable(lot){
     const box = document.getElementById("bidPlanV1");
     if(!box || state.selectedLot !== lot) return;
     const band = bidPlanBand(lot);
-    if(!band){ box.hidden = true; return; }
+    if(!band || lotAuctionEnded(lot)){ box.hidden = true; return; }
     const cur = Number(document.getElementById("lotBidInput")?.value) || Number(lot.currentBid) || 0;
     const max = Math.max(2000, Math.ceil(Math.max(band.hi * 1.6, cur * 1.3) / 500) * 500);
     const mid = Math.round((band.lo + band.hi) / 2 / 50) * 50;
@@ -5378,7 +5389,7 @@ function alertable(lot){
       // на практике это срабатывало слишком часто и ориентир пропадал без замены, хотя
       // в каталоге та же карточка его показывает (там этой проверки нет вовсе). Теперь
       // (Федор 27.09.2026) ориентир не прячем — помечаем «ставка выше ориентира».
-      const maxHistBid = Math.max(0, ...(Array.isArray(lot.priceHistory) ? lot.priceHistory.map(h => Number(h.bid) || 0) : [0]));
+      const maxHistBid = Math.max(0, ...(Array.isArray(lot.priceHistory) ? lot.priceHistory.filter(h => !h.current).map(h => Number(h.bid) || 0) : [0]));
       // Ставка/резерв/прошлый раунд — одни и те же «наблюдаемые» значения для обеих ветвей
       // ниже (таблица Федора и фолбэк-статистика), нужны и для бейджа на странице, и для
       // поста в Telegram (03.10.2026: там этот contradicted раньше не учитывался вовсе —
@@ -5409,7 +5420,8 @@ function alertable(lot){
           <p class="statNoteV1">${L("Считаем от средней цены продаж этого кузова с поправкой на состояние лота: повреждения и на ходу ли машина. Это ориентир, а не гарантия — перед ставкой проверяем лот вручную.")}</p>`;
         box.hidden = false;
         const marketLine = document.getElementById("lotMarketLineV1");
-        if(marketLine){
+        if(marketLine && contradicted && lotAuctionEnded(lot)){ marketLine.hidden = true; }
+        else if(marketLine){
           marketLine.title = L("Ожидаемая цена этого лота: считается по формуле с учётом состояния. Статистика прошлых продаж — ниже на странице.");
           marketLine.innerHTML = `${dbIco("chart")}<span>${L("Ориентир ставки")}: <b>${money(c.p25)}–${money(c.p75)}</b></span>${contradicted ? `<i class="marketLineWarnV1">${L(warnText)}</i>` : ""}`;
           marketLine.hidden = false;
