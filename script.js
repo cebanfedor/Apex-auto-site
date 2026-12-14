@@ -1012,7 +1012,7 @@ function fuelLabel(value){
 }
 
 function vehicleTypeLabel(value){
-  const labels = {sedan:"Седан",crossover:"Кроссовер",suv:"Внедорожник",minivan:"Минивен / Van",suvLarge:"SUV Large",pickup:"Пикап",pickupLarge:"Pickup Large",vanLarge:"Van Large",pickupOversized:"Pickup Oversized",moto:"Мото",atv:"Квадро / ATV"};
+  const labels = {sedan:"Седан",crossover:"Кроссовер",suv:"Внедорожник",minivan:"Минивен / Van",suvLarge:"SUV Large",pickup:"Пикап",pickupLarge:"Pickup Large",vanLarge:"Van Large",pickupOversized:"Pickup Oversized",moto:"Мото",atv:"Квадро / ATV",jetski:"Гидроцикл",boat:"Лодка / катер"};
   return labels[value] || value;
 }
 
@@ -1067,6 +1067,8 @@ function vinVehicleType(lot){
   const text = body + " " + String(lot.make || "").toLowerCase() + " " + String(lot.model || "").toLowerCase();
   const ps = window.ApexCalc && window.ApexCalc.powerSportKind ? window.ApexCalc.powerSportKind(lot) : "";
   if(ps) return ps;
+  const wk = window.ApexCalc && window.ApexCalc.waterKind ? window.ApexCalc.waterKind(lot) : "";   // гидроцикл / лодка (14.12.2026)
+  if(wk) return wk;
   if(/motorcycle|moto\b/.test(text)) return "moto";
   if(/\batv\b|quad/.test(text)) return "atv";
   if(/pickup|truck|silverado|sierra|\bram\b|f-150|f150|tundra|tacoma/.test(text)) return "pickup";
@@ -1636,7 +1638,7 @@ const ROAD_KLAIPEDA = { sedan: 1600, crossover: 1750, large: 1900 };
 function getRoadKlaipedaPrice(){
   const t = $("vehicleType")?.value || "sedan";
   if(t === "crossover") return ROAD_KLAIPEDA.crossover;
-  if(t === "sedan" || t === "moto" || t === "atv") return ROAD_KLAIPEDA.sedan;
+  if(t === "sedan" || t === "moto" || t === "atv" || t === "jetski") return ROAD_KLAIPEDA.sedan;
   return ROAD_KLAIPEDA.large; // suv, pickup, vanLarge
 }
 const CANADA_KEEPER_FEE = 300;
