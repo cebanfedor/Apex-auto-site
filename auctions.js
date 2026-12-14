@@ -4152,6 +4152,22 @@ function alertable(lot){
     renderLightbox();
     el.focus({preventScroll:true});
   }
+  // 14.12.2026 (Федор: «нажал мимо фотографии — не закрывается»): <img> занимает 92vw×82vh с object-fit:contain, поэтому пустые поля
+  // по бокам фото — это тоже <img>, а не подложка. Считаем реальную рамку отрисованного снимка и закрываем, если клик за её пределами.
+  function lbClickedOutside(e){
+    if(lb.zoom > 1) return false;
+    const t = e.target;
+    if(!t || !t.classList) return false;
+    if(t.id === "lotLightbox" || t.id === "lbStage" || t.classList.contains("lbTopV1")) return true;
+    if(t.classList.contains("lbPhotoV1")){
+      const r = t.getBoundingClientRect(), nw = t.naturalWidth, nh = t.naturalHeight;
+      if(!nw || !nh) return false;
+      const k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k;
+      const x0 = r.left + (r.width - w) / 2, y0 = r.top + (r.height - h) / 2;
+      return e.clientX < x0 || e.clientX > x0 + w || e.clientY < y0 || e.clientY > y0 + h;
+    }
+    return false;
+  }
   function closeLightbox(){
     const el = document.getElementById("lotLightbox");
     if(el) el.hidden = true;
@@ -7055,7 +7071,7 @@ function alertable(lot){
       if(event.target.closest("[data-lb-prev]")){ lbMove(-1); return; }
       if(event.target.closest("[data-lb-next]")){ lbMove(1); return; }
       if(event.target.closest("[data-lb-close]")){ closeLightbox(); return; }
-      if(event.target.id === "lotLightbox" && lb.zoom <= 1){ closeLightbox(); return; }
+      if(lbClickedOutside(event)){ closeLightbox(); return; }
       const galStep = event.target.closest("[data-gal-step]");
       if(galStep){
         // Листание главного фото стрелками — без открытия лайтбокса
