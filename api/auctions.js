@@ -3199,7 +3199,7 @@ async function tabTotal(tab, auction, vtype, opts = {}){
   const url = (process.env.SUPABASE_URL || "").replace(/\/$/, "");
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
   if(!url || !key) return 0;
-  const auc = (auction && auction !== "all" ? `&auction=eq.${pgEscape(auction).toLowerCase()}` : "") + (vtype ? `&vehicle_type_id=eq.${String(vtype).replace(/[^0-9]/g, "")}` : "");
+  const auc = (auction && auction !== "all" ? `&auction=eq.${pgEscape(auction).toLowerCase()}` : "") + (vtype ? (String(vtype) === "12" ? "&vehicle_type_id=in.(11,12)" : `&vehicle_type_id=eq.${String(vtype).replace(/[^0-9]/g, "")}`) : "");
   // Точный счёт (частичные индексы where archived=false держат его в ~1с даже на 500k), при
   // таймауте — оценка планировщика. Ошибки не глотаем молча: tabTotal.lastError для диагностики.
   const one = async (q, mode, ms) => {
@@ -3258,7 +3258,7 @@ async function tabTotal(tab, auction, vtype, opts = {}){
 }
 // Фоновый пересчёт снимка счётчиков (cron /api/cron/count): по одному запросу, до 20 с каждый; не успевшее — из прошлого снимка (до 12 ч).
 const COUNT_COMBOS = [["all","all"],["all","copart"],["all","iaai"],["soon","all"],["buy_now","all"],["dated","all"],
-  ["all","all","1"],["all","all","2"],["all","all","5"],["all","all","7"],
+  ["all","all","1"],["all","all","2"],["all","all","5"],["all","all","7"],["all","all","12"],
   ["soon","copart"],["soon","iaai"],["buy_now","copart"],["buy_now","iaai"]];
 // Архив целиком точным счётом не успевает даже за 20 с (сотни тысяч продаж). Считаем КУСКАМИ по датам торгов: последние 90 дней — по дням,
 // раньше — по месяцам. Каждый кусок — быстрый точный счёт по индексу (archived, sale_date). Прошлые куски почти не меняются: последние 3 дня
@@ -3356,7 +3356,7 @@ async function refreshCountSnapshot(budget = 50000){
   else if(prev && Number(prev.keys["archived|all"]) > 0 && Date.now() - prev.at < 24 * 3600e3) keys["archived|all"] = Number(prev.keys["archived|all"]);
   if(!keys["all|all"]) return {ok:false, error:"no_total", failed, archive:{done:ar.done, all:ar.all}};
   const types = {};
-  for(const vt of ["1", "2", "5", "7"]) if(keys["all|all|t" + vt] > 0) types[vt] = keys["all|all|t" + vt];
+  for(const vt of ["1", "2", "5", "7", "12"]) if(keys["all|all|t" + vt] > 0) types[vt] = keys["all|all|t" + vt];
   const payload = {ok:true, total:keys["all|all"], copart:keys["all|copart"] || 0, iaai:keys["all|iaai"] || 0, dated:keys["dated|all"] || 0,
     buyNow:keys["buy_now|all"] || 0, soon:keys["soon|all"] || 0, archived:keys["archived|all"] || 0, types, src:"snap", at:new Date().toISOString(),
     archProgress:ar.all ? `${ar.done}/${ar.all}` : "no-earliest"};
@@ -3551,6 +3551,14 @@ async function auctionFacts(){
   return factsBusy;
 }
 
+// Редкие типы техники (мото 2, грузовые 4, квадро 5, спец. 7, гидроциклы Copart 11, водный транспорт IAAI 12; список через запятую тоже):
+// запросы идут по индексу (vehicle_type_id, sale_date) в упрощённом виде — см. _vtRare в searchFromDb.
+const RARE_VT = new Set(["2", "4", "5", "7", "11", "12"]);
+function isRareVt(v){
+  const parts = String(v || "").replace(/[^0-9,]/g, "").split(",").filter(Boolean);
+  return parts.length > 0 && parts.every(x => RARE_VT.has(x));
+}
+
 async function searchFromDb(query){
   const T = searchFromDb.t = {t0:Date.now()};
   if(!(await lotsDbReady())) return null;
@@ -3564,8 +3572,8 @@ async function searchFromDb(query){
   const ands = [];
   // Страховка от Encar/Кореи, попавшей в базу до доменного фильтра синка
   // 06.12.2026: у редких типов техники (мото/ATV/спец.) эта страховка (OR по country) меняла план запроса и роняла его по таймауту 8 с (замер: 9 с против 0,5 с без неё)
-  if(!/^(2|4|5|7)$/.test(String(query.get("vehicleType") || "").replace(/[^0-9,]/g, ""))) ands.push("or(country.neq.kr,country.is.null)");
-  if(!/^(2|4|5|7)$/.test(String(query.get("vehicleType") || "").replace(/[^0-9,]/g, ""))) ands.push(FAKE_LOT_ID_FILTER);   // фиктивные лоты Copart 99xxxxxxx (редкие типы — фильтр после выборки)
+  if(!isRareVt(query.get("vehicleType"))) ands.push("or(country.neq.kr,country.is.null)");
+  if(!isRareVt(query.get("vehicleType"))) ands.push(FAKE_LOT_ID_FILTER);   // фиктивные лоты Copart 99xxxxxxx (редкие типы — фильтр после выборки)
 
   // Внутреннее: «новые лоты» для уведомлений (first_seen проставляет БД при первой вставке лота)
   const firstSeenFrom = query.get("firstSeenFrom");
@@ -3582,7 +3590,7 @@ async function searchFromDb(query){
   // 06.12.2026 (аудит): для редких типов техники (мото 2, грузовые 4, квадро 5, спец. 7) условие с live_until (OR по двум колонкам) не позволяло
   // использовать индекс (vehicle_type_id, sale_date) — запрос падал по таймауту 8 с, и секции мото/ATV/спецтехники на /auctions не показывались.
   // Для них — простое окно «после старта −30 мин» (идущие онлайн-торги у редких типов не критичны), запрос идёт по индексу за ~0,2 с.
-  const _vtRare = /^(2|4|5|7)$/.test(String(query.get("vehicleType") || "").replace(/[^0-9,]/g, ""));
+  const _vtRare = isRareVt(query.get("vehicleType"));
   const datedLive = () => liveOk && !_vtRare ? `and(sale_date.gte.${_wide},or(sale_date.gte.${_now},live_until.gte.${_now},and(live_until.is.null,sale_date.gte.${_grace})))` : `sale_date.gte.${_grace}`;
   const datedOrNull = () => liveOk && !_vtRare ? `or(sale_date.gte.${_now},live_until.gte.${_now},and(live_until.is.null,sale_date.gte.${_grace}),sale_date.is.null)` : `or(sale_date.gte.${_grace},sale_date.is.null)`;
   let datedOnly = false, datedOnlyFull = null;   // общий каталог: основная выборка — только назначенные торги (см. ниже)
@@ -4082,7 +4090,7 @@ async function searchFromDb(query){
   try{ const before = rows.length; rows = await demoteRelistedCopies(rows); total = Math.max(0, total - (before - rows.length)); }catch(_){}
   return {
     _db:true,
-    items:rows.filter(r => r.payload && !(_vtRare && (/^copart-99\d{7}$/.test(String(r.id || "")) || Number(r.payload.statusId) === 6))).map(r => { const l = sanitizeStoredLot(r.payload); l.title = powertrain.cleanTitle(l.title); if(r.fuel_x){ l.fuelKind = r.fuel_x; l.fuelSrc = r.fuel_src || 0; } if(r.vin_trim !== undefined && r.vin_trim !== null){ l.title = powertrain.fullTitle(l.title, {trim:r.vin_trim, kind:l.fuelKind === 3 && l.fuelSrc !== 4 ? 3 : l.fuelKind}); } return l; }),
+    items:rows.filter(r => r.payload && !(_vtRare && (/^copart-99\d{7}$/.test(String(r.id || "")) || (tab !== "archived" && Number(r.payload.statusId) === 6)))).map(r => { const l = sanitizeStoredLot(r.payload); l.title = powertrain.cleanTitle(l.title); if(r.fuel_x){ l.fuelKind = r.fuel_x; l.fuelSrc = r.fuel_src || 0; } if(r.vin_trim !== undefined && r.vin_trim !== null){ l.title = powertrain.fullTitle(l.title, {trim:r.vin_trim, kind:l.fuelKind === 3 && l.fuelSrc !== 4 ? 3 : l.fuelKind}); } return l; }),
     total,
     page,
     perPage,
@@ -6605,6 +6613,8 @@ async function runResaleCheck(budgetMs){
 
 const handlerInner = async function handler(request, response){
   const query = getQuery(request);
+  // «Водный транспорт» в фильтре = тип 12 (IAAI watercraft); у Copart гидроциклы — тип 11: считаем их одним разделом (08.12.2026 — 14.12.2026)
+  { const vt = query.get("vehicleType"); if(vt && /(^|,)12(,|$)/.test(vt) && !/(^|,)11(,|$)/.test(vt)) query.set("vehicleType", vt + ",11"); }
   const action = query.get("action") || "search";
 
   // ── Гейт диагностик (аудит 30.09.2026): read-only служебные экшены раскрывали
@@ -6790,9 +6800,9 @@ const handlerInner = async function handler(request, response){
     const S = "/api/auctions?action=search&";
     // Каждый раз: то, что грузит страница без фильтров. Остальное — по кругу (1/3 за тик, полный круг ≈ 9 мин < 13 мин жизни кэша: 180 с + swr 600 с).
     const always = ["/api/auctions?action=manufacturers", "/api/content?rates=1", "/api/auctions?action=count", "/api/auctions?action=search&saleStatus=timed&per_page=1&tab=all&auction=all", "/api/content",
-      ...["1", "2", "5", "7"].map(t => `${S}per_page=30&vehicleType=${t}&sort=smart&auction=all&tab=all`)];
+      ...["1", "2", "5", "7", "12"].map(t => `${S}per_page=30&vehicleType=${t}&sort=smart&auction=all&tab=all`)];
     const tabs = []; for(const tab of ["all", "soon", "buy_now", "archived"]) for(const a of ["all", "copart", "iaai"]) tabs.push(`${S}auction=${a}&tab=${tab}&sort=smart&page=1&per_page=30`);
-    const types = ["1", "2", "5", "7"].map(t => `${S}vehicleType=${t}&auction=all&tab=all&sort=smart&page=1&per_page=30`);
+    const types = ["1", "2", "5", "7", "12"].map(t => `${S}vehicleType=${t}&auction=all&tab=all&sort=smart&page=1&per_page=30`);
     let makes = [];
     // 29.09.2026 (аудит): fetch внутри warm был без AbortController — цикл проверяет бюджет только
     // МЕЖДУ запросами, а зависший fetch внутри итерации мог съесть весь тик до убийства платформой.

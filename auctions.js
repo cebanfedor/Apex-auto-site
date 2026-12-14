@@ -125,7 +125,7 @@
     coupe:"Купе",convertible:"Кабриолет",hatchback:"Хэтчбек",wagon:"Универсал",liftback:"Лифтбек",
     fastback:"Фастбек",roadster:"Родстер",pickup:"Пикап","pickup truck":"Пикап",van:"Бус",
     minivan:"Минивэн","cargo van":"Грузовой бус",truck:"Грузовик",motorcycle:"Мотоцикл",
-    atv:"Квадроцикл",bus:"Автобус",limousine:"Лимузин","chassis cab":"Шасси-кабина"
+    atv:"Квадроцикл",watercraft:"Водный транспорт","jet sky":"Гидроцикл",boat:"Лодка / катер",bus:"Автобус",limousine:"Лимузин","chassis cab":"Шасси-кабина"
   };
   function ruEnum(map, raw){
     if(raw == null || raw === "") return raw;
@@ -1550,6 +1550,12 @@ function alertable(lot){
   // «Текущий заход» (не история): запись того же дня/в будущем или собственная продажа этого же лота.
   // Ранние заходы ТОГО ЖЕ номера лота — это история (перекуп выставляет один номер десятки раз).
   // Запрет экспорта (Федор 25.09.2026): 1) штат Гавайи (HI) — вывоз с острова в Молдову невозможен; 2) ЭЛЕКТРОМОБИЛЬ с повреждением/документом Water/Flood.
+  // Водный транспорт (гидроциклы Copart — vehicle_type 11, IAAI watercraft — 12): расчёт «под ключ» для него не делаем (правил растаможки/доставки нет) — только заявка менеджеру
+  function isWatercraft(lot){
+    if(!lot) return false;
+    const t = Number(lot.vehicleTypeId);
+    return t === 11 || t === 12 || /watercraft|jet[ _-]?sk|boat|yacht/i.test(String(lot.body || ""));
+  }
   function exportBan(lot){
     if(!lot) return null;
     const loc = String(lot.location || "");
@@ -1753,7 +1759,7 @@ function alertable(lot){
             </div>
             <ul class="dbSpecs">
               ${dbSpec("engine", escapeHtml(engineLine))}
-              ${dbSpec("odo", dbOdo(lot.odometerText))}
+              ${isWatercraft(lot) && !Number(lot.odometer) ? "" : dbSpec("odo", dbOdo(lot.odometerText))}
               ${(() => { const eb = exportBan(lot), tag = `<em class="dbExpTagV1">${L("Экспорт запрещён")}</em>`; return `${dbSpec("damage", escapeHtml(ruDamage(lot.damage)) + (eb && eb.kind === "evwater" ? tag : ""))}
               ${dbSpec("doc", escapeHtml(docShort(lot.document)))}
               ${dbSpec("pin", escapeHtml(lotLocationText(lot)) + (eb && eb.kind === "hi" ? tag : ""))}`; })()}
@@ -1923,6 +1929,7 @@ function alertable(lot){
     const box = document.getElementById("lotStickyTotalV1");
     const src = document.getElementById("lotCalcTotal");
     if(!box || !src) return;
+    if(src.closest(".calcBannedV1")){ box.hidden = true; const t0 = box.parentElement && box.parentElement.querySelector(".lotStickyTitleV1"); if(t0) t0.hidden = false; return; }   // расчёта нет (запрет экспорта / водный транспорт)
     const txt = (src.textContent || "").trim();
     const ok = /\d/.test(txt);
     box.hidden = !ok;
@@ -2510,7 +2517,7 @@ function alertable(lot){
   // «Ход конём»: дефолтная страница — витрина по типам техники (как BidCars).
   // Любой поиск/фильтр/вкладка выключает витрину (exitDiscovery) и показывает
   // полноценную выдачу.
-  const SHOWCASE_TYPES = [[1, "Автомобили"], [2, "Мотоциклы"], [5, "Квадроциклы (ATV)"], [7, "Спецтехника"]]; // «Грузовики» убраны из витрины 14.09.2026 — лишний раздел
+  const SHOWCASE_TYPES = [[1, "Автомобили"], [2, "Мотоциклы"], [5, "Квадроциклы (ATV)"], [7, "Спецтехника"], [12, "Водный транспорт"]]; // «Грузовики» убраны из витрины 14.09.2026 — лишний раздел
   // Компактная карточка витрины: фото сверху, несколько в ряд (как BidCars)
   function renderShowcaseCard(lot, eager){
     const title = lotTitle(lot);
@@ -3334,8 +3341,10 @@ function alertable(lot){
     const buyNowPrice = !isSold ? Number(lot.buyNow || 0) : 0;
     const currOnly = Number(lot.currentBid || 0);
     const topBidValue = isSold ? initialBid : currOnly;
+    const water = isWatercraft(lot);
     const banned = exportBan(lot);
-    return `<aside class="lotCalcV2${banned ? " calcBannedV1" : ""}">
+    const noCalc = !!banned || water;
+    return `<aside class="lotCalcV2${noCalc ? " calcBannedV1" : ""}">
       ${_st.notSold ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L("Торги завершены — лот не продан")}${_st.highBid > 0 ? ` · ${L("Наивысшая ставка")}: <b>${fmtBid(_st.highBid)}</b>` : ""}</span></div>` : ""}
       ${isSold ? `
       <div class="calcSoldCardV1">
@@ -3358,12 +3367,13 @@ function alertable(lot){
         ${!isSold && !lot.auctionDate ? `<div class="calcNoDateNoteV1">${dbIco("calendar")}<span>${L("Дата аукциона не назначена")}</span></div>` : ""}
         ${liveEnded ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L("Торги по этому лоту уже прошли — результат уточняем у аукциона. Ставка выше может быть не итоговой.")}</span></div>` : ""}
         ${timedEnded ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L(reserveMet ? "Timed-торги завершены — ставка превысила резерв, уточняем финал у аукциона." : "Timed-торги завершены — уточняем результат у аукциона.")}</span></div>` : ""}
-        ${!banned ? `<div id="lotMarketLineV1" class="lotMarketLineV1" hidden></div>` : ""}
-        ${!banned && !liveEnded ? `<div id="bidPlanV1" class="bidPlanV1" hidden></div>` : ""}
+        ${!noCalc ? `<div id="lotMarketLineV1" class="lotMarketLineV1" hidden></div>` : ""}
+        ${!noCalc && !liveEnded ? `<div id="bidPlanV1" class="bidPlanV1" hidden></div>` : ""}
         ${isLive ? `<p class="calcLiveNoteV1">${L("Аукцион идёт в прямом эфире — ставка растёт в реальном времени. Актуальную цену уточните у нас.")}</p>` : ""}
       </div>`}
       ${!isSold ? `<div id="lotQueueV1" class="lotQueueV1" hidden></div>` : ""}
       ${banned && !isSold ? `<div class="calcBanNoteV1"><p>${L("Этот лот нельзя вывезти в Молдову, поэтому расчёт не делаем. Подберём похожую машину, которую можно привезти.")}</p><button type="button" class="dbBtnPrimary" data-lead="${escapeHtml(lot.id)}">${L("Подобрать похожую")}</button></div>` : ""}
+      ${water && !banned && !isSold ? `<div class="calcBanNoteV1 calcWaterNoteV1"><p>${L("Доставку и растаможку водной техники считаем индивидуально. Оставьте заявку — менеджер рассчитает стоимость под ключ до Кишинёва.")}</p><button type="button" class="dbBtnPrimary" data-lead="${escapeHtml(lot.id)}">${L("Узнать стоимость под ключ")}</button></div>` : ""}
       ${isSold ? `<div class="soldPitchV1">
         <p>${L("Этот лот уже продан. Но мы подберём похожую машину на актуальных аукционах и привезём под ключ.")}</p>
         <button type="button" class="dbBtnPrimary soldPitchCtaV1" data-lead="${escapeHtml(lot.id)}">${L("Подобрать похожую")}</button>
@@ -5061,6 +5071,7 @@ function alertable(lot){
                 // показываем его и короткую пометку.
                 const odoText = dbOdo(lot.odometerText);
                 const odoKnown = odoText !== L("Пробег не указан");
+                if(isWatercraft(lot) && !odoKnown) return "";   // у лодок/гидроциклов пробега нет (моточасы фид не отдаёт)
                 if(odoNote && !odoKnown) return dPlain("Пробег", `<span title="${escapeHtml(odoNote)}">${L("Необходимо проверить")}</span>`, "odo");
                 return dPlain("Пробег", `${escapeHtml(odoText)}${odoNote ? ` <span class="odoWarnV1" title="${escapeHtml(odoNote)}">${L("Необходимо проверить")}</span>` : ""}`, "odo");
               })()}
