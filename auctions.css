@@ -2560,3 +2560,27 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
   .dDelVinCtaV1 .dDelVinBtnV1 { height:40px; font-size:13px; }
   .lotDetailGridV1:has(.dDelVinCtaV1) .dDelVinMobV1 { display:none; }
 }
+/* 14.12.2026 (Федор: «здесь тоже порядок сделай»): «Статистика продаж похожих» на телефоне — компактно и ровно: заголовок и подпись плотнее; медиана — одной
+   строкой (сумма слева, пояснение справа); две плитки одной высоты и одного кегля; «этот лот vs медиана» — мелкой серой строкой; ссылки — под линией в ряд. */
+@media (max-width:640px) {
+  .lotStatsV1 { padding:14px; }
+  .lotStatsV1 .lsHeadV1 { display:block; margin-bottom:10px; }
+  .lotStatsV1 .lsHeadV1 h2 { font-size:17px; line-height:1.25; }
+  .lotStatsV1 .lsHeadV1 > span { display:block; margin-top:3px; font-size:12.5px; line-height:1.35; }
+  .lotStatsV1 .lsKpiV1 { gap:8px; }
+  .lotStatsV1 .lsTileV1 { padding:10px 12px; gap:2px; border-radius:11px; }
+  .lotStatsV1 .lsTileV1 small { font-size:10.5px; }
+  .lotStatsV1 .lsTileV1 b { font-size:16px; }
+  .lotStatsV1 .lsTileV1 span { font-size:11.5px; }
+  .lotStatsV1 .lsTileV1.isMainV1 { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:14px; align-items:center; }
+  .lotStatsV1 .lsTileV1.isMainV1 small { grid-column:1 / -1; }
+  .lotStatsV1 .lsTileV1.isMainV1 b { font-size:24px; }
+  .lotStatsV1 .lsTileV1.isMainV1 span { text-align:right; }
+  .lotStatsV1 .lsVsV1 { margin:8px 0 0; padding:9px 12px; font-size:13px; line-height:1.4; }
+  .lotStatsV1 .lsLinksV1 { display:flex; flex-wrap:wrap; gap:4px 16px; margin:10px 0 0; padding-top:10px; border-top:1px solid var(--aLine2,var(--aLine)); font-size:13px; }
+}
+@media (max-width:640px) {
+  .lotStatsV1 .lsTileV1 small { font-size:10px; letter-spacing:.03em; white-space:nowrap; }
+  .lotStatsV1 .lsTileV1:not(.isMainV1) b { font-size:15px; white-space:nowrap; }
+  .lotStatsV1 .lsTileV1:not(.isMainV1) span { font-size:11px; }
+}
