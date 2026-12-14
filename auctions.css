@@ -2525,3 +2525,25 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
 .lotSeoV1 table.vhFactsTblV1 { max-width:560px; }
 #auctionDetail[hidden] ~ .lotSeoV1 { display:none; }
 @media (max-width:640px) { .lotSeoV1 { padding:0 14px; margin-bottom:20px; } }
+/* 14.12.2026 (Федор со скриншота: «целый экран, информативности ноль — компактнее кнопки, приберись; „Apex Auto рекомендует“ убрать»):
+   нижняя часть калькулятора лота. Блок «Apex Auto рекомендует» убран совсем. «Всё включено» и рейтинг — одна строка; курсы USD/EUR на телефоне
+   свёрнуты в «Курсы валют»; три кнопки-«призрака» — в один ряд с короткими подписями (Копировать · Картинкой · Калькулятор). */
+.calcTrustV1 { flex-direction:row; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:4px 12px; }
+.calcTrustV1 > span { align-items:center; }
+.calcTrustV1 a { align-self:auto; }
+.calcCtasV2 .lS { display:none; }
+.calcRatesDetV1 > summary { display:none; }
+@media (max-width:640px) {
+  .calcTrustV1 { font-size:12px; margin:6px 0 2px; }
+  .calcRatesDetV1 > summary { display:flex; align-items:center; justify-content:space-between; list-style:none; cursor:pointer; padding:8px 0; border-top:1px solid var(--aLine2); font-size:12.5px; color:var(--aMuted); }
+  .calcRatesDetV1 > summary::-webkit-details-marker { display:none; }
+  .calcRatesDetV1 > summary::after { content:"▾"; font-size:11px; }
+  .calcRatesDetV1[open] > summary::after { content:"▴"; }
+  .calcRatesDetV1 .calcRatesV2 { border-top:none; padding-top:2px; }
+  .calcCtasV2 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .calcCtasV2 .dbBtnPrimary { grid-column:1 / -1; height:46px; }
+  .calcCtasV2 .dbBtnGhost { height:38px; padding:0 6px; font-size:12.5px; }
+  .calcCtasV2 .lF { display:none; }
+  .calcCtasV2 .lS { display:inline; }
+  .calcNoteV2 { font-size:11px; }
+}

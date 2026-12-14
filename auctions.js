@@ -3601,17 +3601,20 @@ function alertable(lot){
         <b id="lotCalcTotal">${money(calc.total)}</b>
         <small id="lotCalcTotalAlt">${altCurrency(calc)}</small>
       </div>
-      <p class="calcTrustV1"><span>${dbIco("check")}<i>${L("В цену входит всё: ставка, сборы аукциона, доставка по США, море, страховка, таможня и услуги Apex Auto.")}</i></span><a href="/#reviews">★ 4,5 · ${L("46 отзывов в Google")}</a></p>
-      <div class="calcRatesV2">
-        <label><span>USD → MDL</span><input id="lotCalcUsdMdl" data-calc-input type="number" step="0.01" min="1" value="${liveRates.usdMdl.toFixed(2)}"></label>
-        <label><span>EUR → MDL</span><input id="lotCalcEurMdl" data-calc-input type="number" step="0.01" min="1" value="${liveRates.eurMdl.toFixed(2)}"></label>
-      </div>
+      <p class="calcTrustV1"><span title="${escapeHtml(L("В цену входит всё: ставка, сборы аукциона, доставка по США, море, страховка, таможня и услуги Apex Auto."))}">${dbIco("check")}<i>${L("Всё включено до Кишинёва")}</i></span><a href="/#reviews">★ 4,5 · ${L("46 отзывов в Google")}</a></p>
+      <details class="calcRatesDetV1"${window.matchMedia && window.matchMedia("(max-width:640px)").matches ? "" : " open"}>
+        <summary>${L("Курсы валют")}</summary>
+        <div class="calcRatesV2">
+          <label><span>USD → MDL</span><input id="lotCalcUsdMdl" data-calc-input type="number" step="0.01" min="1" value="${liveRates.usdMdl.toFixed(2)}"></label>
+          <label><span>EUR → MDL</span><input id="lotCalcEurMdl" data-calc-input type="number" step="0.01" min="1" value="${liveRates.eurMdl.toFixed(2)}"></label>
+        </div>
+      </details>
       ${(() => { const dw = deliveryWindow(lot); return `<div class="calcEtaV1">${dbIco("calendar")}<span class="calcEtaLinesV1"><span>${L("Доставка")} <b>${dw.days}</b> ${L("дней")}</span><span>${L("Выдача в Кишинёве:")} <b>${dw.label}</b></span></span></div>`; })()}
       <div class="calcCtasV2">
         <button class="dbBtnPrimary" type="button" data-lead="${escapeHtml(lot.id)}">${L("Оставить заявку")}</button>
-        <button class="dbBtnGhost" type="button" data-copy-calc>${L("Скопировать расчёт")}</button>
-        <button class="dbBtnGhost" type="button" data-share-calc>${L("Поделиться картинкой")}</button>
-        <a class="dbBtnGhost" href="${calcHref(lot)}">${L("Открыть в полном калькуляторе")}</a>
+        <button class="dbBtnGhost" type="button" data-copy-calc>${dualLbl("Скопировать расчёт", "Копировать")}</button>
+        <button class="dbBtnGhost" type="button" data-share-calc>${dualLbl("Поделиться картинкой", "Картинкой")}</button>
+        <a class="dbBtnGhost" href="${calcHref(lot)}">${dualLbl("Открыть в полном калькуляторе", "Калькулятор")}</a>
       </div>
       <p class="calcNoteV2">${L("Расчёт предварительный, для ориентира. Итоговую сумму подтверждаем перед покупкой. Курсы валют — по данным НБМ (bnm.md).")}</p>
     </aside>`;
@@ -5238,7 +5241,6 @@ function alertable(lot){
               ${vinReport ? dPlain("Экстра", `<a class="dLink" href="${vinReport}" target="_blank" rel="noopener">${L("Отчет VIN")}</a>`, "gem") : ""}
             </section>
             ${(() => { const b = exportBan(lot); return b ? `<div class="dExportBanV1">${dbIco(toneIcon("warn"))}<div><b>${L("Экспорт запрещён")}</b><p>${L(b.long)}</p></div></div>` : ""; })()}
-            ${exportBan(lot) || isResaleLot ? "" : `<div class="dRecoV2">${dbIco("check")}<div><b>${L("Apex Auto рекомендует")}</b><p>${L("Поможем проверить лот, документы и историю, рассчитать стоимость под ключ до Кишинёва и сопроводить сделку от ставки до выдачи.")}</p></div></div>`}
             <section class="dSec dSecAucV1">
               <div class="dSecHead">${L("Аукцион")}</div>
               ${dPlain("VIN", copyChip(lot.vin, "Скопировать VIN", "dCopyValV1", ""))}
