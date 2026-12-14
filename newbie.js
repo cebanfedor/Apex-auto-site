@@ -202,8 +202,13 @@
     ".nwbQzScoreV1{display:inline-block;margin-bottom:10px;padding:5px 12px;border-radius:99px;background:#eef0f4;font:800 13px/1 var(--font,Inter,system-ui,sans-serif);color:#14181f}",
     ".isokV1 .nwbQzScoreV1{background:#e3f6ea;color:#12713a}.ismaybeV1 .nwbQzScoreV1{background:#fff2d6;color:#8a5a00}.isnoV1 .nwbQzScoreV1{background:#fde6e8;color:#b0000e}",
     "@media (max-width:820px){",
-    ".nwbFabV1{left:12px;bottom:calc(66px + env(safe-area-inset-bottom))}.nwbBtnV1{height:42px;font-size:13.5px}",
-    "body.mBarLotV1 .nwbFabV1{bottom:calc(76px + env(safe-area-inset-bottom))}",
+    // 14.12.2026 (Федор: «пилюля закрывает контент»): на телефоне — маленькая круглая «?» справа над нижней панелью без подписи;
+    // при прокрутке вниз уезжает за край, при прокрутке вверх возвращается (класс isAwayV1, см. onScroll).
+    ".nwbFabV1{left:auto;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));transition:transform .25s,opacity .25s}",
+    ".nwbFabV1.isAwayV1{transform:translateX(calc(100% + 24px));opacity:0;pointer-events:none}",
+    ".nwbBtnV1{width:46px;height:46px;padding:0;justify-content:center;gap:0}.nwbBtnV1 span{display:none}.nwbBtnV1 i{width:32px;height:32px;font-size:18px}",
+    ".nwbXV1{top:-8px;right:-6px}",
+    "body.mBarLotV1 .nwbFabV1{bottom:calc(88px + env(safe-area-inset-bottom))}",
     "body.mBarHideV1 .nwbFabV1,body.filtersOpenV1 .nwbFabV1{display:none}",
     ".nwbPanelV1{left:0;right:0;bottom:0;width:auto;max-height:88vh;max-height:88dvh;border-radius:22px 22px 0 0;transform:translateY(100%);opacity:1}",
     ".nwbWrapV1.isOpenV1 .nwbPanelV1{transform:none}",
@@ -252,6 +257,14 @@
       if(e.target.matches && e.target.matches("details.nwbQaV1") && e.target.open){ track("newbie_q:" + (e.target.getAttribute("data-i") || "x")); }
     }, true);
     document.addEventListener("keydown", function(e){ if(e.key === "Escape" && wrap.classList.contains("isOpenV1")) close(); });
+    var lastY = window.scrollY || 0;
+    window.addEventListener("scroll", function(){
+      if(!fab || !fab.isConnected || window.innerWidth > 820) return;
+      var y = window.scrollY || 0, dy = y - lastY;
+      if(Math.abs(dy) < 8) return;
+      lastY = y;
+      fab.classList.toggle("isAwayV1", dy > 0 && y > 160);
+    }, {passive:true});
     document.addEventListener("apex-dict-ready", function(){ curLang = ""; render(); });
     render();
   }

@@ -2872,3 +2872,8 @@ body .guideMain { padding-bottom: 40px; }
 #homeTransitV1 .transitCtaV1.isWideV1 .transitCtaBtnsV1 a { min-height: 46px; font-size: 15px; padding: 0 16px; }
 @media (max-width: 1180px) { #homeTransitV1 .transitCtaV1.isWideV1 { padding: 22px 22px; gap: 16px; } #homeTransitV1 .transitCtaV1.isWideV1 .transitCtaBtnsV1 { width: 100%; } }
 @media (max-width: 760px) { #homeTransitV1 .transitGridV1 { align-items: flex-start; } #homeTransitV1 .transitCtaV1 { padding: 20px 20px; gap: 14px; } #homeTransitV1 .transitCtaV1 h3 { font-size: 20px; } }
+/* 14.12.2026: главная на телефоне короче — в блоке «Заявка на подбор» ссылки на аукционы и подсказка к ним дублируют каталог (меню и нижняя панель) */
+@media (max-width:640px) {
+  .leadSection .leadBadgesLinksV48, .leadSection .auctionHintV48 { display:none; }
+  .leadSection .leadPersonV1 { margin-top:14px; }
+}
