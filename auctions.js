@@ -3349,6 +3349,8 @@ function alertable(lot){
 
   // Свёрнутые секции калькулятора переживают перерисовку при изменении инпутов
   const calcClosedSecs = new Set();
+  // 14.12.2026: на телефоне длинная секция «Оплата при получении» свёрнута по умолчанию (сумма видна в заголовке, строки — по тапу): калькулятор 1 900px → ~1 500px
+  try{ if(window.matchMedia && window.matchMedia("(max-width:640px)").matches) calcClosedSecs.add("clear"); }catch(_){}
   function calcSec(key, title, subtotal, rowsHtml){
     const closed = calcClosedSecs.has(key);
     return `

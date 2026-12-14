@@ -2483,3 +2483,17 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
   .lotDetailGridV1 > .lotStatsV1 { grid-column:1 / span 2; grid-row:2; margin-top:0; }
   .lotDetailGridV1 .lsKpiV1 { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
+/* 14.12.2026 (Федор: «пересобери порядок блоков для моб версии»): страница лота на телефоне/планшете (≤1100px).
+   Порядок: шапка → фото → история продаж → «Главное» → калькулятор → рекомендация → «Аукцион» → «Описание» → карта повреждений → заметка →
+   статистика похожих → похожие лоты. Карта (657px) и личная заметка раньше стояли между фото и «Главным» и уводили характеристики далеко вниз.
+   Галерея становится display:contents, её дети (фото, миниатюры, карта, заметка) получают свой order. Десктоп ≥1101px не затронут. */
+@media (max-width:1100px) {
+  .detailGalleryV1 { display:contents; }
+  .detailGalleryV1 > .dGalMainV2 { order:1; }
+  .detailGalleryV1 > .detailThumbsV1 { order:1; margin-top:-8px; }
+  .detailGalleryV1 > .dmgMapV1 { order:7; margin-top:0; }
+  .detailGalleryV1 > .dNoteV1 { order:8; margin-top:0; }
+}
+@media (max-width:640px) {
+  .dmgArtStageV1 .dmgArtV1 { max-height:250px; }
+}
