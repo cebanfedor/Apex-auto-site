@@ -52,6 +52,7 @@
     sub_lot:["Лот","Lot","Lot"], sub_search:["Поиск","Căutare","Search"], sub_del:["Удалить","Șterge","Delete"], subs_need:["Подключите Telegram, чтобы получать уведомления о торгах и новых лотах.","Conectează Telegram ca să primești notificări despre licitații și loturi noi.","Connect Telegram to get alerts about auctions and new lots."],
     prefs_h:["О чём сообщать","Despre ce să anunțăm","What to notify about"], p_date:["Назначена дата торгов","Data licitației stabilită","Auction date set"], p_timed:["Лот стал Timed","Lotul a devenit Timed","Lot went Timed"], p_day:["В день торгов","În ziua licitației","On auction day"], p_hour:["За час до торгов","Cu o oră înainte","One hour before"], p_buynow:["Появился Buy Now","A apărut Buy Now","Buy Now appeared"], p_play:["Торги идут, итог (продан / нет)","Licitația rulează, rezultatul","Auction live and result"],
     rec_h:["Недавно смотрели","Vizualizate recent","Recently viewed"], rec_e:["Лоты, которые вы открывали, появятся здесь.","Loturile deschise apar aici.","Lots you open will appear here."], rec_clear:["Очистить","Șterge istoricul","Clear"],
+    ap_h:["Подборка по моим интересам","Selecție după interesele mele","Picks based on my interests"], ap_d:["Раз в день пришлём до 3 лотов, похожих на то, что вы смотрели и добавили в избранное — в Telegram и в раздел «Подборки». Выключается в любой момент.","O dată pe zi vă trimitem până la 3 loturi asemănătoare cu ce ați văzut sau ați adăugat la favorite — în Telegram și în secțiunea «Selecții». Se oprește oricând.","Once a day we send up to 3 lots similar to what you viewed or favorited — in Telegram and in «Picks». You can turn it off anytime."], ap_on:["Присылать подборку","Trimite selecția","Send picks"], ap_off:["Выключить","Oprește","Turn off"], ap_st_on:["Включено","Activat","On"], ap_st_off:["Выключено","Dezactivat","Off"],
     push_h:["Уведомления на устройстве","Notificări pe dispozitiv","Notifications on this device"], push_d:["Торги, статусы доставки и подборки менеджера — сообщением на телефон или компьютер, даже без Telegram.","Licitații, statusuri de livrare și selecții de la manager — direct pe telefon sau computer, chiar și fără Telegram.","Auctions, delivery statuses and manager picks — straight to your phone or computer, even without Telegram."],
     push_on:["Включить","Activează","Turn on"], push_off:["Выключить","Dezactivează","Turn off"], push_test:["Проверить","Testează","Send a test"],
     push_st_on:["Включены на этом устройстве","Activate pe acest dispozitiv","On for this device"], push_st_off:["Выключены","Dezactivate","Off"],
@@ -146,7 +147,7 @@
 
   var S = {
     bound:false, ready:true, connecting:false, url:"", bot:"",
-    name:"", profile:{name:"", city:"", phone:""}, tgName:"", phoneVerified:false, verifiedPhone:"", picks:null, band:{}, deals:null, dealsTries:0, feed:[], cmp:{}, favs:[], notes:{}, cars:[], recent:[], subs:[], prefs:{}, live:{}, track:{}, tab:"over", favFilter:"all", favSort:"date", booted:false, subsLoaded:false
+    name:"", profile:{name:"", city:"", phone:""}, tgName:"", phoneVerified:false, verifiedPhone:"", autopick:false, picks:null, band:{}, deals:null, dealsTries:0, feed:[], cmp:{}, favs:[], notes:{}, cars:[], recent:[], subs:[], prefs:{}, live:{}, track:{}, tab:"over", favFilter:"all", favSort:"date", booted:false, subsLoaded:false
   };
   function loadLocal(){
     S.name = ls(K.name) || "";
@@ -361,7 +362,7 @@
   function applyLoad(r){
     if(!r) return;
     if(r.profile) S.profile = {name:r.profile.name || "", city:r.profile.city || "", phone:r.profile.phone || ""};
-    S.tgName = r.tgName || S.tgName; S.phoneVerified = !!r.phoneVerified; S.verifiedPhone = r.verifiedPhone || "";
+    S.tgName = r.tgName || S.tgName; S.phoneVerified = !!r.phoneVerified; S.verifiedPhone = r.verifiedPhone || ""; S.autopick = !!r.autopick;
   }
 
   // ---------- Подборки от менеджера ----------
@@ -795,9 +796,13 @@
     else body = '<div class="cabSetRowV1"><div><b>' + t("push_st_off") + '</b></div><button type="button" class="cabBtnV1" data-act="pushon">' + t("push_on") + '</button></div>';
     return '<section class="cabBoxV1"><h2>' + ico("bell") + t("push_h") + '</h2><p class="cabMutedV1">' + t("push_d") + '</p>' + body + '<p class="cabErrV1" id="cabPushErr" hidden></p></section>';
   }
+  function autoPickBox(){
+    var on = S.autopick;
+    return '<section class="cabBoxV1"><h2>' + ico("bell") + t("ap_h") + '</h2><p class="cabMutedV1">' + t("ap_d") + '</p><div class="cabSetRowV1"><div><b>' + t(on ? "ap_st_on" : "ap_st_off") + '</b></div><button type="button" class="' + (on ? "cabGhostV1" : "cabBtnV1") + '" data-act="autopick">' + t(on ? "ap_off" : "ap_on") + '</button></div></section>';
+  }
   function paneSet(){
     return '<div class="cabGridV1"><div class="cabColV1">' + profileBox() + '<section class="cabBoxV1"><h2>' + ico("tg") + t("set_dev_h") + '</h2><p class="cabMutedV1">' + t("set_dev") + '</p></section></div>' +
-      '<div class="cabColV1">' + pushBox() + '<section class="cabBoxV1"><h2>' + t("set_h") + '</h2>' +
+      '<div class="cabColV1">' + pushBox() + autoPickBox() + '<section class="cabBoxV1"><h2>' + t("set_h") + '</h2>' +
       '<div class="cabSetRowV1"><div><b>' + t("set_out") + '</b><small>' + t("set_out_d") + '</small></div><button type="button" class="cabGhostV1" data-act="logout">' + ico("out") + '</button></div>' +
       '<div class="cabSetRowV1"><div><b>' + t("set_wipe") + '</b><small>' + t("set_wipe_d") + '</small></div><button type="button" class="cabGhostV1 isDanger" data-act="wipe">' + ico("trash") + '</button></div></section></div></div>';
   }
@@ -1002,6 +1007,11 @@
       var ids = S.recent.map(function(r){ return r.id; }); S.recent = []; lsSet(K.rec, "[]");
       if(cab()) ids.slice(0, 60).forEach(function(i){ cab().del("view", i); });
       return render();
+    }
+    if(act === "autopick"){
+      var nv = !S.autopick; b.disabled = true;
+      api("cabautopick", {token:token(), on:nv}).then(function(r){ if(r && r.ok){ S.autopick = nv; } render(); }).catch(function(){ b.disabled = false; });
+      return;
     }
     if(act === "pushon"){
       b.disabled = true;

@@ -77,13 +77,13 @@ function create(deps){
       try{
         const rows = await sb(`/cab_items?chat_id=eq.${who.chat}&select=kind,key,data,updated_at&order=updated_at.desc&limit=1200`);
         const items = {fav:[], note:[], car:[], view:[]};
-        const metas = await sb(`/alert_meta?k=in.(${["tgname", "profile", "phone"].map(x => q(x + ":" + who.chat)).join(",")})&select=k,v`).catch(() => []);
+        const metas = await sb(`/alert_meta?k=in.(${["tgname", "profile", "phone", "autopick"].map(x => q(x + ":" + who.chat)).join(",")})&select=k,v`).catch(() => []);
         const M = {};
         for(const r of metas || []) M[String(r.k).split(":")[0]] = r.v || {};
         const tgName = M.tgname && M.tgname.n || "";
         for(const r of rows || []){ if(items[r.kind]) items[r.kind].push({key:r.key, data:r.data, t:Date.parse(r.updated_at) || 0}); }
         const profile = {name:M.profile && M.profile.name || "", city:M.profile && M.profile.city || "", phone:M.profile && M.profile.phone || ""};
-        sendJson(response, 200, {ok:true, bound:true, ready:true, lang:who.lang, name:profile.name || tgName, tgName, profile, phoneVerified:!!(M.phone && M.phone.k), verifiedPhone:M.phone && M.phone.n ? "+" + M.phone.n : "", items}, NO);
+        sendJson(response, 200, {ok:true, bound:true, ready:true, lang:who.lang, name:profile.name || tgName, tgName, profile, phoneVerified:!!(M.phone && M.phone.k), verifiedPhone:M.phone && M.phone.n ? "+" + M.phone.n : "", autopick:!!(M.autopick && M.autopick.on), items}, NO);
       }catch(e){
         sendJson(response, 200, {ok:true, bound:true, ready:false, lang:who.lang, reason:tableMissing(e) ? "no_table" : "db_error"}, NO);
       }
@@ -149,12 +149,20 @@ function create(deps){
       }
       return true;
     }
-    if(action === "cabprofile" || action === "cabping" || action === "cabevent" || action === "cabpickreact"){
+    if(action === "cabprofile" || action === "cabautopick" || action === "cabping" || action === "cabevent" || action === "cabpickreact"){
       if(request.method !== "POST"){ sendJson(response, 405, {ok:false}); return true; }
       const body = await readBody(request).catch(() => ({}));
       const who = await chatOf(body.token);
       if(who.error){ sendJson(response, 200, {ok:false, error:who.error}, NO); return true; }
       try{
+        if(action === "cabautopick"){
+          // 15.12.2026: подборка «по моим интересам» раз в день — ТОЛЬКО по согласию клиента (по умолчанию выключена); last не затираем
+          const cur = await sb(`/alert_meta?k=eq.${q("autopick:" + who.chat)}&select=v&limit=1`).catch(() => []);
+          const prev = cur && cur[0] && cur[0].v || {};
+          await cl.metaSet(sb, "autopick:" + who.chat, {on:!!body.on, last:prev.last || ""});
+          sendJson(response, 200, {ok:true, on:!!body.on}, NO);
+          return true;
+        }
         if(action === "cabprofile"){
           const profile = cl.cleanProfile(body.profile);
           await cl.metaSet(sb, "profile:" + who.chat, profile);

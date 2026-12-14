@@ -1009,6 +1009,8 @@ function create(deps){
     await processLots(Date.now(), out).catch(e => { out.lotErr = String(e.message || e).slice(0, 120); });
     await processCaLots(Date.now(), out, 12000).catch(e => { out.caLotErr = String(e.message || e).slice(0, 120); });
     await processSearches(Date.now(), out, Math.max(5000, 40000 - (Date.now() - started))).catch(e => { out.searchFail = String(e.message || e).slice(0, 120); });
+    // 15.12.2026: автоподборка по интересам — только для включивших её в кабинете, 10–13 по Кишинёву, не больше 8 клиентов за тик
+    try{ out.autopick = await require("./autopicks").run(sb, {push}, 9000); }catch(e){ out.autopickErr = String(e.message || e).slice(0, 120); }
     const left = 50000 - (Date.now() - started);
     if(left > 7000) await processCars(Math.min(left - 2000, 16000), out).catch(e => { out.carErr = String(e.message || e).slice(0, 120); });
     const left2 = 52000 - (Date.now() - started);
