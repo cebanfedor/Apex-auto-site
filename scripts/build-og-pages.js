@@ -1,4 +1,5 @@
 // Генерация превью-картинок (1200×630) для страниц сайта: node scripts/build-og-pages.js
+// ВАЖНО (14.12.2026): после генерации прогнать python3 scripts/og-to-jpg.py — в html/api превью подключены как .jpg (png весил ~900 КБ).
 // Результат — assets/og/<имя>.png (коммитится). Лоты/трекинг/каталог рисуются на лету (api/og.js), это — статические страницы.
 const fs = require("fs");
 const path = require("path");

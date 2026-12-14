@@ -18,7 +18,7 @@ module.exports = async function(req, res){
   const suffix = lang === "ru" ? "" : `lang=${lang}`;
   // Каталог без фильтров, но на RO/EN — готовые тексты страницы
   if(lang !== "ru" && (!isFiltered(p) || req.query.vin || req.query.q)){
-    const tr = PAGES.auctions[lang], url = `https://apexauto.md/auctions?lang=${lang}`, img = `https://apexauto.md/assets/og/auctions-${lang}.png?v=5`;
+    const tr = PAGES.auctions[lang], url = `https://apexauto.md/auctions?lang=${lang}`, img = `https://apexauto.md/assets/og/auctions-${lang}.jpg?v=5`;
     html = html.replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`).replace(/<title>[^<]*<\/title>/, `<title>${esc(tr.t)}</title>`)
       .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(tr.d)}">`)
       .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(tr.t)}">`).replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(tr.d)}">`)
@@ -66,7 +66,7 @@ module.exports = async function(req, res){
     .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(desc)}">`)
     .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${esc(url)}">`)
     .replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${esc(img)}">`)
-    .replace(/<meta property="og:image:type"[^>]*>/, `<meta property="og:image:type" content="image/png">\n  <meta property="og:image:alt" content="${esc(d.headline)}">`)
+    .replace(/<meta property="og:image:type"[^>]*>/, `<meta property="og:image:type" content="image/jpeg">\n  <meta property="og:image:alt" content="${esc(d.headline)}">`)
     .replace(/<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${esc(title)}">`)
     .replace(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${esc(desc)}">`)
     .replace(/<meta name="twitter:image"[^>]*>/, `<meta name="twitter:image" content="${esc(img)}">`);

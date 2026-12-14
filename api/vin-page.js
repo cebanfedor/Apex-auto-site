@@ -193,7 +193,7 @@ module.exports = async function(req, res){
   if(dmgTxt) descBits.push(L3(`повреждение: ${dmgTxt}`, `daune: ${dmgTxt}`, `damage: ${dmgTxt}`));
   const tail = L3("История торгов, фото и цена под ключ в Молдову — Apex Auto.", "Istoric licitații, poze și preț la cheie în Moldova — Apex Auto.", "Auction history, photos and turnkey price to Moldova — Apex Auto.");
   const description = (name ? descBits.join(" · ") + ". " + tail : t.lead).slice(0, 300);
-  const ogImage = lot && lot.id ? `https://apexauto.md/og/lot/${lot.id}?v=5${lang === "ru" ? "" : "&lang=" + lang}` : `https://apexauto.md/assets/og/${lang === "ru" ? "auctions.png" : lang === "ro" ? "auctions-ro.png" : "auctions-en.png"}`;
+  const ogImage = lot && lot.id ? `https://apexauto.md/og/lot/${lot.id}?v=5${lang === "ru" ? "" : "&lang=" + lang}` : `https://apexauto.md/assets/og/${lang === "ru" ? "auctions.jpg" : lang === "ro" ? "auctions-ro.jpg" : "auctions-en.jpg"}`;
 
   // Активный заход (живой лот или последний из истории) — кнопка на страницу лота с калькулятором
   const activeLotNo = lot && Number(lot.statusId) !== 6 ? lot.lot : (archive.latest && archive.latest.lot);

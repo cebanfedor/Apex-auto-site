@@ -29,7 +29,7 @@ module.exports = async function(req, res){
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   if(!t || !/^[A-HJ-NPR-Z0-9]{17}$/.test(t.vin)){
     if(lang){
-      const {PAGES} = require("../server/og-pages"); const tr = PAGES.tracking[lang], u = `https://apexauto.md/tracking?lang=${lang}`, im = `https://apexauto.md/assets/og/tracking-${lang}.png?v=5`;
+      const {PAGES} = require("../server/og-pages"); const tr = PAGES.tracking[lang], u = `https://apexauto.md/tracking?lang=${lang}`, im = `https://apexauto.md/assets/og/tracking-${lang}.jpg?v=5`;
       html = html.replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`).replace(/<title>[^<]*<\/title>/, `<title>${esc(tr.t)}</title>`).replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(tr.d)}">`)
         .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(tr.t)}">`).replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(tr.d)}">`)
         .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${esc(u)}">`).replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${esc(im)}">`)
@@ -54,7 +54,7 @@ module.exports = async function(req, res){
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(title)}">`)
     .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(desc)}">`)
     .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${esc(url)}">`)
-    .replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${esc(img)}">\n  <meta property="og:image:type" content="image/png">\n  <meta property="og:image:alt" content="${esc(name + " — " + t.statusLabel)}">`)
+    .replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${esc(img)}">\n  <meta property="og:image:type" content="image/jpeg">\n  <meta property="og:image:alt" content="${esc(name + " — " + t.statusLabel)}">`)
     .replace(/<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${esc(title)}">`)
     .replace(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${esc(desc)}">`)
     .replace(/<meta name="twitter:image"[^>]*>/, `<meta name="twitter:image" content="${esc(img)}">`)

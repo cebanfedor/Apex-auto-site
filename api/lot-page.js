@@ -82,7 +82,7 @@ module.exports = async function(req, res){
   let ogDesc = TXT.d;
   // Запасная картинка (лот не нашёлся/не успел загрузиться) — брендовая карточка каталога,
   // не случайная машина (Федор 27.09.2026: одно и то же авто на разных лотах — плохо смотрится).
-  const OG_FALLBACK = {ru:"auctions.png", ro:"auctions-ro.png", en:"auctions-en.png"};
+  const OG_FALLBACK = {ru:"auctions.jpg", ro:"auctions-ro.jpg", en:"auctions-en.jpg"};
   let ogImage = `https://apexauto.md/assets/og/${OG_FALLBACK[lang]}`;
   let ogHasCard = false;
 
@@ -157,7 +157,7 @@ module.exports = async function(req, res){
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${escapeAttr(ogTitle)}">`)
     .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${escapeAttr(ogDesc)}">`)
     .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${escapeAttr(ogUrl)}">`)
-    .replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${escapeAttr(ogImage)}">${ogHasCard ? `\n  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">\n  <meta property="og:image:type" content="image/png">\n  <meta property="og:image:alt" content="${escapeAttr(ogTitle)}">` : ""}`)
+    .replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${escapeAttr(ogImage)}">${ogHasCard ? `\n  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">\n  <meta property="og:image:type" content="image/jpeg">\n  <meta property="og:image:alt" content="${escapeAttr(ogTitle)}">` : ""}`)
     .replace(/<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${escapeAttr(ogTitle)}">`)
     .replace(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${escapeAttr(ogDesc)}">`)
     .replace(/<meta name="twitter:image"[^>]*>/, `<meta name="twitter:image" content="${escapeAttr(ogImage)}">`);

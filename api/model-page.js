@@ -85,7 +85,7 @@ module.exports = async function(req, res){
   const base = slug ? `https://apexauto.md/models/${slug}` : "https://apexauto.md/models";
   const canonical = lang === "ru" ? base : `${base}?lang=${lang}`;
   const alts = `\n  <link rel="alternate" hreflang="ru" href="${base}">\n  <link rel="alternate" hreflang="ro" href="${base}?lang=ro">\n  <link rel="alternate" hreflang="en" href="${base}?lang=en">\n  <link rel="alternate" hreflang="x-default" href="${base}">`;
-  const ogImage = `https://apexauto.md/assets/og/${lang === "ru" ? "auctions.png" : lang === "ro" ? "auctions-ro.png" : "auctions-en.png"}`;
+  const ogImage = `https://apexauto.md/assets/og/${lang === "ru" ? "auctions.jpg" : lang === "ro" ? "auctions-ro.jpg" : "auctions-en.jpg"}`;
   const langQs = lang === "ru" ? "" : `?lang=${lang}`;
 
   // ---- хаб /models: список моделей со ссылками (без базы)

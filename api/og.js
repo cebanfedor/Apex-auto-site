@@ -73,7 +73,10 @@ module.exports = async function(req, res){
     try{ png = await og.brandCard(type === "track" ? "Отслеживание автомобиля" : "Авто из США и Канады под ключ в Молдову", type === "track" ? "Статус доставки по VIN" : "Каталог аукционов Copart и IAAI"); }
     catch(e){ res.status(500).send("og error"); return; }
   }
-  res.setHeader("Content-Type", "image/png");
+  // 14.12.2026 (аудит): PNG с фото лота весил ~1 МБ — WhatsApp не показывает превью тяжелее ~300 КБ. Отдаём JPEG (~100 КБ, sharp), при сбое — как было.
+  let body = png, ctype = "image/png";
+  try{ body = await require("sharp")(Buffer.from(png)).jpeg({quality:82, mozjpeg:true}).toBuffer(); ctype = "image/jpeg"; }catch(_){ body = png; }
+  res.setHeader("Content-Type", ctype);
   res.setHeader("Cache-Control", ttl);
-  res.status(200).send(png);
+  res.status(200).send(body);
 };

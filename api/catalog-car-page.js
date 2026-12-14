@@ -63,7 +63,7 @@ module.exports = async function(req, res){
         `<meta property="og:image" content="${escAttr(img)}">`,
         `<meta property="og:image:width" content="1200">`,
         `<meta property="og:image:height" content="630">`,
-        `<meta property="og:image:type" content="image/png">`,
+        `<meta property="og:image:type" content="image/jpeg">`,
         `<meta property="og:image:alt" content="${escAttr(s.title)}">`,
         `<meta name="twitter:card" content="summary_large_image">`,
         `<meta name="twitter:title" content="${escAttr(t)}">`,
