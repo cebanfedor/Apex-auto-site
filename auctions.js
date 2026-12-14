@@ -5037,6 +5037,7 @@ function alertable(lot){
               return `<div class="dMobSumV1">${b ? `<span><small>${L(st.onApproval ? "На утверждении" : st.isSold ? "Продано" : "Ставка")}</small><b>${money(b)}</b></span>` : ""}<span class="dmsDateRowV1"><small>${L("Дата аукциона")}</small><b>${escapeHtml(when)}</b></span></div>`;
             })()}
           </div>
+          <div class="dHeadSideV1">
           <div class="dHeadActionsV1">
             <button type="button" class="dFavBtnV1${favHas(lot.id) ? " is-fav" : ""}" data-fav="${escapeHtml(lot.id)}">${dbIco("star")}<span>${favHas(lot.id) ? dualLbl("В избранном", "В избранном") : dualLbl("В избранное", "Избранное")}</span></button>
             ${alertable(lot) ? `<button type="button" class="dFavBtnV1 dBellBtnV1${alertLots().has(String(lot.id)) ? " is-on" : ""}" data-alert-lot="${escapeHtml(lot.id)}" title="${escapeHtml(L(alertLots().has(String(lot.id)) ? "Перестать следить за лотом" : "Следить за лотом"))}">${dbIco(alertLots().has(String(lot.id)) ? "bellOff" : "bell")}<span>${alertLots().has(String(lot.id)) ? dualLbl("Больше не следить", "Не следить") : dualLbl("Следить за лотом", "Следить")}</span></button>` : ""}
@@ -5049,8 +5050,9 @@ function alertable(lot){
             if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(v)) return "";
             const st = lotSaleState(lot);
             if(!(st.isSold || st.notSold || lotAuctionEnded(lot))) return "";
-            return `<div class="dDelVinRowV1"><a class="dDelVinBtnV1" href="/vin-remove?vin=${escapeHtml(v)}${window.APEX_LANG === "ro" || window.APEX_LANG === "en" ? "&lang=" + window.APEX_LANG : ""}" rel="nofollow">${dbIco("trash")}<span>${L("Удалить историю VIN")}</span></a><small>${L("Скрыть торги и продажи этой машины на сайте")}</small></div>`;
+            return `<div class="dDelVinRowV1"><a class="dDelVinBtnV1" href="/vin-remove?vin=${escapeHtml(v)}${window.APEX_LANG === "ro" || window.APEX_LANG === "en" ? "&lang=" + window.APEX_LANG : ""}" rel="nofollow" title="${escapeHtml(L("Скрыть торги и продажи этой машины на сайте"))}">${dbIco("trash")}<span>${L("Удалить историю VIN")}</span></a><small>${L("Скрыть торги и продажи этой машины на сайте")}</small></div>`;
           })()}
+          </div>
         </div>
         ${(() => {
           // Этот заход уже прошёл, а машину выставили снова под другим номером (перекуп) — ведём на живой лот.
