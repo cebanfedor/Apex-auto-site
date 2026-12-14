@@ -6159,9 +6159,9 @@ async function bnColReady(){
 // остаются на прежнем 6-часовом ритме (там торопиться некуда).
 // 27.11.2026 (лимит провайдера исчерпан): Buy Now у провайдера обновляется раз в ~15 мин, покупка закрывает лот и приходит в /archived-lots —
 // опрос по одному лоту чаще бессмысленен. Кулдауны ×3, лимит за тик 250 → 80.
-const BN_COOLDOWN_URGENT_MS = 60 * 60e3;    // ≤4ч до торгов
-const BN_COOLDOWN_SOON_MS = 6 * 3600e3;     // 4ч–3дня и пост-аукционные
-const BN_COOLDOWN_MS = 24 * 3600e3;         // 3–21 день
+const BN_COOLDOWN_URGENT_MS = 30 * 60e3;    // ≤4ч до торгов
+const BN_COOLDOWN_SOON_MS = 3 * 3600e3;     // 4ч–3дня и пост-аукционные
+const BN_COOLDOWN_MS = 12 * 3600e3;         // 3–21 день
 async function runBuyNowCheck(budgetMs = 44000){
   const t0 = Date.now();
   const out = {ok:true, checked:0, sold:0, fail:0};
@@ -6189,7 +6189,7 @@ async function runBuyNowCheck(budgetMs = 44000){
       `and(sale_date.gt.${nowIso},sale_date.lte.${urgentEdge},bn_checked_at.lt.${cutUrgent}),` +      // ≤4ч до торгов — 20 мин
       `and(sale_date.gt.${urgentEdge},sale_date.lte.${soonEdge},bn_checked_at.lt.${cutSoon}),` +
       `and(sale_date.gt.${soonEdge},bn_checked_at.lt.${cutFar}))`;
-    const url = `/api_lots?select=id,auction,lot,sale_date&archived=eq.false&buy_now=gt.0&status_id=neq.6&sale_date=gte.${winFrom}&sale_date=lte.${winTo}&${dueExpr}&order=sale_date.asc&limit=80`;
+    const url = `/api_lots?select=id,auction,lot,sale_date&archived=eq.false&buy_now=gt.0&status_id=neq.6&sale_date=gte.${winFrom}&sale_date=lte.${winTo}&${dueExpr}&order=sale_date.asc&limit=160`;
     const rows = await syncSbFetch(url).catch(() => null);
     if(!Array.isArray(rows)) return {ok:false, error:"read failed"};
     out.mode = "cooldown"; out.due = rows.length;
@@ -6798,7 +6798,7 @@ async function runResaleCheck(budgetMs){
     // (`seller_kind` 2 и 0; страховые и прокат — при открытии лота/карточки или по правилу 8+ заходов), окно 72 ч (замер: за пределами 36 ч Clean Select пропускал ~10% перекупов), 150 лотов за тик.
     const skFilter = (await sellerKindReady().catch(() => false)) ? "&seller_kind=in.(0,2)" : "";
     const until48 = encodeURIComponent(new Date(Date.now() + 72 * 3600e3).toISOString());
-    rows = await syncSbFetch(`/api_lots?archived=eq.false&or=(resale_at.is.null,resale_at.lt.${RESALE_RULES_AT})&vin=not.is.null&year=gte.2017${skFilter}&sale_date=gte.${since}&sale_date=lte.${skFilter ? until48 : until}&select=id,vin,lot,sale_date,buy_now,erv:payload-%3E%3EestimatedRetailValue,seller:payload-%3E%3Eseller,sellerType:payload-%3E%3EsellerType&order=sale_date.asc&limit=${skFilter ? 150 : 100}`);
+    rows = await syncSbFetch(`/api_lots?archived=eq.false&or=(resale_at.is.null,resale_at.lt.${RESALE_RULES_AT})&vin=not.is.null&year=gte.2017${skFilter}&sale_date=gte.${since}&sale_date=lte.${skFilter ? until48 : until}&select=id,vin,lot,sale_date,buy_now,erv:payload-%3E%3EestimatedRetailValue,seller:payload-%3E%3Eseller,sellerType:payload-%3E%3EsellerType&order=sale_date.asc&limit=${skFilter ? 300 : 200}`);
   }catch(e){ return {ok:false, error:String(e.message || e).slice(0, 160)}; }
   const buckets = {0:[], 1:[], 2:[]};
   const storedMap = {};
@@ -7106,8 +7106,8 @@ const handlerInner = async function handler(request, response){
         const list = require("../server/model-index").MODELS.filter(m => m.n >= 60);
         if(!list.length) return;
         const tick = Math.floor(Date.now() / 180e3);
-        for(let k = 0; k < 2; k++){
-          const m = list[(tick * 2 + k) % list.length], path = `/models/${m.slug}`, st = Date.now();
+        for(let k = 0; k < 3; k++){
+          const m = list[(tick * 3 + k) % list.length], path = `/models/${m.slug}`, st = Date.now();
           const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 40000);
           try{ const r = await fetch(base + path, {headers:{"user-agent":"apex-cache-warm"}, signal:ctl.signal}); await r.arrayBuffer(); out.push(`${path} ${r.status} ${Date.now() - st}ms`); }
           catch(e){ out.push(`${path} err`); }
@@ -7115,7 +7115,25 @@ const handlerInner = async function handler(request, response){
         }
       }catch(_){}
     };
-    await Promise.all([worker(), worker(), worker(), modelWorker()]);
+    // 14.12.2026 (аудит): страницы «каталог по марке/модели» из sitemap (/auctions?make=&model=, 50 шт.) на холодном заходе 4–6 с — греем по 4 за тик
+    // (круг ≈ 38 мин < swr 1 ч страницы), Googlebot видит ответ из кэша.
+    const catPageWorker = async () => {
+      try{
+        const {MODELS, TOP_MODEL_IDS} = require("../server/model-index");
+        const top = new Set((TOP_MODEL_IDS || []).map(Number));
+        const list = MODELS.filter(m => top.has(Number(m.modelId)) && m.makeId);
+        if(!list.length) return;
+        const tick = Math.floor(Date.now() / 180e3);
+        for(let k = 0; k < 4; k++){
+          const m = list[(tick * 4 + k) % list.length], path = `/auctions?make=${m.makeId}&model=${m.modelId}`, st = Date.now();
+          const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 20000);
+          try{ const r = await fetch(base + path, {headers:{"user-agent":"apex-cache-warm"}, signal:ctl.signal}); await r.arrayBuffer(); out.push(`${path} ${r.status} ${Date.now() - st}ms`); }
+          catch(e){ out.push(`${path} err`); }
+          finally{ clearTimeout(timer); }
+        }
+      }catch(_){}
+    };
+    await Promise.all([worker(), worker(), worker(), modelWorker(), catPageWorker()]);
     sendJson(response, 200, {ok:true, n:out.length, of:paths.length, phase, out, ms:Date.now() - t0}, {"cache-control":"no-store"});
     return;
   }
@@ -8268,6 +8286,21 @@ const handlerInner = async function handler(request, response){
         sendJson(response, 200, hit.payload, {"cache-control":"public, s-maxage=21600, stale-while-revalidate=86400"});
         return;
       }
+      // 14.12.2026 (аудит: /models/<slug> на холодном экземпляре 3–15 с и 503): устойчивый снимок в alert_meta `mstat:<make>:<model>` (≤36 ч) —
+      // его пишет первый же успешный расчёт (и прогрев в cron warm), следующий холодный экземпляр читает готовое за ~50 мс, а не считает 10 с.
+      // `fresh=1` (только прогрев/админ) — пересчитать и перезаписать снимок.
+      const wantFresh = query.get("fresh") === "1";
+      if(!wantFresh){
+        try{
+          const sr = await Promise.race([syncSbFetch(`/alert_meta?k=eq.${encodeURIComponent("mstat:" + ck)}&select=v,updated_at&limit=1`), new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), 2500))]);
+          const row = Array.isArray(sr) && sr[0];
+          if(row && row.v && row.v.payload && Date.now() - Date.parse(row.updated_at || 0) < 36 * 3600e3){
+            modelStatsCache.set(ck, {at:Date.now(), payload:row.v.payload});
+            sendJson(response, 200, row.v.payload, {"cache-control":"public, s-maxage=21600, stale-while-revalidate=86400"});
+            return;
+          }
+        }catch(_){}
+      }
       try{
         // По 1000 строк (лимит сервера), до 3 страниц = 3000 самых свежих продаж; id в сортировке — стабильный порядок между страницами
         // 14.12.2026: страницы читаем ПАРАЛЛЕЛЬНО (последовательно было ~7 с, холодная страница модели отдавала 503 — Googlebot видел ошибки).
@@ -8296,6 +8329,7 @@ const handlerInner = async function handler(request, response){
         const payload = {ok:true, makeId:Number(makeId), modelId:Number(modelId), stats};
         modelStatsCache.set(ck, {at:Date.now(), payload});
         if(modelStatsCache.size > 120) modelStatsCache.delete(modelStatsCache.keys().next().value);
+        syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify([{k:"mstat:" + ck, v:{payload}, updated_at:new Date().toISOString()}])}).catch(() => {});
         sendJson(response, 200, payload, {"cache-control":"public, s-maxage=21600, stale-while-revalidate=86400"});
       }catch(e){
         sendJson(response, 503, {ok:false, error:"db unavailable"}, {"cache-control":"no-store", "retry-after":"30"});

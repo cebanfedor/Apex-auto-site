@@ -2,7 +2,6 @@ node_modules
 assets/*.dmg
 assets/.DS_Store
 local-server.js
-chrome-extension
 .env
 .env.*
 AUDIT.md
@@ -14,6 +13,5 @@ README.txt
 generate-og.js
 test
 supabase
-apex-extension-v1.1.0.zip.bak
 .claude
 content

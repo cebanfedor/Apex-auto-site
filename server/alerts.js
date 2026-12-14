@@ -265,7 +265,7 @@ function create(deps){
   const push = require("./push").create(sb);
   async function send(chatId, text, buttons, opts){
     const body = {chat_id:chatId, text, parse_mode:"HTML", disable_web_page_preview:true};
-    if(buttons && buttons.length) body.reply_markup = {inline_keyboard:[buttons.map(require("./tgapp").inlineButton)]};
+    if(buttons && buttons.length) body.reply_markup = {inline_keyboard:[buttons]};
     const wantPush = opts && opts.push;
     // push и Telegram — параллельно; сбой push не влияет на ответ бота
     const pushP = wantPush ? Promise.race([push.sendToChat(chatId, text, buttons && buttons[0] && buttons[0].url).catch(() => 0), new Promise(r => setTimeout(() => r(0), 7000))]) : Promise.resolve(0);
@@ -997,6 +997,15 @@ function create(deps){
     if(!(await takeLock("tick", 45000))) return {ok:true, skipped:true};
     const started = Date.now();
     out.poll = await pollUpdates().catch(e => ({ok:false, reason:String(e.message || e)}));
+    // 14.12.2026: Mini App убран — один раз возвращаем кнопке меню бота обычный вид (раньше «Кабинет» открывал Mini App) и убираем /cabinet из списка команд
+    try{
+      const done = await metaGet("tg_menu_reset_v1");
+      if(!done){
+        const r1 = await tg("setChatMenuButton", {menu_button:{type:"default"}});
+        const r2 = await tg("setMyCommands", {commands:[{command:"list", description:"Мои уведомления"}, {command:"stop", description:"Выключить уведомления"}]});
+        if(r1 && r1.ok) await metaSet("tg_menu_reset_v1", {at:new Date().toISOString(), cmds:!!(r2 && r2.ok)});
+      }
+    }catch(_){}
     await processLots(Date.now(), out).catch(e => { out.lotErr = String(e.message || e).slice(0, 120); });
     await processCaLots(Date.now(), out, 12000).catch(e => { out.caLotErr = String(e.message || e).slice(0, 120); });
     await processSearches(Date.now(), out, Math.max(5000, 40000 - (Date.now() - started))).catch(e => { out.searchFail = String(e.message || e).slice(0, 120); });

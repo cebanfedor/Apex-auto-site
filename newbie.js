@@ -5,7 +5,7 @@
   if(window.__apexNewbieV1) return;
   window.__apexNewbieV1 = true;
   if(/^\/(admin|api|invoice)(\/|$)/.test(location.pathname)) return;
-  if(/[?&]embed=1\b/.test(location.search) || document.documentElement.classList.contains("inTgV1")) return;
+  if(/[?&]embed=1\b/.test(location.search)) return;
 
   var TG = "https://t.me/fedukusa";
   var SEEN = "apexNewbieSeenV1";

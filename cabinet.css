@@ -356,8 +356,6 @@
 @media (max-width: 640px) { .cabPfV1 .cabBtnV1 { align-self: stretch; } }
 
 /* Mini App (внутри Telegram): «как приложение» — без шапки сайта, подвала и нижней панели связи (27.11.2026) */
-.inTgV1 .siteHeader, .inTgV1 .siteFooter, .inTgV1 #mBarV1, .inTgV1 .mBarV1, .inTgV1 [class*="cookieConsent"] { display: none !important; }
-.inTgV1 body { padding-bottom: 0 !important; }
 
 /* Реферальная ссылка (27.11.2026) */
 .cabRefRowV1 { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }

@@ -359,13 +359,6 @@
     if(t.closest("[data-cc-newdeal]")){ newDeal(); return; }
     const mk = t.closest("[data-cc-mkdeal]");
     if(mk){ makeDeal(mk.dataset.ccMkdeal, mk); return; }
-    if(t.closest("[data-cc-tgmenu]")){
-      const m = $("#ccTgMenuMsg"); m.textContent = "Подключаю…";
-      api("/api/clients", {method: "POST", body: {action: "tgmenu"}})
-        .then(r => { m.textContent = "Готово ✓ В боте появилась кнопка «Кабинет»" + (r.commands ? " и список команд" : ""); })
-        .catch(error => { m.textContent = "Не получилось: " + error.message; });
-      return;
-    }
     if(t.closest("[data-cc-suggest]")){ loadSuggest(); return; }
     const sel = t.closest("[data-cc-sel]");
     if(sel){
