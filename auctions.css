@@ -2547,3 +2547,16 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
   .calcCtasV2 .lS { display:inline; }
   .calcNoteV2 { font-size:11px; }
 }
+/* 14.12.2026 (Федор: «шрифт дебильный, убери картинкой и калькулятор, под блоком — удалить историю VIN»): <i> в подписях кнопок давал курсив — сброшен;
+   в калькуляторе остались «Оставить заявку» и «Скопировать расчёт»; на телефоне «Удалить историю VIN» стоит прямо под ними (у проданных — как раньше под «Аукционом») */
+.calcCtasV2 i, .calcTrustV1 i { font-style:normal; }
+.dDelVinCtaV1 { display:none !important; }
+@media (max-width:640px) {
+  .calcCtasV2 { display:flex; flex-direction:column; gap:8px; }
+  .calcCtasV2 .dbBtnPrimary { height:46px; }
+  .calcCtasV2 .dbBtnGhost { height:40px; font-size:13.5px; font-weight:600; }
+  .dDelVinCtaV1 { display:flex !important; margin:8px 0 0; }
+  .dDelVinCtaV1 small { display:none; }
+  .dDelVinCtaV1 .dDelVinBtnV1 { height:40px; font-size:13px; }
+  .lotDetailGridV1:has(.dDelVinCtaV1) .dDelVinMobV1 { display:none; }
+}
