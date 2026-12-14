@@ -7100,7 +7100,22 @@ const handlerInner = async function handler(request, response){
         finally{ clearTimeout(timer); }
       }
     };
-    await Promise.all([worker(), worker(), worker()]);
+    // 14.12.2026: страницы моделей /models/<slug> — холодный расчёт 5–19 с (Googlebot ловил 503) → по 2 модели за тик по кругу (206 моделей ≈ 5 ч < 6 ч кэша)
+    const modelWorker = async () => {
+      try{
+        const list = require("../server/model-index").MODELS.filter(m => m.n >= 60);
+        if(!list.length) return;
+        const tick = Math.floor(Date.now() / 180e3);
+        for(let k = 0; k < 2; k++){
+          const m = list[(tick * 2 + k) % list.length], path = `/models/${m.slug}`, st = Date.now();
+          const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 40000);
+          try{ const r = await fetch(base + path, {headers:{"user-agent":"apex-cache-warm"}, signal:ctl.signal}); await r.arrayBuffer(); out.push(`${path} ${r.status} ${Date.now() - st}ms`); }
+          catch(e){ out.push(`${path} err`); }
+          finally{ clearTimeout(timer); }
+        }
+      }catch(_){}
+    };
+    await Promise.all([worker(), worker(), worker(), modelWorker()]);
     sendJson(response, 200, {ok:true, n:out.length, of:paths.length, phase, out, ms:Date.now() - t0}, {"cache-control":"no-store"});
     return;
   }
