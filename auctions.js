@@ -3585,6 +3585,7 @@ function alertable(lot){
         <b id="lotCalcTotal">${money(calc.total)}</b>
         <small id="lotCalcTotalAlt">${altCurrency(calc)}</small>
       </div>
+      <p class="calcTrustV1"><span>${dbIco("check")}<i>${L("В цену входит всё: ставка, сборы аукциона, доставка по США, море, страховка, таможня и услуги Apex Auto.")}</i></span><a href="/#reviews">★ 4,5 · ${L("46 отзывов в Google")}</a></p>
       <div class="calcRatesV2">
         <label><span>USD → MDL</span><input id="lotCalcUsdMdl" data-calc-input type="number" step="0.01" min="1" value="${liveRates.usdMdl.toFixed(2)}"></label>
         <label><span>EUR → MDL</span><input id="lotCalcEurMdl" data-calc-input type="number" step="0.01" min="1" value="${liveRates.eurMdl.toFixed(2)}"></label>
@@ -5182,7 +5183,7 @@ function alertable(lot){
           <div class="lotDetailCenterV1">
             <section class="dSec">
               <div class="dSecHead">${L("Главное")}</div>
-              ${dMain("Состояние", conditionInfo(lot.condition).label)}
+              ${dMain("Состояние", conditionInfo(lot.condition).label === "—" ? "Не указано площадкой" : conditionInfo(lot.condition).label)}
               ${lot.seller ? dMain("Продавец", isIns ? `${L(isRentalName(lot.seller) ? "Прокат" : "Страховая")} · ${sellerName}` : sellerName) : ""}
               ${(() => {
                 const k = String(lot.keys || "").trim();

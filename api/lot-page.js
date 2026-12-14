@@ -99,6 +99,12 @@ module.exports = async function(req, res){
       if(lot && lot.title){
         plainTitle = [lot.year, lot.make, lot.model].filter(Boolean).join(" ") || lot.title;
         ogTitle = `${plainTitle} — ${match[1].toUpperCase()} ${TXT.lot} ${match[2]} | Apex Auto`;
+        // 14.12.2026 (SEO): у проданного лота в title — цена продажи («… — продан $39 500, COPART лот …»): по запросу про конкретную машину/VIN это
+        // главное, что хочет увидеть человек, и повод кликнуть. Не проданным лотам title не меняем (цена там меняется ставками).
+        try{
+          const f0 = ogLot.facts(lot, lang);
+          if(f0.sold && f0.price) ogTitle = `${plainTitle} — ${f0.t.sold} ${f0.price}, ${match[1].toUpperCase()} ${TXT.lot} ${match[2]} | Apex Auto`;
+        }catch(_){}
         ogDesc = ogLot.description(lot, lang);
         // Своя картинка-карточка (фото + название + цена + бренд), а не сырое фото аукциона
         ogImage = lot.id ? `https://apexauto.md/og/lot/${lot.id}?v=5${lang === "ru" ? "" : "&lang=" + lang}` : (lot.image || ogImage);
@@ -179,6 +185,35 @@ module.exports = async function(req, res){
       // убираем (в режиме лота каталог скрыт; при показе каталога updateCatalogH1() сам подставляет заголовок вкладки).
       html = html.replace('<span id="auctionH1TextV1">Текущие аукционы</span>', '<span id="auctionH1TextV1"></span>');
     }catch(e){ /* факт-блок — не критично, страница всё равно отдаётся */ }
+
+    // 14.12.2026 (AEO/SEO): видимый блок «сколько стоит привезти / цены на модель» + «Частые вопросы» с разметкой FAQPage (разметка = видимому тексту).
+    // Данные — те же, что на /vin/<VIN> (server/vin-extra.js: расчёт под ключ и статистика продаж модели из нашей базы), без блока «Состояние» и «Похожие»
+    // (они есть на самой странице лота). Блок стоит сразу после #auctionDetail и скрыт, пока деталь скрыта (режим каталога). Best-effort, ≤3,5 с.
+    try{
+      const L3 = (ru, ro, en) => lang === "ro" ? ro : lang === "en" ? en : ru;
+      const vinOk = /^[A-HJ-NPR-Z0-9]{17}$/i.test(String(lot.vin || "")) ? String(lot.vin).toUpperCase() : "";
+      const vx = require("../server/vin-extra");
+      const extra = await Promise.race([vx.gather(req, lot, vinOk, {noSimilar:true}), new Promise(resolve => setTimeout(() => resolve(null), 3500))]);
+      if(extra && (extra.turnkey || extra.market)){
+        const name = plainTitle || ogTitle;
+        const f1 = ogLot.facts(lot, lang);
+        const lean = {...lot, primaryDamage:"", secondaryDamage:"", damage:"", document:"", condition:"", keys:"", airbags:"", repairCost:0, estimatedRetailValue:0};   // блок «Состояние» не нужен — он на странице
+        const ex = vx.render({turnkey:extra.turnkey, market:extra.market, similar:[]}, lean, {lang, L3, name, vin:vinOk, isSold:!!f1.sold});
+        const faq = [];
+        faq.push([L3(`Сколько стоит ${name} с аукциона?`, `Cât costă ${name} la licitație?`, `How much is ${name} at auction?`),
+          f1.sold ? L3(`${name} (лот ${String(lot.auction || "").toUpperCase()} ${lot.lot}) продана на аукционе за ${f1.price} — цена без сборов, доставки и растаможки.`, `${name} (lot ${String(lot.auction || "").toUpperCase()} ${lot.lot}) s-a vândut la licitație cu ${f1.price} — preț fără taxe, transport și vămuire.`, `${name} (lot ${String(lot.auction || "").toUpperCase()} ${lot.lot}) sold at auction for ${f1.price} — hammer price without fees, delivery or customs.`)
+            : f1.price ? L3(`Сейчас на аукционе: ${f1.price} (без сборов, доставки и растаможки).`, `Acum la licitație: ${f1.price} (fără taxe, transport și vămuire).`, `Currently at auction: ${f1.price} (without fees, delivery or customs).`)
+            : L3("Ставок по этому лоту пока нет.", "Încă nu sunt oferte pentru acest lot.", "There are no bids on this lot yet.")]);
+        ex.faq.forEach(q => faq.push(q));
+        faq.push([L3("Можно ли привезти эту машину в Молдову?", "Se poate aduce această mașină în Moldova?", "Can this car be shipped to Moldova?"),
+          L3("Да. Apex Auto покупает автомобили на Copart и IAAI, организует доставку в порт, морем в Европу и в Кишинёв и растаможку. Расчёт под ключ — на странице лота.", "Da. Apex Auto cumpără mașini la Copart și IAAI, organizează transportul până în port, pe mare în Europa și la Chișinău, plus vămuirea. Calculul la cheie este pe pagina lotului.", "Yes. Apex Auto buys cars at Copart and IAAI and arranges delivery to the port, sea freight to Europe, delivery to Chișinău and customs clearance. The turnkey estimate is on this lot page.")]);
+        const faqHtml = `<h2 class="vhH2V1">${escapeHtml(L3("Частые вопросы", "Întrebări frecvente", "FAQ"))}</h2><div class="vhFaqV1">${faq.map(q => `<details><summary>${escapeHtml(q[0])}</summary><p>${escapeHtml(q[1])}</p></details>`).join("")}</div>`;
+        const seo = `<section class="lotSeoV1" data-no-i18n="true">${ex.html}${faqHtml}</section>`;
+        html = html.replace(/(<section id="auctionDetail"[^>]*>[\s\S]*?<\/section>)/, m => m + seo);   // функция, не строка: в тексте есть «$1,900» — иначе подстановка группы
+        const faqLd = JSON.stringify({"@context":"https://schema.org", "@type":"FAQPage", mainEntity:faq.map(q => ({"@type":"Question", name:q[0], acceptedAnswer:{"@type":"Answer", text:q[1]}}))}).replace(/</g, "\\u003c");
+        html = html.replace("</head>", () => `<script type="application/ld+json">${faqLd}</script>\n</head>`);
+      }
+    }catch(e){ /* AEO-блок — не критично */ }
   }
 
   // Лота не существует → честный 404 + noindex. Раньше отдавали 200 с общей страницей

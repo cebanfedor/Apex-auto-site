@@ -79,8 +79,8 @@ async function similar(req, lot, vin){
   return out;
 }
 
-async function gather(req, lot, vin){
-  const [tk, mk, sim] = await Promise.all([turnkey(lot).catch(() => null), market(req, lot).catch(() => null), similar(req, lot, vin).catch(() => [])]);
+async function gather(req, lot, vin, opts){
+  const [tk, mk, sim] = await Promise.all([turnkey(lot).catch(() => null), market(req, lot).catch(() => null), (opts && opts.noSimilar) ? [] : similar(req, lot, vin).catch(() => [])]);
   return {turnkey:tk, market:mk, similar:sim};
 }
 
