@@ -2472,3 +2472,16 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
   .dDelVinCalcV1 { display:none !important; }
   .dDelVinHdrV1 { display:flex !important; }
 }
+/* 14.12.2026 (Федор: «всё растянуто и раскинуто»): страница лота на ПК ≥1360px — плотнее.
+   Слева под фото блок «Аукцион» (VIN, лот, локация), под ним на две левые колонки «Статистика продаж похожих»; в средней колонке
+   история, «Главное», описание, рекомендация и заметка; справа калькулятор на всю высоту. Перенос блоков — lotColsLayout() (auctions.js). */
+@media (min-width:1360px) {
+  .detailGalleryV1 > .dSecAucV1 { margin-top:16px; }
+  .lotDetailCenterV1 > .dNoteV1 { margin-top:0; }
+  .lotDetailGridV1 { grid-template-rows:auto auto; row-gap:24px; }
+  .lotDetailGridV1 > .detailGalleryV1 { grid-column:1; grid-row:1; }
+  .lotDetailGridV1 > .lotDetailCenterV1 { grid-column:2; grid-row:1; }
+  .lotDetailGridV1 > .lotCalcV2 { grid-column:3; grid-row:1 / span 2; }
+  .lotDetailGridV1 > .lotStatsV1 { grid-column:1 / span 2; grid-row:2; margin-top:0; }
+  .lotDetailGridV1 .lsKpiV1 { grid-template-columns:repeat(3,minmax(0,1fr)); }
+}

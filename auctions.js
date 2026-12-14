@@ -1423,6 +1423,36 @@ function alertable(lot){
     const hint = escapeHtml(L("Скрыть торги и продажи этой машины на сайте"));
     return `<div class="dDelVinRowV1 ${cls}"><a class="dDelVinBtnV1" href="/vin-remove?vin=${escapeHtml(v)}${window.APEX_LANG === "ro" || window.APEX_LANG === "en" ? "&lang=" + window.APEX_LANG : ""}" rel="nofollow" title="${hint}">${dbIco("trash")}<span>${L("Удалить историю VIN")}</span></a><small>${hint}</small></div>`;
   }
+  // 14.12.2026 (Федор: «всё растянуто и раскинуто»): на ПК (≥1360px) блок «Аукцион» (VIN, лот, локация, продавец) переезжает под фото —
+  // рядом с галереей то, что ищут после неё; личная заметка уходит в конец средней колонки. Колонки выравниваются по высоте, пустоты под
+  // галереей и заметкой уменьшаются. Ниже 1360px (планшет/телефон) всё стоит как раньше — порядок блоков там задан CSS по исходной разметке,
+  // поэтому при сужении окна блоки возвращаются на свои места.
+  const lotColsMQ = window.matchMedia ? window.matchMedia("(min-width:1360px)") : null;
+  function lotColsLayout(){
+    const gal = document.querySelector(".detailGalleryV1"), center = document.querySelector(".lotDetailCenterV1");
+    if(!gal || !center) return;
+    const auc = center.querySelector(".dSecAucV1"), note = document.querySelector(".dNoteV1"), stats = document.getElementById("lotStatsV1"), grid = gal.parentNode;
+    if(!auc || !note) return;
+    const wide = !!(lotColsMQ && lotColsMQ.matches);
+    if(!auc._ph){   // метки исходных мест
+      auc._ph = document.createComment("auc"); auc.before(auc._ph);
+      note._ph = document.createComment("note"); note.before(note._ph);
+      if(stats){ stats._ph = document.createComment("stats"); stats.before(stats._ph); }
+    }
+    if(wide){
+      const thumbs = gal.querySelector(".detailThumbsV1");
+      if(thumbs && auc.parentNode !== gal) thumbs.after(auc);
+      const reco = center.querySelector(".dRecoV2, .dExportBanV1");
+      if(note.parentNode !== center) (reco && reco.parentNode === center ? reco : center.lastElementChild).after(note);
+      // «Статистика продаж похожих» — под фото и характеристиками (две левые колонки), справа остаётся калькулятор на всю высоту
+      if(stats && stats.parentNode !== grid) grid.appendChild(stats);
+    }else{
+      if(auc._ph.parentNode && auc.parentNode === gal) auc._ph.after(auc);
+      if(note._ph.parentNode && note.parentNode === center) note._ph.after(note);
+      if(stats && stats._ph && stats._ph.parentNode && stats.parentNode === grid) stats._ph.after(stats);
+    }
+  }
+  if(lotColsMQ){ const onMQ = () => { try{ lotColsLayout(); }catch(_){} }; lotColsMQ.addEventListener ? lotColsMQ.addEventListener("change", onMQ) : lotColsMQ.addListener(onMQ); }
   function lotAuctionEnded(lot){
     if(!lot) return false;
     const st = lotSaleState(lot);
@@ -5181,7 +5211,7 @@ function alertable(lot){
             </section>
             ${(() => { const b = exportBan(lot); return b ? `<div class="dExportBanV1">${dbIco(toneIcon("warn"))}<div><b>${L("Экспорт запрещён")}</b><p>${L(b.long)}</p></div></div>` : ""; })()}
             ${exportBan(lot) || isResaleLot ? "" : `<div class="dRecoV2">${dbIco("check")}<div><b>${L("Apex Auto рекомендует")}</b><p>${L("Поможем проверить лот, документы и историю, рассчитать стоимость под ключ до Кишинёва и сопроводить сделку от ставки до выдачи.")}</p></div></div>`}
-            <section class="dSec">
+            <section class="dSec dSecAucV1">
               <div class="dSecHead">${L("Аукцион")}</div>
               ${dPlain("VIN", copyChip(lot.vin, "Скопировать VIN", "dCopyValV1", ""))}
               ${/^[A-HJ-NPR-Z0-9]{17}$/i.test(lot.vin || "") ? dPlain("История по VIN", `<a class="dLink" href="/vin/${escapeHtml(String(lot.vin).toUpperCase())}">${L("Подробнее")} →</a> · <a class="dLink dLinkMutedV1" href="/vin-remove?vin=${escapeHtml(String(lot.vin).toUpperCase())}" rel="nofollow">${L("Убрать данные")}</a>`) : ""}
@@ -5240,6 +5270,7 @@ function alertable(lot){
     `;
     state.selectedLot = lot;
     state.detailImages = images;
+    lotColsLayout();
     setTimeout(syncStickyTotal, 0);
     // Липкая панель прячется, пока на экране кнопка «Оставить заявку» из калькулятора (08.11.2026)
     try{
