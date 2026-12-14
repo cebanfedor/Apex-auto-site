@@ -7101,6 +7101,17 @@ const handlerInner = async function handler(request, response){
     return;
   }
   // Счётчики марок/моделей по текущим фильтрам каталога (SQL-функция facet_counts; PostgREST группировку не умеет).
+  // Числа лотов по маркам/моделям для hero главной: суточный снимок НАШЕЙ базы (таблица hero_counts, пишет pg_cron-функция refresh_hero_counts,
+  // миграция 20261214_hero_counts.sql). Провайдера не трогает. Нет таблицы/снимка — {ok:false}, клиент показывает списки без чисел.
+  if(action === "heromakes"){
+    try{
+      const rows = await Promise.race([syncSbFetch("/hero_counts?id=eq.1&select=v,updated_at"), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 4000))]);
+      const row = Array.isArray(rows) && rows[0];
+      if(!row || !row.v || !row.v.makes){ sendJson(response, 200, {ok:false, error:"no_snapshot"}, {"cache-control":"public, s-maxage=300"}); return; }
+      sendJson(response, 200, {ok:true, makes:row.v.makes, models:row.v.models || {}, at:row.updated_at}, {"cache-control":"public, s-maxage=3600, stale-while-revalidate=21600"});
+    }catch(e){ sendJson(response, 200, {ok:false, error:String(e.message || e).slice(0, 100)}, {"cache-control":"no-store"}); }
+    return;
+  }
   if(action === "facets"){
     const ints = k => String(query.get(k) || "").split(",").map(x => x.trim()).filter(x => /^\d+$/.test(x)).map(Number).slice(0, 30);
     const num = k => { const v = query.get(k); return v != null && /^\d+$/.test(v) ? Number(v) : null; };

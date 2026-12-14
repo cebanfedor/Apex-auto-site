@@ -47,19 +47,18 @@
     // человек видел пустой список пока марки ещё летели по сети (action=manufacturers).
     const pickers = [];
     function closeAllPanels(except){ pickers.forEach(p => { if(p !== except) p.close(); }); }
-    function createPicker({btn, panel, search, list, getItems, onPick, emptyMsg}){
+    function createPicker({btn, panel, search, list, getItems, onPick, emptyMsg, qtyOf, visible}){
       let items = [], loaded = false, loading = null;
       function rowHtml(it){
         const logo = it.image ? `<img class="msLogoV1" src="${escapeHtml(it.image)}" alt="" loading="lazy">` : "";
-        // 14.12.2026: счётчик из справочника провайдера (Eagle 9) не совпадал с числом на кнопке (наша база, активные лоты: 3) —
-        // точные числа по каждой марке считаются слишком долго (facets без фильтров — таймаут), поэтому в списке показываем только названия;
-        // точное число лотов — на кнопке «Показать N лотов» после выбора.
-        const qty = "";
+        const q = qtyOf ? qtyOf(it) : null;
+        const qty = q ? `<i>${Number(q).toLocaleString("ru-RU")}</i>` : "";
         return `<button type="button" class="msRowV1" data-id="${escapeHtml(String(it.id))}">${logo}<span class="msNameV1">${escapeHtml(it.name)}</span>${qty}</button>`;
       }
       function render(filter){
         const f = (filter || "").trim().toLowerCase();
-        const shown = f ? items.filter(it => it.name.toLowerCase().includes(f)) : items;
+        const base = visible ? items.filter(visible) : items;
+        const shown = f ? base.filter(it => it.name.toLowerCase().includes(f)) : base;
         list.innerHTML = shown.length ? shown.map(rowHtml).join("")
           : `<div class="heroSearchPanelEmptyV1">${escapeHtml(L(items.length ? "Ничего не найдено" : (emptyMsg || "Загрузка…")))}</div>`;
       }
@@ -98,9 +97,19 @@
     });
     document.addEventListener("keydown", e => { if(e.key === "Escape"){ closeAllPanels(); if(card) card.classList.remove("heroSearchPanelOpenV1"); } });
 
+    // 14.12.2026: числа в списках марок/моделей — из ночного снимка НАШЕЙ базы (action=heromakes, считает pg_cron раз в сутки), чтобы совпадали
+    // с числом лотов на кнопке (справочник провайдера давал «Eagle 9» при 3 активных лотах). Нет снимка / включён «Архив» — без чисел.
+    let heroCounts = null;
+    fetch("/api/auctions?action=heromakes").then(x => x.json()).then(r => { if(r && r.ok && r.makes) heroCounts = r; }).catch(() => {});
+    const countsOn = () => !!heroCounts && !(archiveChk && archiveChk.checked);
+    const makeQty = it => countsOn() ? (Number(heroCounts.makes[it.id]) || 0) : null;
+    const modelQty = it => countsOn() ? (Number(heroCounts.models[it.id]) || 0) : null;
+    const hideEmpty = qf => it => { if(!countsOn()) return true; return qf(it) > 0; };
+
     const modelPicker = createPicker({
       btn: modelBtn, panel: modelPanel, search: modelSearch, list: modelList,
       getItems: () => ensureModels(state.makeId),
+      qtyOf: modelQty, visible: hideEmpty(modelQty),
       onPick(it){
         state.modelId = String(it.id); state.modelName = it.name;
         modelBtn.querySelector("span").textContent = it.name;
@@ -110,6 +119,7 @@
     });
     createPicker({
       btn: makeBtn, panel: makePanel, search: makeSearch, list: makeList,
+      qtyOf: makeQty, visible: hideEmpty(makeQty),
       getItems: () => fetch("/api/auctions?action=manufacturers").then(x => x.json()).then(r => Array.isArray(r.items) ? r.items : []).catch(() => []),
       onPick(it){
         state.makeId = String(it.id); state.makeName = it.name;
