@@ -406,6 +406,7 @@
     const url = new URL(window.location);
     url.searchParams.set(param, q);
     history.replaceState({}, "", url);
+    try{ var cl = document.querySelector('link[rel="canonical"]'), og = document.querySelector('meta[property="og:url"]'); if(cl) cl.setAttribute("href", url.origin + url.pathname + url.search); if(og) og.setAttribute("content", url.origin + url.pathname + url.search); }catch(e){}
   }
 
   btn.addEventListener("click", search);

@@ -298,6 +298,9 @@
     const l = window.APEX_LANG; if(l !== "ro" && l !== "en") return u;
     try{ const x = new URL(u, location.origin); x.searchParams.set("lang", l); return x.pathname + x.search + x.hash; }catch(e){ return u; }
   }
+  // Роботы не нажимают и не печатают: canonical каталога меняем только после действия человека
+  let userTouchedV1 = false;
+  ["pointerdown","keydown","touchstart"].forEach(ev => document.addEventListener(ev, () => { userTouchedV1 = true; }, {once:true, passive:true, capture:true}));
   function syncUrl(){
     if(parseSlug(currentSlug())) return; // on a detail page — leave its path
     const p = formParams();
@@ -311,6 +314,7 @@
     if(p.get("tab") === "all") p.delete("tab");
     const qs = p.toString();
     try{ history.replaceState(null, "", withLang(qs ? `${location.pathname}?${qs}` : location.pathname)); }catch(e){}
+    if(userTouchedV1) setPageUrlMeta(location.origin + location.pathname + location.search, location.origin + location.pathname + location.search);   // «Копировать ссылку» в Safari берёт canonical/og:url
     try{ renderActiveFilters(); }catch(e){}
   }
   // Мультивыбор повреждений: значения в скрытом поле через «|», чипсы под полем.
@@ -2211,7 +2215,7 @@ function alertable(lot){
     $("#auctionCatalog").hidden = false;
     document.title = catalogSeo.title;
     const md = document.querySelector('meta[name="description"]'); if(md && catalogSeo.desc) md.setAttribute("content", catalogSeo.desc);
-    setPageUrlMeta(catalogSeo.canon, catalogSeo.ogUrl);
+    { const cu = location.origin + location.pathname + location.search; setPageUrlMeta(cu, cu); }   // вернулись в каталог — адрес каталога (с фильтрами), а не лота
     const y = snap ? snap.y : 0;
     window.scrollTo(0, y);
     setTimeout(() => window.scrollTo(0, y), 150);   // картинки подгрузились и чуть сдвинули вёрстку

@@ -373,11 +373,20 @@ function esc(s){
   }
 
   /* ── Роутинг: /in-transit ↔ /in-transit?id=N ── */
+  // Адрес для «Копировать ссылку»/«Поделиться» (iOS Safari берёт canonical и og:url, а не строку адреса): держим их равными текущему адресу
+  function setShareUrl(u){
+    try{
+      var l = document.querySelector('link[rel="canonical"]'); if(l) l.setAttribute("href", u);
+      var o = document.querySelector('meta[property="og:url"]'); if(o) o.setAttribute("content", u);
+      var t = document.querySelector('meta[name="twitter:url"]'); if(t) t.setAttribute("content", u);
+    }catch(e){}
+  }
   function route(){
     // /in-transit/<id> (серверная страница объявления) или старый вид ?id=
     var id = (location.pathname.match(/^\/in-transit\/(\d+)/) || [])[1] || new URLSearchParams(location.search).get("id");
     var it = id ? ITEMS.filter(function(x){ return String(x.id) === String(id); })[0] : null;
-    if(it){ renderDetail(it); return; }
+    if(it){ setShareUrl(location.origin + withLang(transitHref(it))); renderDetail(it); return; }
+    setShareUrl(location.origin + withLang("/in-transit"));
     detail.hidden = true; detail.innerHTML = "";
     listWrap.hidden = false;
     if(hero) hero.hidden = false;

@@ -211,12 +211,25 @@
     state.sort = SORTS.some(function(s){ return s[0] === p.get("sort"); }) ? p.get("sort") : DEF_SORT;
     state.page = Math.max(1, parseInt(p.get("page"), 10) || 1);
   }
+  // Адрес для «Копировать ссылку»/«Поделиться» (iOS Safari берёт canonical и og:url, а не строку адреса): держим их равными текущему адресу
+  function setShareUrl(u){
+    try{
+      var l = document.querySelector('link[rel="canonical"]'); if(l) l.setAttribute("href", u);
+      var o = document.querySelector('meta[property="og:url"]'); if(o) o.setAttribute("content", u);
+      var t = document.querySelector('meta[name="twitter:url"]'); if(t) t.setAttribute("content", u);
+    }catch(e){}
+  }
+  // Роботы не нажимают и не печатают: canonical у списка меняем только после действия человека
+  var userTouchedV1 = false;
+  ["pointerdown","keydown","touchstart"].forEach(function(ev){ document.addEventListener(ev, function(){ userTouchedV1 = true; }, {once:true, passive:true, capture:true}); });
+  function syncShareUrl(){ if(userTouchedV1) setShareUrl(location.origin + location.pathname + location.search); }
   function pushUrl(){
     var p = stateToParams(), url = location.pathname + (p.toString() ? "?" + p.toString() : ""), now = Date.now();
     if(now - lastUrlPushAt < 1500) history.replaceState(null, "", url); else history.pushState(null, "", url);
     lastUrlPushAt = now;
+    syncShareUrl();
   }
-  function pushUrlForce(){ var p = stateToParams(); history.pushState(null, "", location.pathname + (p.toString() ? "?" + p.toString() : "")); lastUrlPushAt = 0; }
+  function pushUrlForce(){ var p = stateToParams(); history.pushState(null, "", location.pathname + (p.toString() ? "?" + p.toString() : "")); lastUrlPushAt = 0; syncShareUrl(); }
 
   function activeGroupsCount(){
     var n = 0;
@@ -1379,6 +1392,7 @@
   window.addEventListener("popstate", function(){
     stateFromParams(new URLSearchParams(location.search));
     renderSections(); renderSortMenu(); renderHeadControls(); updateCrumbs(); updateHeroHeading();
+    syncShareUrl();
     search();
   });
 
