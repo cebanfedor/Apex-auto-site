@@ -175,6 +175,9 @@ module.exports = async function(req, res){
     try{
       const fb = factsBlock(lot, plainTitle || ogTitle, ogDesc, lang);
       html = html.replace('<section id="auctionDetail" class="auctionDetailV1" hidden></section>', `<section id="auctionDetail" class="auctionDetailV1" hidden>${fb}</section>`);
+      // 14.12.2026 (SEO-аудит): у страницы лота было ДВА <h1> — «Текущие аукционы» из скрытого шаблона каталога и заголовок лота. Текст h1 каталога
+      // убираем (в режиме лота каталог скрыт; при показе каталога updateCatalogH1() сам подставляет заголовок вкладки).
+      html = html.replace('<span id="auctionH1TextV1">Текущие аукционы</span>', '<span id="auctionH1TextV1"></span>');
     }catch(e){ /* факт-блок — не критично, страница всё равно отдаётся */ }
   }
 

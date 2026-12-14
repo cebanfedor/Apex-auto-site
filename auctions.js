@@ -5243,6 +5243,7 @@ function alertable(lot){
               ${Number(lot.estimatedRetailValue) > 100 ? dPlain("Оценка (ACV)", caMoney(lot.estimatedRetailValue)) : ""}
               ${lot.repairCost ? dPlain("Оценка ремонта", caMoney(lot.repairCost) + (repairLooksLow(lot) ? ` <span class="dRepLowV1">${escapeHtml(L("· вероятно занижена"))}</span>` : "")) : ""}
             </section>
+            ${delVinHtml(lot, "dDelVinMobV1")}
             <section class="dSec">
               <div class="dSecHead">${L("Описание")}</div>
               ${dPlain("Тип топлива", escapeHtml(fuelKindRu(lot) ? L(fuelKindRu(lot)) : ruEnum(RU_FUEL, lot.fuel)))}

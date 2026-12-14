@@ -2468,9 +2468,10 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
 .dDelVinCalcV1 { display:flex; flex-direction:column; align-items:stretch; gap:5px; margin:2px 0 4px; }
 .dDelVinCalcV1 .dDelVinBtnV1 { justify-content:center; width:100%; height:38px; font-size:13px; }
 .dDelVinCalcV1 small { display:block; text-align:center; font-size:11.5px; }
+.dDelVinMobV1 { display:none; }
 @media (max-width:640px) {
-  .dDelVinCalcV1 { display:none !important; }
-  .dDelVinHdrV1 { display:flex !important; }
+  .dDelVinCalcV1, .dDelVinHdrV1 { display:none !important; }
+  .dDelVinMobV1 { display:flex; order:5; margin:0; }
 }
 /* 14.12.2026 (Федор: «всё растянуто и раскинуто»): страница лота на ПК ≥1360px — плотнее.
    Слева фото, под ними карта повреждений и заметка; в средней колонке история, «Главное», «Аукцион», описание; под двумя левыми колонками «Статистика продаж похожих»; справа калькулятор на всю высоту. Перенос блоков — lotColsLayout() (auctions.js). */
@@ -2506,4 +2507,10 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
   .lotStatsV1 .lsKpiV1 .lsTileV1:nth-child(2), .lotStatsV1 .lsKpiV1 .lsTileV1:nth-child(4), .lotStatsV1 .lsKpiV1 .lsTileV1:nth-child(5) { display:none; }
   .lotStatsV1 .lsKpiV1 .lsTileV1.isMainV1 { grid-column:1 / -1; }
   .lotStatsV1 .lsVsV1 { margin:10px 0 0; }
+}
+/* 14.12.2026 (аудит страницы лота «глазами клиента/маркетинга»): на телефоне красная «Удалить историю VIN» стояла над фото и забирала первый экран
+   у покупателя — перенесена вниз, под блок «Аукцион» (там же ссылка «Убрать данные»). Кнопки «Избранное / VIN отчёт» в шапке — в две равные колонки
+   (при двух кнопках сетка из 3 колонок обрезала «Избранное» до «Избран…»). */
+@media (max-width:640px) {
+  .dHeadActionsV1 { grid-template-columns:none !important; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); }
 }
