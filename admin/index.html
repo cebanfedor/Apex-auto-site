@@ -42,6 +42,7 @@
           <button data-view="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V10M11 19V5M18 19v-7"/></svg><span class="navLabelV1">Аналитика</span></button>
           <button data-view="guide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="M12 12v9M4.5 7.5 12 12l7.5-4.5"/></svg><span class="navLabelV1">Оценка лотов</span></button>
           <button data-view="vinhide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z"/><path d="M4 4l16 16"/></svg><span class="navLabelV1">Скрыть VIN</span></button>
+          <button data-view="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/></svg><span class="navLabelV1">Система</span></button>
           <button data-view="content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6V3Z"/><path d="M15 3v4h4M9 12h6M9 16h6"/></svg><span class="navLabelV1">Контент сайта</span></button>
         </nav>
         <button id="logoutBtn" class="logoutBtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span class="navLabelV1">Выйти</span></button>
@@ -339,6 +340,14 @@
           <div id="analyticsBox"></div>
         </section>
 
+        <section id="systemView" class="view">
+          <div class="panel">
+            <h2>Система: состояние базы <span id="sysCount" class="formHintV1"></span></h2>
+            <p class="formHintV1">Какие таблицы и колонки уже созданы в Supabase. ✓ — есть, ✗ — миграцию ещё не выполняли (скажите ассистенту название — он пришлёт SQL в чат). Проверка идёт по одной таблице, ~10–20 секунд.</p>
+            <p><button type="button" class="ghost" id="sysReload">Проверить заново</button></p>
+            <div id="sysList"></div>
+          </div>
+        </section>
         <section id="vinhideView" class="view">
           <div class="panel">
             <h2>Скрыть данные по VIN</h2>
@@ -439,9 +448,10 @@
     </section>
   </main>
 
-  <script src="/admin/admin.js?v=admin-v195"></script>
+  <script src="/admin/admin.js?v=admin-v196"></script>
   <script src="/admin-badge.js?v=v1" defer></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
+  <script src="/admin/system.js?v=sys-v1"></script>
 </body>
 </html>

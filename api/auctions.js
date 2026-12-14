@@ -6861,7 +6861,9 @@ const handlerInner = async function handler(request, response){
     // ручные maintenance-экшены С ЗАПИСЬЮ (не в кронах и не в GitHub Actions) — только админ
     "teslafix", "syncghosts", "salesbackfill",
     // учёт расхода запросов к auctionsapi
-    "apiusage", "apibadge"
+    "apiusage", "apibadge",
+    // состояние SQL-миграций (какие таблицы/колонки уже есть)
+    "migstatus"
   ]);
   if(ADMIN_ONLY_ACTIONS.has(action)){
     const {isAuthenticated} = require("../server/auth");
@@ -6908,6 +6910,37 @@ const handlerInner = async function handler(request, response){
       sendJson(response, 200, {ok:true, hours, total, perDayEq:Math.round(total / hours * 24), limitPerDay:500000, last429:l429 || null, liveSearch:lsamp || null, who, load:{level:apiLoad.level, perHour:apiLoad.rate, last24h:apiLoad.day, levels:{day:[DAY_L1, DAY_L2, DAY_L3], hour:[LOAD_L1, LOAD_L2]}}, byAction:acts, top:combos, byEndpoint:eps, perHour:hoursArr,
         note:"сумма по всем экземплярам; счётчик включён с момента деплоя, часы до него пусты; hot-lots.js/lot.js не входят"}, {"cache-control":"no-store"});
     }catch(e){ sendJson(response, 200, {ok:false, error:String(e.message || e)}, {"cache-control":"no-store"}); }
+    return;
+  }
+  // 15.12.2026 (аудит: «нет списка, какие SQL-миграции выполнены»): admin-вкладка «Система» → какие таблицы/колонки уже есть в базе. Проба = select колонки limit 1.
+  if(action === "migstatus"){
+    const P = [
+      ["api_lots", "id", "20260825_api_lots", "Лоты (основная таблица)"], ["api_cache", "k", "20260720_api_cache", "Кэш ответов"],
+      ["api_lots", "fuel_x", "20260925_fuel_x", "Тип силовой установки по VIN"], ["api_lots", "vin_trim", "20260925_vin_trim", "Комплектация по VIN"],
+      ["api_lots", "resale", "20260924_resale", "Метка перекупа (Clean Select)"], ["api_lots", "engine_l", "20260924_engine_l", "Объём двигателя"],
+      ["api_lots", "live_until", "20260924_live_until", "Идущие торги (live_until)"], ["api_lots", "lane", "20260924_run_line", "Линия/номер в очереди"],
+      ["api_lots", "seller_kind", "20261107_seller_kind", "Тип продавца"], ["api_lots", "bn_checked_at", "20260930_bn_checked_at", "Кулдаун проверки Buy Now"],
+      ["api_lots", "photos", "20261126_lot_photos", "Полный набор фото лота"], ["api_lots", "deal_mask", "20261208_deals", "Выгодные лоты"],
+      ["api_lots", "first_seen", "20260924_alerts", "first_seen (новые лоты)"],
+      ["vin_hist", "vin", "20260924_vin_hist", "История по VIN"], ["price_guide", "id", "20260922_price_guide", "Таблица оценки (конфиденциальна)"],
+      ["guide_miss", "lot_id", "20260927_guide_miss", "Самодиагностика ориентира"], ["alert_links", "token", "20260924_alerts", "Telegram: привязки"],
+      ["alert_subs", "id", "20260924_alerts", "Telegram: подписки"], ["alert_meta", "k", "20260924_alerts", "Служебное хранилище"],
+      ["hero_counts", "id", "20261214_hero_counts", "Числа в списках hero"], ["ca_results", "car_id", "20261209_ca_results", "Итоги торгов Канады"],
+      ["cab_items", "chat_id", "20261124_cabinet", "Кабинет: избранное/заметки/машины"], ["cab_deals", "id", "20261125_cab_deals", "Кабинет: сделки"],
+      ["cab_deals", "calc", "20261125_cab_deals_calc", "Сделки: расчёт доставки/таможни"], ["cab_deals", "chat_id", "20261126_cab_deals_chat", "Сделки: привязка к клиенту"],
+      ["cab_events", "chat_id", "20261126_cab_clients", "Журнал действий клиентов"], ["cab_picks", "chat_id", "20261126_cab_clients", "Подборки клиентам"],
+      ["cab_msgs", "chat_id", "20261127_cab_msgs", "Переписка с клиентом"],
+      ["leads", "channel", "20261204_attribution", "Заявки: канал трафика"], ["site_hits", "ch", "20261204_attribution", "Визиты: канал"],
+      ["vehicles", "price_includes", "20260921_vehicles_offer_fields", "Авто в пути: поля предложения"]
+    ];
+    const out = [];
+    for(const [table, col, file, label] of P){
+      let ok = false, err = "";
+      try{ await Promise.race([syncSbFetch(`/${table}?select=${col}&limit=1`), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 6000))]); ok = true; }
+      catch(e){ err = String(e.message || e).slice(0, 100); }
+      out.push({table, col, file, label, ok, err: ok ? "" : err});
+    }
+    sendJson(response, 200, {ok:true, items:out, missing:out.filter(x => !x.ok).length}, {"cache-control":"no-store"});
     return;
   }
   if(action === "apiusage"){
