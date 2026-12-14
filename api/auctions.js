@@ -8255,10 +8255,20 @@ const handlerInner = async function handler(request, response){
       }
       try{
         // По 1000 строк (лимит сервера), до 3 страниц = 3000 самых свежих продаж; id в сортировке — стабильный порядок между страницами
-        // 14.12.2026: страницы читаем ПАРАЛЛЕЛЬНО (последовательно было ~7 с и холодная страница модели отдавала 503 по таймауту — Googlebot видел ошибки)
-        const parts = await Promise.all([0, 1, 2].map(pg => syncSbFetch(`/api_lots?make_id=eq.${makeId}&model_id=eq.${modelId}&archived=eq.true&status_id=eq.6&final_bid=gt.0&country=eq.us&year=gte.2010&select=final_bid,year,odometer_mi,damage,title,document,auction,sale_date,lot,vin&order=sale_date.desc,id.asc&limit=1000&offset=${pg * 1000}`)));
-        let rows = [];
-        for(const part of parts){ if(!Array.isArray(part) || !part.length) break; rows = rows.concat(part); if(part.length < 1000) break; }
+        // 14.12.2026: страницы читаем ПАРАЛЛЕЛЬНО (последовательно было ~7 с, холодная страница модели отдавала 503 — Googlebot видел ошибки).
+        // У массовых моделей (Escape, Accord) и параллельный запрос упирается в statement_timeout БД → поэтапный запасной вариант: 3 страницы → 1 страница → 400 свежих продаж.
+        const q = (limit, offset) => `/api_lots?make_id=eq.${makeId}&model_id=eq.${modelId}&archived=eq.true&status_id=eq.6&final_bid=gt.0&country=eq.us&year=gte.2010&select=final_bid,year,odometer_mi,damage,title,document,auction,sale_date,lot,vin&order=sale_date.desc,id.asc&limit=${limit}&offset=${offset}`;
+        const plans = [[[1000, 0], [1000, 1000], [1000, 2000]], [[1000, 0]], [[400, 0]]];
+        let rows = [], lastErr = null, got = false;
+        for(const plan of plans){
+          try{
+            const parts = await Promise.race([Promise.all(plan.map(([l, o]) => syncSbFetch(q(l, o)))), new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), plan.length > 1 ? 9000 : 8000))]);
+            rows = [];
+            for(const part of parts){ if(!Array.isArray(part) || !part.length) break; rows = rows.concat(part); if(part.length < plan[0][0]) break; }
+            got = true; break;
+          }catch(e){ lastErr = e; }
+        }
+        if(!got) throw lastErr || new Error("db unavailable");
         const soldBefore = Date.now() - 12 * 3600e3;
         const clean = (Array.isArray(rows) ? rows : []).filter(r => {
           const ts = r.sale_date ? Date.parse(r.sale_date) : NaN;
