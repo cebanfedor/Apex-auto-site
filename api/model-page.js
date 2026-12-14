@@ -7,7 +7,7 @@ const {lotSlug} = require("../server/slug");
 // SSR-страница /models/<slug> (26.11.2026): «Toyota Camry с аукционов США — цены продаж и доставка в Молдову».
 // Данные — реальные продажи из нашей базы (action=modelstats, без запросов к провайдеру). Цифры не выдумываем:
 // мало продаж (<30) — страница отдаётся с noindex и без таблиц.
-const SSR_FETCH_MS = 7000;
+const SSR_FETCH_MS = 20000;   // 14.12.2026: был 7 с — холодный расчёт не успевал → 503
 const MIN_INDEX_N = 30;
 
 const escAttr = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
