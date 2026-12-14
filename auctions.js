@@ -1423,32 +1423,27 @@ function alertable(lot){
     const hint = escapeHtml(L("Скрыть торги и продажи этой машины на сайте"));
     return `<div class="dDelVinRowV1 ${cls}"><a class="dDelVinBtnV1" href="/vin-remove?vin=${escapeHtml(v)}${window.APEX_LANG === "ro" || window.APEX_LANG === "en" ? "&lang=" + window.APEX_LANG : ""}" rel="nofollow" title="${hint}">${dbIco("trash")}<span>${L("Удалить историю VIN")}</span></a><small>${hint}</small></div>`;
   }
-  // 14.12.2026 (Федор: «всё растянуто и раскинуто»): на ПК (≥1360px) блок «Аукцион» (VIN, лот, локация, продавец) переезжает под фото —
-  // рядом с галереей то, что ищут после неё; личная заметка уходит в конец средней колонки. Колонки выравниваются по высоте, пустоты под
-  // галереей и заметкой уменьшаются. Ниже 1360px (планшет/телефон) всё стоит как раньше — порядок блоков там задан CSS по исходной разметке,
-  // поэтому при сужении окна блоки возвращаются на свои места.
+  // 14.12.2026 (Федор: «всё растянуто и раскинуто»): на ПК (≥1360px) «Статистика продаж похожих» переезжает в сетку под две левые колонки,
+  // а личная заметка — под карту повреждений (карта стоит сразу под фото и миниатюрами; без карты заметка остаётся на своём месте).
+  // «Аукцион» остаётся в средней колонке под остальными блоками. Ниже 1360px (планшет/телефон) всё стоит как раньше — порядок блоков там
+  // задан CSS по исходной разметке, поэтому при сужении окна блоки возвращаются на свои места.
   const lotColsMQ = window.matchMedia ? window.matchMedia("(min-width:1360px)") : null;
   function lotColsLayout(){
     const gal = document.querySelector(".detailGalleryV1"), center = document.querySelector(".lotDetailCenterV1");
     if(!gal || !center) return;
-    const auc = center.querySelector(".dSecAucV1"), note = document.querySelector(".dNoteV1"), stats = document.getElementById("lotStatsV1"), grid = gal.parentNode;
-    if(!auc || !note) return;
+    const note = document.querySelector(".dNoteV1"), stats = document.getElementById("lotStatsV1"), map = gal.querySelector(".dmgMapV1"), grid = gal.parentNode;
+    if(!note) return;
     const wide = !!(lotColsMQ && lotColsMQ.matches);
-    if(!auc._ph){   // метки исходных мест
-      auc._ph = document.createComment("auc"); auc.before(auc._ph);
+    if(!note._ph){   // метки исходных мест
       note._ph = document.createComment("note"); note.before(note._ph);
       if(stats){ stats._ph = document.createComment("stats"); stats.before(stats._ph); }
     }
     if(wide){
-      const thumbs = gal.querySelector(".detailThumbsV1");
-      if(thumbs && auc.parentNode !== gal) thumbs.after(auc);
-      const reco = center.querySelector(".dRecoV2, .dExportBanV1");
-      if(note.parentNode !== center) (reco && reco.parentNode === center ? reco : center.lastElementChild).after(note);
+      if(map && note.previousElementSibling !== map) map.after(note);
       // «Статистика продаж похожих» — под фото и характеристиками (две левые колонки), справа остаётся калькулятор на всю высоту
       if(stats && stats.parentNode !== grid) grid.appendChild(stats);
     }else{
-      if(auc._ph.parentNode && auc.parentNode === gal) auc._ph.after(auc);
-      if(note._ph.parentNode && note.parentNode === center) note._ph.after(note);
+      if(note._ph.parentNode && note.previousSibling !== note._ph) note._ph.after(note);
       if(stats && stats._ph && stats._ph.parentNode && stats.parentNode === grid) stats._ph.after(stats);
     }
   }
