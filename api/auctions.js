@@ -6915,7 +6915,7 @@ const handlerInner = async function handler(request, response){
   // 15.12.2026 (аудит: «нет списка, какие SQL-миграции выполнены»): admin-вкладка «Система» → какие таблицы/колонки уже есть в базе. Проба = select колонки limit 1.
   if(action === "migstatus"){
     const P = [
-      ["api_lots", "id", "20260825_api_lots", "Лоты (основная таблица)"], ["api_cache", "k", "20260720_api_cache", "Кэш ответов"],
+      ["api_lots", "id", "20260825_api_lots", "Лоты (основная таблица)"], ["api_cache", "cache_key", "20260720_api_cache", "Кэш ответов"],
       ["api_lots", "fuel_x", "20260925_fuel_x", "Тип силовой установки по VIN"], ["api_lots", "vin_trim", "20260925_vin_trim", "Комплектация по VIN"],
       ["api_lots", "resale", "20260924_resale", "Метка перекупа (Clean Select)"], ["api_lots", "engine_l", "20260924_engine_l", "Объём двигателя"],
       ["api_lots", "live_until", "20260924_live_until", "Идущие торги (live_until)"], ["api_lots", "lane", "20260924_run_line", "Линия/номер в очереди"],
