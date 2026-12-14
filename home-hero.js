@@ -51,7 +51,10 @@
       let items = [], loaded = false, loading = null;
       function rowHtml(it){
         const logo = it.image ? `<img class="msLogoV1" src="${escapeHtml(it.image)}" alt="" loading="lazy">` : "";
-        const qty = it.qty ? `<i>${Number(it.qty).toLocaleString("ru-RU")}</i>` : "";
+        // 14.12.2026: счётчик из справочника провайдера (Eagle 9) не совпадал с числом на кнопке (наша база, активные лоты: 3) —
+        // точные числа по каждой марке считаются слишком долго (facets без фильтров — таймаут), поэтому в списке показываем только названия;
+        // точное число лотов — на кнопке «Показать N лотов» после выбора.
+        const qty = "";
         return `<button type="button" class="msRowV1" data-id="${escapeHtml(String(it.id))}">${logo}<span class="msNameV1">${escapeHtml(it.name)}</span>${qty}</button>`;
       }
       function render(filter){

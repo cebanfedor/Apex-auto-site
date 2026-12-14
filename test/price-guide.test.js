@@ -182,3 +182,67 @@ test("conditionCoef: удар в угол (Front End + Left/Right Front, Rear En
   // «Side» (не Left/Right Front) — по-прежнему настоящая вторая зона (не корневой угол)
   assert.ok(Math.abs(pg.conditionCoef({dmg:"Front End", dmg2:"Side"}) - 0.85) < 1e-6);
 });
+
+// ---- 08.12.2026: Camry 2026 IAAI 46171161 (тяжёлый удар, прошлые торги по VIN, заниженная оценка ремонта) ----
+const pgHist = require("../server/price-guide");
+test("severeHit: торец + обе стороны — тяжёлый удар; угол и одна сторона — нет", () => {
+  assert.strictEqual(pgHist.severeHit("Front End", "Left & Right Side"), true);
+  assert.strictEqual(pgHist.severeHit("Left & Right Side", "Rear End"), true);
+  assert.strictEqual(pgHist.severeHit("Front End", "Rear End"), false);
+  assert.strictEqual(pgHist.severeHit("Front End", "Left Front"), false);
+  assert.strictEqual(pgHist.severeHit("Front End", "Left Side"), false);
+});
+test("conditionCoef: тяжёлый удар ниже обычных двух зон", () => {
+  const heavy = pgHist.conditionCoef({dmg:"Front End", dmg2:"Left & Right Side", run:true});
+  const two = pgHist.conditionCoef({dmg:"Front End", dmg2:"Left Side", run:true});
+  assert.strictEqual(heavy, 0.75); assert.ok(heavy < two);
+});
+test("trustedRepair: у тяжёлого удара ремонт $2 450 при ACV $43 465 — не верим; правдоподобный — верим", () => {
+  assert.strictEqual(pgHist.trustedRepair(2450, 43465, "Front End", "Left & Right Side"), 0);
+  assert.strictEqual(pgHist.trustedRepair(9000, 43465, "Front End", "Left & Right Side"), 9000);
+  assert.strictEqual(pgHist.trustedRepair(2450, 43465, "Front End", ""), 2450);
+});
+test("historyAnchor: непроданные раунды $6 600, резерв $8 000 тянут вилку $13–18к вниз; нормальную вилку не трогают", () => {
+  const a = pgHist.historyAnchor({lo:13300, mid:15650, hi:18000}, 6600, 8000);
+  assert.ok(a); assert.ok(a.mid >= 6500 && a.mid <= 7500, "mid " + a.mid); assert.ok(a.hi < 10000);
+  assert.strictEqual(pgHist.historyAnchor({lo:6000, mid:8000, hi:10000}, 6600, 8000), null);   // вилка уже около якоря
+  assert.strictEqual(pgHist.historyAnchor({lo:13300, mid:15650, hi:18000}, 300, 8000), null);   // ставки «никто не ставил» — не якорь
+});
+
+// ---- 08.12.2026: фильтр по штатам/провинциям ----
+test("ca-provinces: фильтр провинции собирает код, название и пустой state_code с текстом локации; штат США — null", () => {
+  const cp = require("../server/ca-provinces");
+  assert.ok(cp.provinceFilter("sk").includes('state_code.in.("sk","saskatchewan")') && cp.provinceFilter("sk").includes("ilike.*saskatchewan*"));
+  assert.strictEqual(cp.provinceFilter("tx"), null);
+  const st = cp.normalizeStates([{id:90, name:"texas", code:"tx"}, {id:450, name:"Texas", code:"TX"}, {id:138, name:"saskatchewan", code:""}]);
+  assert.strictEqual(st.length, 2); assert.strictEqual(st[1].code, "sk");
+});
+
+// ---- 08.12.2026: лодки / гидроциклы ----
+test("watercraft: vehicleType 70/71 сводится к типу 7 + wc; гидроциклы по названию", () => {
+  const wc = require("../server/watercraft");
+  const q = new URLSearchParams({vehicleType:"71"}); wc.normalizeQuery(q);
+  assert.strictEqual(q.get("vehicleType"), "7"); assert.strictEqual(q.get("wc"), "jet");
+  const q2 = new URLSearchParams({vehicleType:"70"}); wc.normalizeQuery(q2); assert.strictEqual(q2.get("wc"), "boat");
+  const q3 = new URLSearchParams({vehicleType:"70,71"}); wc.normalizeQuery(q3); assert.strictEqual(q3.get("wc"), null);
+  const q4 = new URLSearchParams({vehicleType:"1,70"}); wc.normalizeQuery(q4); assert.strictEqual(q4.get("vehicleType"), "1,7"); assert.strictEqual(q4.get("wc"), null);
+  for(const t of ["2021 Bombardie Sea Doo Gtx", "2018 Yamaha Vx Cruiser", "2015 Kawasaki Ultra 310", "2010 Polaris Slt 780", "2012 Yamaha WaveRunner"]) assert.ok(wc.isJetSkiTitle(t), t);
+  for(const t of ["1997 Sea Ray 440 Express Bridge", "2013 Yamaha Boat", "2000 Bayliner 27'", "2021 Tracker Pro 170"]) assert.ok(!wc.isJetSkiTitle(t), t);
+  assert.ok(!wc.isJetSkiTitle("2013 Cobalt Bow Rider - Personal Watercraft"));
+  assert.ok(wc.filterConds("jet")[0].startsWith("title.imatch.sea.?doo")); assert.ok(wc.filterConds("boat")[0].startsWith("title.not.imatch."));
+  assert.ok(new RegExp(wc.JET_PG, "i").test("2021 Bombardie Sea Doo Gtx") && !new RegExp(wc.JET_PG, "i").test("1997 Sea Ray 440 Express Bridge"));
+});
+
+test("matchGuide: «M Competition» не оценивается по строке обычного X3", () => {
+  const pg = require("../server/price-guide");
+  const rows = [{make:"BMW", tokens:"x3", year_from:2018, year_to:2024, fuel:"any", base_price:30000, k:1}];
+  const m = {make:"BMW", model:"X3", title:"2020 BMW X3 M Competition", year:2020, fuel:"gas"};
+  assert.equal(pg.matchGuide(rows, m), null);
+  assert.ok(pg.matchGuide(rows, {...m, title:"2020 BMW X3 xDrive30i"}));
+  assert.ok(pg.matchGuide(rows, {...m, title:"2020 BMW X3 M40i"}) );
+  // есть своя строка «x3 m» — используется
+  const rows2 = rows.concat([{make:"BMW", tokens:"x3 m", year_from:2019, year_to:2024, fuel:"any", base_price:50000, k:1}]);
+  assert.equal(pg.matchGuide(rows2, m).base_price, 50000);
+  assert.equal(pg.isPerformanceTrim({make:"BMW", title:"2020 BMW 330i M Sport"}), false);
+  assert.equal(pg.isPerformanceTrim({make:"Mercedes-Benz", title:"2021 MERCEDES-BENZ C 63 AMG"}), true);
+});

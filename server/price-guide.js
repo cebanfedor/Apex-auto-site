@@ -48,12 +48,25 @@ function fuelClass(raw){
 
 // Подбор строки таблицы под лот. Все токены строки обязаны найтись в модели/названии/коде кузова;
 // год — внутри диапазона; топливо — если задано в строке. Из подошедших — самая специфичная.
+// 13.12.2026 (Федор, BMW X3 M Competition Copart 95628975: ориентир $12 900–17 000, а лот не продался даже на $28 500):
+// строка таблицы «X3» описывает обычный X3, а «M Competition» — другая машина (в 1.5–2 раза дороже), но токен «x3»
+// находился и в её названии → оценка шла по базовой модели. Если у лота «заряженная» версия (BMW M / Competition,
+// Mercedes-AMG, Audi RS), а в строке таблицы такой версии нет — строку НЕ применяем (дальше оценка по ACV и продажам).
+const RE_PERF_LOT = /\bcompetition\b|\bx[3-7]\s?m\b|\bm[2-8]\b|\bamg\b(?!\s*line)|\brs\s?\d\b/i;
+const RE_PERF_TOKEN = /^(m|competition|amg|rs\d*|m[2-8]|x[3-7]m)$/;
+function isPerformanceTrim(lot){
+  const t = `${lot.model || ""} ${lot.title || ""}`;
+  if(!RE_PERF_LOT.test(t)) return false;
+  const mk = normMake(lot.make);
+  return mk === "bmw" || /mercedes/.test(mk) || mk === "audi";
+}
 function matchGuide(rows, lot){
   const make = normMake(lot.make);
   const yr = Number(lot.year) || 0;
   if(!make || !yr || !rows || !rows.length) return null;
   const hay = hayTokens(lot.model, lot.title, lot.gen);
   const fc = fuelClass(lot.fuel);
+  const perfLot = isPerformanceTrim(lot);
   let best = null, bestScore = -1;
   for(const r of rows){
     if(normMake(r.make) !== make) continue;
@@ -64,6 +77,7 @@ function matchGuide(rows, lot){
     // Версии вида «40i/45e/530i» в названиях BMW склеены с приводом («xDrive40i») — допускаем суффикс.
     const has = t => hay.has(t) || (/^[a-z]?\d{2,3}[a-z]{1,2}$/.test(t) && [...hay].some(h => h.length > t.length && h.endsWith(t)));
     if(!tk.length || !tk.every(has)) continue;
+    if(perfLot && !tk.some(t => RE_PERF_TOKEN.test(t))) continue;
     const rf = String(r.fuel || "any");
     if(rf !== "any"){
       // «hybrid» в таблице покрывает и плагин (фид часто пишет PHEV просто как Hybrid) и наоборот
@@ -105,6 +119,42 @@ function sameCornerZone(a, b){
   return (RE_FRONT_CORNER.test(a) && RE_FRONT_SIDE.test(b)) || (RE_FRONT_CORNER.test(b) && RE_FRONT_SIDE.test(a))
     || (RE_REAR_CORNER.test(a) && RE_REAR_SIDE.test(b)) || (RE_REAR_CORNER.test(b) && RE_REAR_SIDE.test(a));
 }
+
+// 08.12.2026 (Федор, IAAI Toyota Camry 2026 46171161: передняя часть вдребезги + обе стороны, «ориентир $13–18к», а прошлые торги
+// этой же машины шли по $5.5–6.6к и не продались, резерв $8 000; «оценка ремонта» $2 450 — явная ошибка):
+// «тяжёлый удар» = торец (перед/зад) вместе с повреждением ОБЕИХ сторон. Это уже не «две зоны» (0.85–0.9),
+// а разбитая машина — коэффициент ниже, а оценке ремонта из фида в таком случае верить нельзя (см. trustedRepair).
+const RE_BOTH_SIDES = /left\s*(&|and|\/)\s*right|both sides?/i, RE_END_ZONE = /\b(front|rear) end\b/i;
+function severeHit(d1, d2){
+  const a = String(d1 || ""), b = String(d2 || "");
+  if(!a || !b) return false;
+  return (RE_BOTH_SIDES.test(a) && RE_END_ZONE.test(b)) || (RE_BOTH_SIDES.test(b) && RE_END_ZONE.test(a));
+}
+// Оценка ремонта из фида у тяжёлых лотов часто неполная (IAAI считает по видимому). Если повреждение тяжёлое, а ремонт <15% ACV
+// (или <$4 000 без ACV) — считаем её неизвестной (0), а не «лёгким ремонтом»; при нескольких зонах порог 5% ACV.
+function trustedRepair(repair, acv, d1, d2){
+  const r = Number(repair) || 0, a = Number(acv) || 0;
+  if(!(r > 0)) return 0;
+  const A = String(d1 || ""), B = String(d2 || "");
+  const severe = severeHit(A, B) || RE_STRUCT.test(`${A} / ${B}`);
+  const multi = !!B && !RE_COSMETIC.test(B) && !sameCornerZone(A, B);
+  if(severe) return (a > 0 ? r >= a * 0.15 : r >= 4000) ? r : 0;
+  if(multi && a > 0 && r < a * 0.05) return 0;
+  return r;
+}
+// Якорь по прошлым торгам ЭТОЙ ЖЕ машины (по VIN): прошлые раунды не продались при ставке H (резерв продавца R) — значит рынок
+// даёт примерно H…R, а не цену «такой же машины в хорошем состоянии». Вилка, которая выше якоря более чем в 1.35 раза, опускается к нему.
+// ubid — максимальная ставка в НЕпроданных раундах за последние ~5 мес. (не меньше $800 и не меньше 25% середины вилки — иначе это просто
+// «никто не ставил»). Только понижает, никогда не поднимает.
+function historyAnchor(band, ubid, reserve){
+  const H = Number(ubid) || 0, R = Number(reserve) || 0;
+  if(!band || !(band.mid > 0) || H < 800 || H < band.mid * 0.25) return null;
+  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const A = R > 0 ? clamp(R * 0.95, H * 1.05, H * 1.4) : H * 1.15;
+  if(!(band.mid > A * 1.35)) return null;
+  const r100 = v => Math.round(v / 100) * 100;
+  return {lo:r100(A * 0.75), mid:r100(A * 0.92), hi:r100(A * 1.15), anchor:Math.round(A)};
+}
 function conditionCoef(meta){
   const d1 = String(meta.dmg || "").trim(), d2 = String(meta.dmg2 || "").trim();
   const all = `${d1} / ${d2}`;
@@ -128,6 +178,7 @@ function conditionCoef(meta){
     if(cosmetic1 && !has2) coef = runs ? 1.1 : (noStart ? 0.95 : 1.0);
     else if(/hail/i.test(d1) && !has2) coef = runs ? 1.0 : 0.9;
     else if(!has2) coef = runs ? 1.0 : (noStart ? 0.9 : 0.95);      // один удар
+    else if(severeHit(d1, d2)) coef = runs ? 0.75 : (noStart ? 0.65 : 0.7);   // тяжёлый удар: торец + обе стороны
     else coef = runs ? 0.9 : (noStart ? 0.8 : 0.85);                // две зоны
   }
   const doc = String(meta.doc || "");
@@ -280,5 +331,5 @@ function estimateFromAcv(acv, coef, odometerMi, extra){
   return {lo:round100(mid * 0.85), mid:round100(mid), hi:round100(Math.min(mid * 1.15, a * 0.9))};
 }
 
-module.exports = {mileageFactor, loadGuide, resetGuideCache, matchGuide, conditionCoef, guideBand, fuelClass, normMake, squash,
-  acvRatioFor, acvMileageAdj, acvExtraAdj, acvFuelAdj, repairRatioAdj, nearTotalLossAdj, estimateFromAcv, isTotalDamage};
+module.exports = {isPerformanceTrim, mileageFactor, loadGuide, resetGuideCache, matchGuide, conditionCoef, guideBand, fuelClass, normMake, squash,
+  acvRatioFor, acvMileageAdj, acvExtraAdj, acvFuelAdj, repairRatioAdj, nearTotalLossAdj, estimateFromAcv, isTotalDamage, severeHit, trustedRepair, historyAnchor};

@@ -136,10 +136,30 @@
   function usdApprox(amount, cur){ var u = toUsd(amount, cur); return u != null ? "≈ " + fmtNum(Math.round(u)) + " $" : fmtNum(amount) + " " + String(cur || "").toUpperCase(); }
   // OpenLane (Канада) — дилерский аукцион: текущая ставка → стартовая (не символическая 50 CAD) → цена → средняя цена продаж на OpenLane.
   function olAuction(listing){ var sd = listing && listing.source_data || {}; return {sd:sd, oa:sd.openlane_auction || {}, mv:(sd.openlane_auction || {}).market_value || {}}; }
+  // Рыночная цена OpenLane (CAD): source_data.market_price_* есть у ~75% машин; openlane_auction.market_value почти всегда пустое (09.12.2026).
+  function olMarket(listing){
+    var sd = listing && listing.source_data || {}, mv = (sd.openlane_auction || {}).market_value || {};
+    var avg = Number(sd.market_price_average) || 0, min = Number(sd.market_price_min) || 0, max = Number(sd.market_price_max) || 0;
+    if(!(avg > 0) && Number(mv.average_price) > 0){ avg = Number(mv.average_price); min = Number(mv.min_price) || 0; max = Number(mv.max_price) || 0; }
+    return avg > 0 ? {avg:avg, min:min, max:max} : null;
+  }
+  // Торги прошли (или объявление снято). Итоговой цены продажи у провайдера нет — только последняя ставка.
+  function olEnded(listing){
+    if(!listing) return false;
+    var t = Date.parse(listing.auction_at || "");
+    return !!listing.archived || (!!t && t < Date.now() - 3 * 3600e3);
+  }
+  // Статус по полю vehicle_status: «AMS Not Sold» = не продан на прошлых торгах (новая дата впереди — выставлен повторно).
+  // «In-Transit» НЕ считаем продажей (скорее везут на площадку) — не показываем.
+  function olStatus(listing){
+    var vs = String(((listing && listing.source_data || {}).openlane_auction || {}).vehicle_status || "");
+    if(vs === "AMS Not Sold") return olEnded(listing) ? "notsold" : "relisted";
+    return "";
+  }
   // Канада: нет ни ставки, ни цены — показываем «0 $», а калькулятор работает по введённой ставке (Федор 14.11.2026)
   function caPriceOrZero(listing){
     var pr = listingPrice(listing);
-    if(!pr && CA && listing && !listing.archived) pr = {amount:0, cur:(listing.price && listing.price.currency && listing.price.currency.name) || "cad", label:T("Цена"), zero:true};
+    if(!pr && CA && listing && !listing.archived) pr = {amount:0, cur:(listing.price && listing.price.currency && listing.price.currency.name) || "cad", label:T("Ставок пока нет"), zero:true};
     return pr;
   }
   function isLeasing(listing){ return !CA && !!(listing && listing.is_leasing); }
@@ -149,10 +169,9 @@
     if(CA){
       var o = olAuction(listing), ccur = (listing.price && listing.price.currency && listing.price.currency.name) || "cad";
       var st = Number(o.sd.starting_bid || o.oa.start_price || 0);
-      if(Number(listing.current_bid) > 0 && Number(listing.current_bid) !== st) return {amount:Number(listing.current_bid), cur:ccur, label:T("Текущая ставка")};
+      if(Number(listing.current_bid) > 0 && Number(listing.current_bid) !== st) return {amount:Number(listing.current_bid), cur:ccur, label:T(olEnded(listing) ? "Последняя ставка на торгах" : "Текущая ставка"), bid:true};
       if(st >= 500) return {amount:st, cur:ccur, label:T("Стартовая ставка")};
       if(listing.price && listing.price.price > 0) return {amount:listing.price.price, cur:ccur, label:T("Цена")};
-      if(Number(o.mv.average_price) > 0) return {amount:Math.round(o.mv.average_price), cur:"cad", label:T("Средняя цена продаж")};
       return null;
     }
     var cur = listing.price && listing.price.currency && listing.price.currency.name;
@@ -424,6 +443,8 @@
     renderInfo();
     renderBuy();
     if(CA) loadVpic();
+    if(CA) loadCaResults();
+    if(CA) loadWatch();
     renderBelow();
     renderExtras();
   }
@@ -504,7 +525,7 @@
       + '<h1><span class="lot-head__title" data-no-i18n="true">' + esc(title) + '</span>' + (car.badge ? ' <span class="lot-head__trim" data-no-i18n="true">' + esc(car.badge) + '</span>' : "") + '</h1>'
       + (car.vin ? '<button type="button" class="lot-head__vin" data-copy="' + esc(String(car.vin).toUpperCase()) + '" data-copy-message="' + esc(T("VIN скопирован")) + '" aria-label="' + esc(T("Скопировать VIN")) + '"><span class="lot-head__vin-label">VIN</span><span class="num" data-no-i18n="true">' + esc(String(car.vin).toUpperCase()) + '</span>' + (ART.copy || I.copy) + '</button>' : "")
       + '</div>'
-      + '<div class="lot-head__actions">' + favBtnHtml("lot-icon-btn") + shareHtml + tgBtnHtml() + '</div>'
+      + '<div class="lot-head__actions">' + watchBtnHtml(listing) + favBtnHtml("lot-icon-btn") + shareHtml + tgBtnHtml() + '</div>'
       + '<div class="lot-chips">' + chips + '</div>';
     tgBtnInit();
   }
@@ -1004,6 +1025,9 @@
       var inc = Number(o.oa.bid_increment || o.sd.bid_increment || 0); if(inc > 0) ad += infoRow(T("Шаг ставки"), fmtNum(inc) + " CAD");
       var rs = Number(o.sd.reserve_price || o.oa.reserve_price || 0);
       if(rs > 0) ad += infoRow(T("Резерв продавца"), cadTxt(rs));
+      var olm = olMarket(listing);
+      if(olm && !(Number(o.mv.average_price) > 0)) ad += infoRow(T("Рыночная цена"), (olm.min > 0 && olm.max > 0 ? fmtNum(Math.round(olm.min)) + "–" + fmtNum(Math.round(olm.max)) + " " + ccur + " · " : "") + T("в среднем") + " " + cadTxt(olm.avg));
+      var ols = olStatus(listing); if(ols) ad += infoRow(T("Статус торгов"), T(ols === "notsold" ? "Не продан на торгах" : "Выставлен повторно (не продан ранее)"), "is-warn");
       if(Number(o.mv.average_price) > 0) ad += infoRow(T("Оценка рынка"), fmtNum(Math.round(o.mv.min_price || o.mv.average_price)) + "–" + fmtNum(Math.round(o.mv.max_price || o.mv.average_price)) + " " + ccur + (o.mv.total_sales ? " · " + o.mv.total_sales + " " + plural(o.mv.total_sales, T("продажа"), T("продажи"), T("продаж")) : ""));
       var CONF = {HIGH:"высокая", MEDIUM:"средняя", LOW:"низкая"}; if(Number(o.mv.average_price) > 0 && CONF[o.mv.confidence]) ad += infoRow(T("Точность оценки рынка"), T(CONF[o.mv.confidence]), o.mv.confidence === "HIGH" ? "is-ok" : "");
       var dc = olDamageCost(); if(dc != null) ad += infoRow(T("Оценка ремонта (осмотр)"), dc > 0 ? cadTxt(dc) : T("Не требуется"), dc > 3000 ? "is-warn" : "is-ok");
@@ -1294,7 +1318,7 @@
     h += '<p class="kc__note kc__spec">' + esc(T(FUEL_NAMES[q.fuel] || "Бензин") + (q.eng.l > 0 ? " · " + q.eng.l.toFixed(1).replace(".", ",") + " " + T("л") + (q.eng.src === "vin" ? " (" + T("по VIN") + ")" : "") : (q.isEv ? "" : " · " + T("объём двигателя неизвестен")))) + '</p>';
     // --- первый платёж: сразу после покупки ---
     h += '<section class="kc__grp">' + kcGrpHead("Оплата после покупки", "ставка, сборы и доставка до Клайпеды", kcUsd(payNow), "") + '<ul class="kc__rows">';
-    h += kcRow(pr.label, kcUsd(r.bid), q.cur !== "USD" ? esc(fmtNum(q.amount) + " " + q.cur + " · " + T("курс TD Bank") + " " + kcRate(rates.usdCad)) : "");
+    h += kcRow(q.bd.typed ? T("Ваша ставка") : pr.label, kcUsd(r.bid), q.cur !== "USD" ? esc(fmtNum(q.amount) + " " + q.cur + " · " + T("курс TD Bank") + " " + kcRate(rates.usdCad)) : "");
     h += kcRow("Аукционный сбор", kcUsd(r.auctionFee));
     h += kcRow("Доставка по Канаде", unknownLoc ? esc(T("Уточнить")) : kcUsd(r.dispatch), esc(q.loc && q.loc.name ? caWhere(q.loc) + T("Ближайшая площадка") + ": " + String(q.loc.name).replace(/^(Copart|IAA[AI]?)\s*/i, "") + (q.loc.distKm != null && q.loc.pointSrc !== "province" ? " (≈" + fmtNum(q.loc.distKm) + " " + T("км") + ")" : "") + " → " + T("Монреаль") : T("Город авто в объявлении не указан — доставку по Канаде уточним")), unknownLoc);
     if(r.bankFee) h += kcRow("Комиссия банка TD", kcUsd(r.bankFee));
@@ -1352,6 +1376,61 @@
     if(t.hasAttribute && t.hasAttribute("data-kc-kg")){ kc.kg = String(t.value || "").replace(/[^\d]/g, ""); renderKC(); }
   });
 
+  // Канада: рыночная цена OpenLane и доля ставки от неё (09.12.2026). После торгов это последняя ставка, не подтверждённая продажа.
+  // Прошлые торги этой же машины (другие объявления того же car: архивные раунды) — по чему она уже торговалась (09.12.2026)
+  function olPastRoundsHtml(listing){
+    var car = state.car; if(!car || !Array.isArray(car.listings)) return "";
+    var curId = listing && listing.external && listing.external.id;
+    var rows = car.listings.filter(function(l){
+      if(!l || (l.external && l.external.id) === curId) return false;
+      var t = Date.parse(l.auction_at || ""); return Number.isFinite(t) && t < Date.now();
+    }).sort(function(a, b){ return Date.parse(b.auction_at) - Date.parse(a.auction_at); }).slice(0, 3);
+    if(!rows.length) return "";
+    var loc = uiLang() === "en" ? "en-GB" : uiLang() === "ro" ? "ro-RO" : "ru-RU";
+    var cad = function(v){ var u = toUsd(v, "cad"); return fmtNum(Math.round(v)) + " CAD" + (u != null ? " ≈ " + fmtNum(Math.round(u)) + " $" : ""); };
+    var items = rows.map(function(l){
+      var sd = (l.source_data || {}), st = Number(sd.starting_bid || (sd.openlane_auction || {}).start_price || 0), bid = Number(l.current_bid) || 0;
+      var d = new Date(l.auction_at).toLocaleDateString(loc, {day:"numeric", month:"short"});
+      var txt = bid > 0 && bid > st ? T("Последняя ставка") + ": " + cad(bid) + (st >= 500 ? " · " + T("старт") + " " + fmtNum(st) : "") : T("ставок не было") + (st >= 500 ? " · " + T("старт") + " " + fmtNum(st) + " CAD" : "");
+      return '<li><b>' + esc(d) + '</b> · ' + esc(txt) + '</li>';
+    }).join("");
+    return '<div class="lot-mkt lot-past" data-no-i18n="true"><div class="lot-mkt__row"><span>' + esc(T("Прошлые торги этой машины")) + '</span></div><ul class="lot-past__list">' + items + '</ul>'
+      + '<p class="lot-mkt__sub lot-res__note">' + esc(T("Машина уже выставлялась — это последние ставки прошлых торгов, а не цена продажи.")) + '</p></div>';
+  }
+  function olMarketHtml(listing, pr){
+    var mk = olMarket(listing), out = "";
+    var st = olStatus(listing);
+    if(st === "notsold") out += '<p class="lot-mkt__st">' + esc(T("Не продан на торгах")) + '</p>';
+    else if(st === "relisted") out += '<p class="lot-mkt__st">' + esc(T("Выставлен повторно (не продан ранее)")) + '</p>';
+    if(!mk) return out;
+    var pct = pr && pr.bid && pr.amount > 0 ? Math.round(pr.amount / mk.avg * 100) : 0;
+    var u = toUsd(mk.avg, "cad");
+    var range = mk.min > 0 && mk.max > 0 ? fmtNum(Math.round(mk.min)) + "–" + fmtNum(Math.round(mk.max)) + " CAD" : "";
+    out += '<div class="lot-mkt" data-no-i18n="true"><div class="lot-mkt__row"><span>' + esc(T("Рыночная цена")) + '</span><b class="num">' + (u != null ? fmtNum(Math.round(u)) + " $" : fmtNum(Math.round(mk.avg)) + " CAD") + '</b></div>'
+      + (range ? '<p class="lot-mkt__sub num">' + esc(T("диапазон") + " " + range) + '</p>' : "")
+      + (pct >= 8 && pct < 400 ? '<p class="lot-mkt__pct ' + (pct <= 70 ? "is-low" : pct >= 100 ? "is-high" : "") + '">' + esc(T(olEnded(listing) ? "Последняя ставка" : "Ставка") + " — " + pct + "% " + T("от рынка")) + '</p>' : "")
+      + '</div>';
+    return out;
+  }
+  // Как уходили похожие (последние ставки перед окончанием торгов) — из нашего архива (крон caarchive). Итог продажи провайдер не отдаёт.
+  function loadCaResults(){
+    var car = state.car, listing = state.listing;
+    if(!car || !car.brand || !car.model) return;
+    fetch("/api/catalog?action=caresults&brand=" + encodeURIComponent(car.brand.name) + "&model=" + encodeURIComponent(car.model.name) + (car.year ? "&year=" + car.year : ""))
+      .then(function(r){ return r.json(); }).then(function(d){
+        var box = document.getElementById("caResV1");
+        if(!box || !d || !d.ok || !d.sum || d.sum.withBids < 3 || !d.sum.bid) return;
+        var cad = function(v){ var u = toUsd(v, "cad"); return fmtNum(Math.round(v)) + " CAD" + (u != null ? " ≈ " + fmtNum(Math.round(u)) + " $" : ""); };
+        var b = d.sum.bid, h = '<div class="lot-mkt lot-res"><div class="lot-mkt__row"><span>' + esc(T("Как уходили похожие")) + '</span><b class="num">' + esc(fmtNum(Math.round(b.median)) + " CAD") + '</b></div>'
+          + '<p class="lot-mkt__sub num">' + esc(T("обычно") + " " + fmtNum(b.p25) + "–" + fmtNum(b.p75) + " CAD · " + d.sum.withBids + " " + T("лотов") + (d.scope === "year" ? " · " + T("тот же год ±1") : "")) + '</p>';
+        if(d.sum.ratio) h += '<p class="lot-mkt__sub">' + esc(T("Ставка перед концом торгов — в среднем") + " " + Math.round(d.sum.ratio.median * 100) + "% " + T("от рынка")) + '</p>';
+        var mk = olMarket(listing), pr = listingPrice(listing);
+        if(d.dealReady && d.overall && d.overall.ratio && mk && pr && pr.bid && pr.amount / mk.avg <= d.overall.ratio.p25)
+          h += '<p class="lot-mkt__pct is-low">💎 ' + esc(T("Ставка ниже типичной для таких лотов")) + '</p>';
+        h += '<p class="lot-mkt__sub lot-res__note">' + esc(T("Это последняя ставка перед окончанием торгов, а не подтверждённая цена продажи.")) + '</p></div>';
+        box.innerHTML = h;
+      }).catch(function(){});
+  }
   function renderBuy(){
     var car = state.car, listing = state.listing;
     var pr = caPriceOrZero(listing), mp = pr ? moneyParts(pr.amount, pr.cur) : null;
@@ -1367,12 +1446,14 @@
         : '<div class="lot-price__head"><p class="lot-price__label">' + esc(pr ? pr.label : T(CA ? "Цена" : "Цена в Корее")) + '</p><p class="lot-price__value num" data-no-i18n="true">' + esc(mp ? mp.main : T("По запросу")) + '</p></div>')
       + (mp && mp.sub ? '<p class="lot-price__sub num" data-no-i18n="true">' + esc(mp.sub) + '</p>' : "")
       + (listing && listing.archived ? '<p class="lot-price__sub lot-price__sub--sold">' + esc(T("Объявление снято с продажи")) + '</p>' : "")
+      + (CA ? olMarketHtml(listing, pr) + olPastRoundsHtml(listing) + '<div id="caResV1" data-no-i18n="true"></div>' : "")
       + (listing && listing.price && listing.price.negotiable ? '<p class="lot-price__sub">' + esc(T("Возможен торг")) + '</p>' : "")
       + trendChipHtml(listing)
       + (CA ? caEtaHtml() + '<details class="kc" id="kcV1" hidden></details><p class="kc__top kc__top--bottom" id="kcTopV1" hidden></p>'   // Канада: итог «под ключ» внизу калькулятора, не в шапке цены (Федор 14.11.2026)
              : '<p class="kc__top" id="kcTopV1" hidden></p>' + etaHtml() + '<details class="kc" id="kcV1" hidden></details>')
       + '<div class="lot-price__actions">'
-        + '<button type="button" class="btn btn-primary btn-lg" data-lead>' + esc(T("Написать менеджеру")) + '<span class="btn-chip">' + I.arrR + '</span></button>'
+        + (CA && !olEnded(listing) ? '<button type="button" class="btn btn-primary btn-lg" data-lead-bid>' + esc(T("Хочу эту машину — указать ставку")) + '<span class="btn-chip">' + I.arrR + '</span></button><button type="button" class="btn btn-secondary btn-lg" data-lead>' + esc(T("Написать менеджеру")) + '</button>'
+             : '<button type="button" class="btn btn-primary btn-lg" data-lead>' + esc(T("Написать менеджеру")) + '<span class="btn-chip">' + I.arrR + '</span></button>')
         + encarBtnHtml(listing)
         + '<div class="lot-messengers"><p class="lot-messengers__or">' + esc(T("или напишите в мессенджер")) + '</p><div class="lot-messengers__row" style="grid-template-columns: repeat(2, minmax(0, 1fr))">'
           + '<a href="https://t.me/fedukusa?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener noreferrer nofollow" class="lot-messenger" style="--brand: #229ed9" aria-label="' + esc(T("Написать в Telegram")) + '" data-copy-silent="' + esc(msg) + '"><span class="lot-messenger__icon">' + tgIc + '</span><span class="lot-messenger__name">Telegram</span></a>'
@@ -1387,6 +1468,8 @@
     renderKC();
   }
   document.addEventListener("click", function(e){
+    if(e.target.closest("[data-watch]")){ e.preventDefault(); toggleWatch(); return; }
+    if(e.target.closest("[data-lead-bid]")){ e.preventDefault(); openLeadModal("bid"); return; }
     if(e.target.closest("[data-lead]")){ e.preventDefault(); openLeadModal(); return; }
     var tg = e.target.closest("[data-copy-silent]");
     if(tg && navigator.clipboard) navigator.clipboard.writeText(tg.getAttribute("data-copy-silent")).then(function(){ toast(T("Текст заявки скопирован, вставьте его в чат")); }).catch(function(){});
@@ -1926,14 +2009,84 @@
     if(modal) return modal;
     modal = document.createElement("div"); modal.className = "lot-modal"; modal.hidden = true;
     modal.innerHTML = '<div class="lot-modal__card"><button type="button" class="sheet-close lot-modal__close" data-close aria-label="' + esc(T("Закрыть")) + '">' + I.x + '</button><h3 class="lot-modal__title">' + esc(T("Написать менеджеру")) + '</h3><p class="lot-modal__car" id="catLeadCarLineV1" data-no-i18n="true"></p>'
-      + '<form id="catLeadFormV1" novalidate class="lot-modal__form"><input class="cf-input" name="name" type="text" autocomplete="name" placeholder="' + esc(T("Ваше имя")) + '" required><input class="cf-input" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="' + esc(T("Телефон или Telegram")) + '" required><input name="hp_website" type="text" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><button type="submit" class="btn btn-primary btn-lg w-full">' + esc(T("Оставить заявку")) + '</button><small class="lot-modal__msg" id="catLeadMsgV1"></small></form></div>';
+      + '<form id="catLeadFormV1" novalidate class="lot-modal__form"><input class="cf-input" name="name" type="text" autocomplete="name" placeholder="' + esc(T("Ваше имя")) + '" required><input class="cf-input" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="' + esc(T("Телефон или Telegram")) + '" required><input class="cf-input" name="maxbid" type="text" inputmode="numeric" autocomplete="off" placeholder="' + esc(T("Максимальная ставка, CAD")) + '" hidden><input name="hp_website" type="text" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><button type="submit" class="btn btn-primary btn-lg w-full">' + esc(T("Оставить заявку")) + '</button><small class="lot-modal__msg" id="catLeadMsgV1"></small></form></div>';
     document.body.appendChild(modal);
     modal.addEventListener("click", function(e){ if(e.target === modal || e.target.closest("[data-close]")) closeLeadModal(); });
     modal.querySelector("#catLeadFormV1").addEventListener("submit", submitLead);
     return modal;
   }
-  function openLeadModal(){
+  // ============ «Напоминать о торгах в Telegram» (Канада): подписка kind=lot, lot_id = "ca-<id машины>" — как «Следить за лотом» у Copart/IAAI ============
+  var AL_TOKEN = "apexAlertTokenV1", watching = false, watchPoll = null;
+  function alToken(){ try{ return localStorage.getItem(AL_TOKEN) || ""; }catch(e){ return ""; } }
+  function alTokenSet(t){ try{ localStorage.setItem(AL_TOKEN, t); }catch(e){} }
+  function alApi(url, body){
+    var o = body ? {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify(body)} : {};
+    return fetch(url, o).then(function(r){ return r.json().catch(function(){ return {}; }); }).then(function(j){
+      if(!j || j.ok === false) throw new Error((j && j.error) || "fail");
+      return j;
+    });
+  }
+  function watchId(){ return state.car ? "ca-" + state.car.id : ""; }
+  function paintWatch(){
+    document.querySelectorAll("[data-watch]").forEach(function(b){
+      b.classList.toggle("is-on", watching);
+      b.setAttribute("aria-pressed", watching ? "true" : "false");
+      var full = T(watching ? "Перестать следить за лотом" : "Следить за лотом");
+      b.setAttribute("title", full); b.setAttribute("aria-label", full);
+      var f = b.querySelector(".lF"), sh = b.querySelector(".lS");
+      if(f) f.textContent = T(watching ? "Не следить" : "Следить за лотом");
+      if(sh) sh.textContent = T(watching ? "Не следить" : "Следить");
+    });
+  }
+  // Кнопка «Следить за лотом» в шапке машины (как на лотах США): уведомления в Telegram — день торгов, за час, за 15 минут, итог
+  function watchBtnHtml(listing){
+    if(!CA || olEnded(listing)) return "";
+    var bell = '<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+    var t = T("Следить за лотом");
+    return '<button type="button" class="lot-watch-btn" data-watch aria-pressed="false" title="' + esc(t) + '" aria-label="' + esc(t) + '">' + bell + '<span class="lF">' + esc(t) + '</span><span class="lS">' + esc(T("Следить")) + '</span></button>';
+  }
+  function loadWatch(){
+    var t = alToken(); if(!t || !CA) return;
+    alApi("/api/auctions?action=alertstatus&token=" + encodeURIComponent(t)).then(function(st){
+      watching = !!(st.exists && (st.subs || []).some(function(x){ return x.kind === "lot" && x.lot_id === watchId(); }));
+      paintWatch();
+    }).catch(function(){});
+  }
+  function watchEnsureLink(){
+    var t = alToken();
+    var make = function(){ return alApi("/api/auctions?action=alertlink", {lang:uiLang()}).then(function(r){ alTokenSet(r.token); return {token:r.token, bound:false, url:r.url}; }); };
+    if(!t) return make();
+    return alApi("/api/auctions?action=alertstatus&token=" + encodeURIComponent(t)).then(function(st){ return st.exists ? {token:t, bound:!!st.bound, url:st.url || ""} : make(); }, function(){ return make(); });
+  }
+  function toggleWatch(){
+    var id = watchId(); if(!id || !state.car) return;
+    if(watching){
+      alApi("/api/auctions?action=alertdellot", {token:alToken(), lot_id:id}).then(function(){ watching = false; paintWatch(); toast(T("Напоминания отключены")); })
+        .catch(function(){ toast(T("Не удалось. Попробуйте позже.")); });
+      return;
+    }
+    var oa = olAuction(state.listing).oa, ends = oa.ends_at || (state.listing && state.listing.auction_at) || "";
+    watchEnsureLink().then(function(link){
+      return alApi("/api/auctions?action=alertsub", {token:link.token, kind:"lot", lots:[{id:id, title:titleOf(state.car, state.listing), saleDate:ends, vin:state.car.vin || ""}]}).then(function(res){
+        watching = true; paintWatch();
+        if(link.bound || res.bound){ toast(T("Готово — напомним о торгах в Telegram")); return; }
+        toast(T("Осталось нажать Start в Telegram — тогда придёт подтверждение и напоминания."));
+        if(link.url){ try{ window.open(link.url, "_blank", "noopener"); }catch(e){} }
+        clearInterval(watchPoll); var until = Date.now() + 5 * 60e3;
+        watchPoll = setInterval(function(){
+          if(Date.now() > until){ clearInterval(watchPoll); return; }
+          alApi("/api/auctions?action=alertstatus&token=" + encodeURIComponent(link.token)).then(function(st){ if(st.bound){ clearInterval(watchPoll); toast(T("Telegram подключён — напоминания включены")); } }).catch(function(){});
+        }, 3000);
+      });
+    }).catch(function(e){ toast(T(e && e.message === "limit" ? "Слишком много подписок (максимум 100)" : "Не удалось включить напоминания. Попробуйте позже.")); });
+  }
+  var leadBidMode = false;
+  function openLeadModal(mode){
     var mo = ensureModal(), line = mo.querySelector("#catLeadCarLineV1");
+    leadBidMode = mode === "bid";
+    var mb = mo.querySelector("[name=maxbid]"), ttl = mo.querySelector(".lot-modal__title");
+    if(mb){ mb.hidden = !leadBidMode; mb.value = leadBidMode && kc.bid ? String(kc.bid) : ""; }
+    if(ttl) ttl.textContent = T(leadBidMode ? "Хочу эту машину" : "Написать менеджеру");
     if(line) line.textContent = titleOf(state.car, state.listing) + (state.car.badge ? " " + state.car.badge : "");
     var form = mo.querySelector("#catLeadFormV1"); form.reset(); form.hidden = false;
     var ok = mo.querySelector(".lot-modal__ok"); if(ok) ok.remove();
@@ -1946,9 +2099,20 @@
     var form = e.target, msg = document.getElementById("catLeadMsgV1");
     var name = form.name.value.trim(), phone = form.phone.value.trim();
     if(name.length < 2 || phone.length < 5){ if(msg) msg.textContent = T("Укажите имя и контакт для связи"); return; }
+    var maxBid = leadBidMode ? Number(String(form.maxbid.value || "").replace(/[^\d]/g, "")) : 0;
+    if(leadBidMode && !(maxBid > 0)){ if(msg) msg.textContent = T("Укажите максимальную ставку"); return; }
     var btn = form.querySelector("button[type=submit]"); btn.disabled = true;
     var car = state.car, listing = state.listing;
-    fetch("/api/auctions?action=lead", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({name:name, phone:phone, hp_website:form.hp_website.value, source:(CA ? "Авто из Канады (OpenLane)" : "Каталог Encar"), vin:car.vin || "", page:location.href, comment:"Каталог Encar " + (car.id || "") + ": " + titleOf(car, listing) + (listing && listing.odometer ? " — " + fmtNum(listing.odometer) + " км" : "")})})
+    var bidNote = "";
+    if(leadBidMode){
+      bidNote = " | " + T("Макс. ставка") + ": " + fmtNum(maxBid) + " CAD";
+      try{                                  // итог «под ключ» при этой ставке (подставляем во «Ваша ставка», считаем, возвращаем как было)
+        var keep = kc.bid; kc.bid = String(maxBid); var qq = caQuote(); kc.bid = keep;
+        if(qq && qq.totalUsd) bidNote += " | " + T("Под ключ при этой ставке") + " ≈ " + fmtNum(qq.totalUsd) + " $" + ((qq.noEngine || (qq.r && qq.r.dispatchUnknown)) ? " (" + T("без части расходов") + ")" : "");
+      }catch(err){}
+      var oe = olAuction(listing).oa.ends_at || (listing && listing.auction_at); if(oe) bidNote += " | " + T("Окончание торгов") + ": " + oe;
+    }
+    fetch("/api/auctions?action=lead", {method:"POST", headers:{"content-type":"application/json"}, body:JSON.stringify({name:name, phone:phone, hp_website:form.hp_website.value, source:(CA ? (leadBidMode ? "Авто из Канады — хочу купить (макс. ставка)" : "Авто из Канады (OpenLane)") : "Каталог Encar"), vin:car.vin || "", page:location.href, comment:"Каталог Encar " + (car.id || "") + ": " + titleOf(car, listing) + (listing && listing.odometer ? " — " + fmtNum(listing.odometer) + " км" : "") + bidNote})})
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){ return r.ok && d.ok; }); }).catch(function(){ return false; })
       .then(function(ok){
         if(ok){ form.hidden = true; var div = document.createElement("div"); div.className = "lot-modal__ok"; div.innerHTML = "<b>" + esc(T("Заявка отправлена!")) + "</b><span>" + esc(T("Мы свяжемся с вами в ближайшее время.")) + "</span>"; form.closest(".lot-modal__card").appendChild(div); }

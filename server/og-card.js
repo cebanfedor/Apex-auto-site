@@ -65,14 +65,22 @@ function balanced(text, size, maxW, maxLines, bold){
   return best;
 }
 
+// 08.12.2026 (превью «авто в пути»: фото не подтянулось): resvg НЕ умеет WebP (рисует пустоту), а фото из админки лежат в Supabase Storage как .webp.
+// Для публичных файлов Storage берём «render»-версию и просим JPEG (заголовок Accept без webp) — Supabase отдаёт JPEG 1200 px.
+// Остальные источники тоже просим без webp; если всё равно пришёл webp — лучше без фото, чем пустой кадр.
+function supaRender(url){
+  const m = String(url).match(/^(https:\/\/[a-z0-9-]+\.supabase\.co)\/storage\/v1\/object\/public\/(.+?)(\?.*)?$/i);
+  return m ? `${m[1]}/storage/v1/render/image/public/${m[2]}?width=1200&quality=80` : url;
+}
 async function fetchImage(url, timeoutMs = 6000){
   if(!/^https:\/\//i.test(String(url || ""))) return null;
+  url = supaRender(url);
   const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try{
-    const r = await fetch(url, {signal:ctrl.signal, headers:{"user-agent":"Mozilla/5.0 (compatible; ApexAuto-OG/1.0)", accept:"image/*"}});
+    const r = await fetch(url, {signal:ctrl.signal, headers:{"user-agent":"Mozilla/5.0 (compatible; ApexAuto-OG/1.0)", accept:"image/jpeg,image/png;q=0.9,image/*;q=0.1"}});
     if(!r.ok) return null;
     const type = String(r.headers.get("content-type") || "").split(";")[0];
-    if(!/^image\/(jpeg|png|webp)$/.test(type)) return null;
+    if(!/^image\/(jpeg|png)$/.test(type)) return null;
     const buf = Buffer.from(await r.arrayBuffer());
     if(buf.length < 2000 || buf.length > 6e6) return null;
     const fixed = type === "image/jpeg" ? upright(buf) : null;

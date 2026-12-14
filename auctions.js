@@ -378,6 +378,8 @@
     if(st && st.value) add(`${L("Штат / провинция")}: ${byId("filterStateV2")?.value || st.value}`, () => { clear(st, byId("filterStateV2")); });
     boxes("lotStatus", "Статус лота");
     boxes("saleStatus", "Статус продажи");
+    if(form.querySelector('input[name="deal"]:checked')) add("💎 " + L("Выгодные лоты"), () => { form.querySelector('input[name="deal"]').checked = false; });
+    boxes("dealType", "Выгодные");
     const d1 = val("auctionDateFrom"), d2 = val("auctionDateTo");
     if(d1 || d2) add(`${L("Дата аукциона")}: ${d1 || "…"} – ${d2 || "…"}`, () => { clear(form.elements.auctionDateFrom, form.elements.auctionDateTo); document.querySelectorAll(".dateQuickV2 button.active").forEach(b => b.classList.remove("active")); });
     return chips;
@@ -780,7 +782,7 @@ function alertable(lot){
     const form = $("#auctionFiltersForm");
     const params = new URLSearchParams(new FormData(form));
     // Мультивыбор (топливо, статус лота): чекбоксы одного имени → «4,3» одним параметром.
-    for(const name of ["fuel", "lotStatus", "body", "vehicleType", "drive", "transmission", "cylinders", "color", "sellerKind", "country", "condition", "saleStatus"]){
+    for(const name of ["fuel", "lotStatus", "body", "vehicleType", "drive", "transmission", "cylinders", "color", "sellerKind", "country", "condition", "saleStatus", "dealType"]){
       const vals = params.getAll(name).filter(Boolean);
       params.delete(name);
       if(vals.length) params.set(name, vals.join(","));
@@ -1305,6 +1307,7 @@ function alertable(lot){
     bell:'<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 7.5H4c0-1 2-2.5 2-7.5z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     bellOff:'<path d="M6 9a6 6 0 0 1 9.4-4.9M18 9c0 5 2 6.5 2 7.5H7M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/>',
     star:'<path d="M12 4l2.3 4.9 5.2.7-3.8 3.7.9 5.2L12 16.7 7.4 18.2l.9-5.2L4.5 9.6l5.2-.7z"/>',
+    trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
     vin:'<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M6 10v4M9 10v4M12 10v4M15 10v4M18 10v4"/>',
     zoom:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4M11 8v6M8 11h6"/>',
     play:'<circle cx="12" cy="12" r="9"/><path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none"/>',
@@ -1404,6 +1407,28 @@ function alertable(lot){
     const pace = lot.auction === "iaai" ? 30 : 60;
     const win = lot.timed ? 90 * 60e3 : (run > 0 ? Math.min(3 * 3600e3, (run * pace * 1.3 + 600) * 1000) : 3 * 3600e3);
     return Date.now() > t + win;
+  }
+  // 13.12.2026 (Федор, BMW X3 M Competition Copart 95628975: торги 6 мар., не продан, а на странице «Текущая ставка», «Сколько ставить» и «есть риск переплатить»):
+  // у лота с прошедшими торгами (не продан / ждём результат / Timed закрыт) нет «текущей ставки» и нечего планировать.
+  // 13.12.2026 (Федор): на КАЖДОМ лоте из архива (продан / торги прошли) заметная кнопка «Удалить историю VIN» —
+  // человек ищет свой VIN в Google, попадает на страницу машины и просит убрать историю (заявка менеджеру, см. /vin-remove).
+  // 14.12.2026: на ПК кнопка стоит в правой колонке под карточкой «Продано» (cls dDelVinCalcV1), на телефоне — в шапке (dDelVinHdrV1).
+  function delVinHtml(lot, cls){
+    const v = String(lot.vin || "").toUpperCase();
+    if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(v)) return "";
+    const st = lotSaleState(lot);
+    if(!(st.isSold || st.notSold || lotAuctionEnded(lot))) return "";
+    const hint = escapeHtml(L("Скрыть торги и продажи этой машины на сайте"));
+    return `<div class="dDelVinRowV1 ${cls}"><a class="dDelVinBtnV1" href="/vin-remove?vin=${escapeHtml(v)}${window.APEX_LANG === "ro" || window.APEX_LANG === "en" ? "&lang=" + window.APEX_LANG : ""}" rel="nofollow" title="${hint}">${dbIco("trash")}<span>${L("Удалить историю VIN")}</span></a><small>${hint}</small></div>`;
+  }
+  function lotAuctionEnded(lot){
+    if(!lot) return false;
+    const st = lotSaleState(lot);
+    if(st.notSold) return true;
+    const t = lot.auctionDate ? new Date(lot.auctionDate).getTime() : NaN;
+    if(!Number.isFinite(t) || t > Date.now()) return false;
+    if(lot.timed) return t < Date.now() - 90 * 60e3;
+    return auctionOver(lot);
   }
   function dbLive(lot){
     const s = String(lot.statusName || lot.lotStatus || "").toLowerCase();
@@ -1701,6 +1726,25 @@ function alertable(lot){
     return {isSold, finalBid, onApproval, notSold, highBid};
   }
 
+  // «Выгодные лоты» (08.12.2026): метка на фото и причина. lot.deal = {mask, pct, lo, hi} приходит из поиска (api_lots.deal_*), только у ближайших торгов.
+  const DEAL_BITS = {buynow:1, bid:2, acv:4, reserve:8, light:16, arch:32};
+  const DEAL_WHY = {buynow:"Buy Now ниже ориентира", bid:"Ставка сильно ниже ориентира", reserve:"Резерв продавца ниже ориентира", arch:"Дешевле похожих проданных", acv:"Большой запас до ACV", light:"Лёгкий ремонт при низкой цене"};
+  function dealReasons(lot){
+    const m = Number(lot && lot.deal && lot.deal.mask) || 0;
+    return ["buynow", "bid", "reserve", "arch", "acv", "light"].filter(k => m & DEAL_BITS[k]).map(k => L(DEAL_WHY[k]));
+  }
+  function dealBadge(lot){
+    const r = dealReasons(lot);
+    if(!r.length) return "";
+    return `<span class="dbDealTagV1" title="${escapeHtml(r.join("; "))}">💎 ${L("Выгодно")}</span>`;
+  }
+  function dealLine(lot){
+    const r = dealReasons(lot);
+    if(!r.length) return "";
+    const d = lot.deal || {};
+    const ref = d.lo > 0 && d.hi > 0 ? ` · ${L("Ориентир")} ${money(d.lo)}–${money(d.hi)}` : "";
+    return `<div class="dbDealLineV1"><b>${escapeHtml(r.slice(0, 2).join(" · "))}</b>${ref}</div>`;
+  }
   function renderCard(lot, idx){
     const title = lotTitle(lot);
     const [liveLabel, liveTone] = dbLive(lot);
@@ -1733,6 +1777,7 @@ function alertable(lot){
           ${lot.image ? `<img src="${escapeHtml(cardImg(lot.image))}" data-full="${escapeHtml(lot.image)}" alt="${escapeHtml(title)}" ${idx < 2 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async" class="dbSlideImg">` : `<span class="dbNoPhoto">${L("Нет фото")}</span>`}
         </a>
         ${exportBan(lot) ? `<span class="dbExportTagV1">${L("Экспорт запрещён")}</span>` : ""}
+        ${dealBadge(lot)}
         <span class="dbBadgesRowV3"><span class="dbAuc">${escapeHtml(lot.auction.toUpperCase())}</span>${caFlagBadge(lot)}${hasVideo(lot) ? `<span class="dbVideoBadgeV3">▶ ${L("Видео")}</span>` : ""}</span>
         <span class="dbPhotoCount">1/${escapeHtml(String(photos))}</span>
         ${photos > 1 ? `<span class="dbPhotoBarV1" aria-hidden="true"><i style="width:${(100 / photos).toFixed(3)}%"></i></span>` : ""}
@@ -1746,7 +1791,7 @@ function alertable(lot){
         <div class="dbMobMetaV1">
           <span class="dbMobDateV1${lot.auctionDate ? "" : " dbNoDateV1"}">${dbIco("calendar")}${escapeHtml(dbDate(lot.auctionDate))}${(() => { if(!isSold) return ""; const ago = timeAgoRu(lot.auctionDate); return ago ? ` <i class="dAgoV1">${escapeHtml(ago)}</i>` : ""; })()}</span>
           <div class="dbMobPanelV1">
-          ${Number(priceVal) > 0 || lot.auctionDate || isSold ? `<span class="dbMobPriceV1">${L(priceLabel)}: <b>${Number(priceVal) > 0 ? price : isSold ? L(bidExistsUnknown(lot) ? "цена уточняется" : "ставок не было") : L("ставок пока нет")}</b></span>` : ""}
+          ${Number(priceVal) > 0 || lot.auctionDate || isSold ? `<span class="dbMobPriceV1">${L(priceLabel)}: <b>${Number(priceVal) > 0 ? price : isSold ? L(bidExistsUnknown(lot) ? "цена не опубликована" : "ставок не было") : L("ставок пока нет")}</b></span>` : ""}
           ${Number(lot.sellerReserve) > 0 && !isSold ? `<span class="dbMobReserveV1">${L("Резерв продавца")}: <b>${findCanadaLocation(lot) ? moneyCad(lot.sellerReserve) : money(lot.sellerReserve)}</b></span>` : ""}
           <div class="dbForecastV1 dbMobForecastV1" data-forecast="${escapeHtml(lot.id)}"${forecastPending(lot) ? ' data-pending="1"><span class="dbForecastSkelV1"></span>' : " hidden>"}</div>
           </div>
@@ -1791,10 +1836,11 @@ function alertable(lot){
           })()}
           ${liveLabel ? `<span class="dbLive ${liveTone}">${dbIco("clock")}${escapeHtml(liveLabel)}</span>` : ""}
         </div>
+        ${dealLine(lot)}
         <div class="dbPriceWrap">
           <div class="dbPriceBox${isSold ? " dbPriceSold" : ""}">
             <span>${priceLabel}</span>
-            ${Number(priceVal) > 0 ? `<b>${price}</b>` : isSold ? `<b class="dbNoBidV1">${L(bidExistsUnknown(lot) ? "цена уточняется" : "ставок не было")}</b>` : `<b class="dbNoBidV1">${L("ставок пока нет")}</b>`}
+            ${Number(priceVal) > 0 ? `<b>${price}</b>` : isSold ? `<b class="dbNoBidV1">${L(bidExistsUnknown(lot) ? "цена не опубликована" : "ставок не было")}</b>` : `<b class="dbNoBidV1">${L("ставок пока нет")}</b>`}
             ${(() => {
               if(isSold) return "";
               const b = budgetValue();
@@ -1860,9 +1906,13 @@ function alertable(lot){
     const cornerHit = /\bfront end\b/.test(String(lot.primaryDamage || "").toLowerCase()) && /\b(left|right) front\b/.test(String(lot.secondaryDamage || "").toLowerCase())
       || /\brear end\b/.test(String(lot.primaryDamage || "").toLowerCase()) && /\b(left|right) rear\b/.test(String(lot.secondaryDamage || "").toLowerCase());
     const multiDmg = !cornerHit && (/&|,|\band\b|\+/.test(dmgTxt) || (lot.secondaryDamage && lot.secondaryDamage !== "-" && !/unknown|none|normal/.test(String(lot.secondaryDamage).toLowerCase())));
+    // тяжёлый удар: торец + обе стороны (зеркалит severeHit в server/price-guide.js)
+    const pdl = String(lot.primaryDamage || "").toLowerCase(), sdl = String(lot.secondaryDamage || "").toLowerCase();
+    const bothSides = s => /left\s*(&|and|\/)\s*right|both sides?/.test(s), endZone = s => /\b(front|rear) end\b/.test(s);
+    const severeHit = (bothSides(pdl) && endZone(sdl)) || (bothSides(sdl) && endZone(pdl));
     let cq = "mid";
     if(ci.tone === "good" && !heavyDmg && !multiDmg) cq = "good";
-    else if(ci.tone === "bad" || heavyDmg) cq = "poor";
+    else if(ci.tone === "bad" || heavyDmg || severeHit) cq = "poor";
     cp.set("cq", cq);
     // Данные для «ориентира ставки» (формула: база × K × коэффициент состояния считается на сервере).
     const dParts = String(lot.damage || "").split(/\s+\/\s+/);
@@ -1904,6 +1954,14 @@ function alertable(lot){
     if(Number(lot.sellerReserve) > 0) cp.set("reserve", String(toUsd(lot.sellerReserve)));
     const maxHistBid = Array.isArray(lot.priceHistory) ? Math.max(0, ...lot.priceHistory.map(h => Number(h && h.bid) || 0)) : 0;
     if(maxHistBid > 0) cp.set("histbid", String(toUsd(maxHistBid)));
+    // 08.12.2026 (Федор, Camry 2026 IAAI 46171161): якорь по прошлым торгам ЭТОЙ машины — макс. ставка в НЕпроданных раундах за ~5 мес.
+    // (не текущий раунд). Сервер опускает слишком высокий ориентир к диапазону «ставка…резерв» (priceGuide.historyAnchor).
+    if(Array.isArray(lot.priceHistory)){
+      const nowMs = Date.now();
+      const ub = Math.max(0, ...lot.priceHistory.filter(h => h && !h.current && /not.?sold|unsold/i.test(String(h.status || "")) && Number(h.bid) > 0
+        && (!h.date || (Date.parse(h.date) <= nowMs && nowMs - Date.parse(h.date) < 150 * 864e5))).map(h => Number(h.bid) || 0));
+      if(ub >= 800) cp.set("ubid", String(toUsd(ub)));
+    }
     if(lot.stateCode) cp.set("state", String(lot.stateCode).slice(0, 10));
     if(lot.location) cp.set("loc", String(lot.location).slice(0, 80));
     return cp;
@@ -2517,7 +2575,7 @@ function alertable(lot){
   // «Ход конём»: дефолтная страница — витрина по типам техники (как BidCars).
   // Любой поиск/фильтр/вкладка выключает витрину (exitDiscovery) и показывает
   // полноценную выдачу.
-  const SHOWCASE_TYPES = [[1, "Автомобили"], [2, "Мотоциклы"], [5, "Квадроциклы (ATV)"], [7, "Спецтехника"], [12, "Водный транспорт"]]; // «Грузовики» убраны из витрины 14.09.2026 — лишний раздел
+  const SHOWCASE_TYPES = [[1, "Автомобили"], [2, "Мотоциклы"], [5, "Квадроциклы (ATV)"], [70, "Лодки"], [71, "Гидроциклы"]]; // «Грузовики» убраны из витрины 14.09.2026 — лишний раздел
   // Компактная карточка витрины: фото сверху, несколько в ряд (как BidCars)
   function renderShowcaseCard(lot, eager){
     const title = lotTitle(lot);
@@ -3036,6 +3094,12 @@ function alertable(lot){
     }catch(e){ try{ sessionStorage.removeItem(SNAP_KEY); }catch(_){} }
   }
   // Быстрая кнопка «Timed аукцион» = фильтр «Статус продажи: Timed» одним кликом (тот же серверный фильтр, что в панели фильтров).
+  // Быстрая кнопка «💎 Выгодные» = флажок «Только выгодные» (deal=1) + сортировка «Самые выгодные»
+  function syncQuickDeal(){
+    const btn = document.getElementById("quickDealV1"); if(!btn) return;
+    const on = !!document.querySelector('#auctionFiltersForm input[name="deal"]:checked');
+    btn.classList.toggle("active", on); btn.setAttribute("aria-pressed", on ? "true" : "false");
+  }
   function syncQuickTimed(){
     const btn = document.getElementById("quickTimedV1"); if(!btn) return;
     const on = [...document.querySelectorAll('input[name="saleStatus"]:checked')].map(x => x.value).join(",") === "timed";
@@ -3143,7 +3207,7 @@ function alertable(lot){
     }finally{
       if(reqId === state.loadSeq){
         state.loading = false;
-        syncQuickTimed(); try{ window.syncQuickChips && window.syncQuickChips(); }catch(_){}
+        syncQuickTimed(); syncQuickDeal(); try{ window.syncQuickChips && window.syncQuickChips(); }catch(_){}
         if(!append){ try{ msApi.refreshFacets && msApi.refreshFacets(); }catch(e){} }
         clearTimeout(state.dimTimer);
         $("#auctionCards").classList.remove("lotsRefreshingV1");
@@ -3322,7 +3386,7 @@ function alertable(lot){
     const reserveSlack = Math.min(200, (Number(lot.sellerReserve) || 0) * 0.03);
     const reserveMet = Number(lot.currentBid) > 0 && Number(lot.sellerReserve) > 0 && Number(lot.currentBid) >= Number(lot.sellerReserve) - reserveSlack;
     // isSold теперь всегда уходит в отдельный calcSoldCardV1 (см. ниже) — эта метка только для активных торгов.
-    const bidLabel = liveEnded ? "Последняя ставка в данных" : timedEnded ? "Ставка на закрытии Timed" : isLive ? "Ставка на торгах" : "Текущая ставка";
+    const bidLabel = _st.notSold ? "Последняя ставка" : liveEnded ? "Последняя ставка в данных" : timedEnded ? "Ставка на закрытии Timed" : isLive ? "Ставка на торгах" : "Текущая ставка";
     const kind = vehicleKind(lot);
     const fuelVal = mapFuel(lot.fuel, false, lot);
     const engL = numberFromEngine(lot.engine);
@@ -3345,14 +3409,15 @@ function alertable(lot){
     const banned = exportBan(lot);
     const noCalc = !!banned || water;
     return `<aside class="lotCalcV2${noCalc ? " calcBannedV1" : ""}">
-      ${_st.notSold ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L("Торги завершены — лот не продан")}${_st.highBid > 0 ? ` · ${L("Наивысшая ставка")}: <b>${fmtBid(_st.highBid)}</b>` : ""}</span></div>` : ""}
+      ${_st.notSold ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L("Торги завершены — лот не продан")}${_st.highBid > 0 ? ` · ${L("Наивысшая ставка")}: <b>${fmtBid(_st.highBid)}</b>` : ""}${lot.auctionDate ? `<br><small>${L("Дата аукциона")}: ${escapeHtml(dbDate(lot.auctionDate, true))}${timeAgoRu(lot.auctionDate) ? ` · ${escapeHtml(timeAgoRu(lot.auctionDate))}` : ""}</small>` : ""}</span></div>` : ""}
+      ${!isSold ? delVinHtml(lot, "dDelVinCalcV1") : ""}
       ${isSold ? `
       <div class="calcSoldCardV1">
         <span>${L(lotSaleState(lot).onApproval ? "На утверждении" : (effectiveFinalBid ? "Продано" : "Торги прошли"))}</span>
         ${effectiveFinalBid ? `
         <b id="soldFinalV1">${fmtBid(effectiveFinalBid)}</b>
         ${isCa ? `<i id="soldUsdHintV1">≈ ${money(Math.round(effectiveFinalBid * calc.cadUsd))}</i>` : ""}
-        ` : `<b id="soldFinalV1" class="soldFinalUnknownV1">${L(bidExistsUnknown(lot) ? "Итоговая цена уточняется" : "Ставок не было")}</b>`}
+        ` : `<b id="soldFinalV1" class="soldFinalUnknownV1">${L(bidExistsUnknown(lot) ? "Цена не опубликована" : "Ставок не было")}</b>`}
         ${(() => {
           if(!lot.auctionDate) return "";
           const ago = timeAgoRu(lot.auctionDate);
@@ -3360,6 +3425,7 @@ function alertable(lot){
         })()}
         ${lot.buyerCountry ? `<div class="soldDateV1"><small>${L("Страна покупателя")}</small><b>${buyerCountryHtml(lot.buyerCountry)}</b></div>` : ""}
       </div>
+      ${delVinHtml(lot, "dDelVinCalcV1")}
 ` : `
       <div class="calcTopV2">
         ${isLive ? `<div class="calcLiveBadgeV1"><span class="calcLiveDotV1"></span>${L("Идут торги")}</div>` : ""}
@@ -3560,7 +3626,7 @@ function alertable(lot){
     const box = document.getElementById("bidPlanV1");
     if(!box || state.selectedLot !== lot) return;
     const band = bidPlanBand(lot);
-    if(!band){ box.hidden = true; return; }
+    if(!band || lotAuctionEnded(lot)){ box.hidden = true; return; }
     const cur = Number(document.getElementById("lotBidInput")?.value) || Number(lot.currentBid) || 0;
     const max = Math.max(2000, Math.ceil(Math.max(band.hi * 1.6, cur * 1.3) / 500) * 500);
     const mid = Math.round((band.lo + band.hi) / 2 / 50) * 50;
@@ -3856,6 +3922,16 @@ function alertable(lot){
     const ic = iconOverride || toneIcon(t);
     return `<div class="dRowV2"><span class="dRowLbl">${escapeHtml(L(label))}</span><span class="dRowVal dTone-${t}"><span class="dValUnit">${dbIco(ic)}<span>${escapeHtml(L(value))}</span></span></span></div>`;
   }
+  // 08.12.2026: оценка ремонта из фида у разбитых лотов часто неполная (Camry 2026: удар спереди + обе стороны, «ремонт $2 450» при ACV $43 465).
+  // Зеркалит trustedRepair в server/price-guide.js: тяжёлый удар и ремонт <15% ACV (или <$4 000 без ACV).
+  function repairLooksLow(lot){
+    const r = Number(lot.repairCost) || 0, a = Number(lot.estimatedRetailValue) || 0;
+    if(!(r > 0)) return false;
+    const p = String(lot.primaryDamage || "").toLowerCase(), q = String(lot.secondaryDamage || "").toLowerCase();
+    const both = x => /left\s*(&|and|\/)\s*right|both sides?/.test(x), end = x => /\b(front|rear) end\b/.test(x);
+    const severe = (both(p) && end(q)) || (both(q) && end(p)) || /all over|roll ?over|undercarriage|frame|strip/.test(p + " " + q);
+    return severe && (a > 0 ? r < a * 0.15 : r < 4000);
+  }
   function dPlain(label, valueHtml, iconName, tone){
     if(valueHtml == null || valueHtml === "") return "";
     const inner = iconName ? `<span class="dValUnit">${dbIco(iconName)}<span>${valueHtml}</span></span>` : valueHtml;
@@ -4085,6 +4161,22 @@ function alertable(lot){
     document.body.classList.add("lbOpenV1");
     renderLightbox();
     el.focus({preventScroll:true});
+  }
+  // 14.12.2026 (Федор: «нажал мимо фотографии — не закрывается»): <img> занимает 92vw×82vh с object-fit:contain, поэтому пустые поля
+  // по бокам фото — это тоже <img>, а не подложка. Считаем реальную рамку отрисованного снимка и закрываем, если клик за её пределами.
+  function lbClickedOutside(e){
+    if(lb.zoom > 1) return false;
+    const t = e.target;
+    if(!t || !t.classList) return false;
+    if(t.id === "lotLightbox" || t.id === "lbStage" || t.classList.contains("lbTopV1")) return true;
+    if(t.classList.contains("lbPhotoV1")){
+      const r = t.getBoundingClientRect(), nw = t.naturalWidth, nh = t.naturalHeight;
+      if(!nw || !nh) return false;
+      const k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k;
+      const x0 = r.left + (r.width - w) / 2, y0 = r.top + (r.height - h) / 2;
+      return e.clientX < x0 || e.clientX > x0 + w || e.clientY < y0 || e.clientY > y0 + h;
+    }
+    return false;
   }
   function closeLightbox(){
     const el = document.getElementById("lotLightbox");
@@ -4979,15 +5071,18 @@ function alertable(lot){
               const when = lot.auctionDate ? dbDate(lot.auctionDate) : L("Дата аукциона не назначена");
               if(st.isSold){
                 const ago = timeAgoRu(lot.auctionDate);
-                return `<div class="dMobSumV1 isSoldV1"><span class="dmsPriceV1"><small>${L(st.onApproval ? "На утверждении" : (b ? "Продано за" : "Торги прошли"))}</small><b>${b ? money(b) : L(bidExistsUnknown(lot) ? "Итоговая цена уточняется" : "Ставок не было")}</b></span><span class="dmsDateV1"><small>${L(st.onApproval ? "Дата торгов" : "Дата продажи")}</small><b>${escapeHtml(when)}</b>${ago ? ` <i class="dAgoV1">${escapeHtml(ago)}</i>` : ""}</span></div>`;
+                return `<div class="dMobSumV1 isSoldV1"><span class="dmsPriceV1"><small>${L(st.onApproval ? "На утверждении" : (b ? "Продано за" : "Торги прошли"))}</small><b>${b ? money(b) : L(bidExistsUnknown(lot) ? "Цена не опубликована" : "Ставок не было")}</b></span><span class="dmsDateV1"><small>${L(st.onApproval ? "Дата торгов" : "Дата продажи")}</small><b>${escapeHtml(when)}</b>${ago ? ` <i class="dAgoV1">${escapeHtml(ago)}</i>` : ""}</span></div>`;
               }
               return `<div class="dMobSumV1">${b ? `<span><small>${L(st.onApproval ? "На утверждении" : st.isSold ? "Продано" : "Ставка")}</small><b>${money(b)}</b></span>` : ""}<span class="dmsDateRowV1"><small>${L("Дата аукциона")}</small><b>${escapeHtml(when)}</b></span></div>`;
             })()}
           </div>
+          <div class="dHeadSideV1">
           <div class="dHeadActionsV1">
             <button type="button" class="dFavBtnV1${favHas(lot.id) ? " is-fav" : ""}" data-fav="${escapeHtml(lot.id)}">${dbIco("star")}<span>${favHas(lot.id) ? dualLbl("В избранном", "В избранном") : dualLbl("В избранное", "Избранное")}</span></button>
             ${alertable(lot) ? `<button type="button" class="dFavBtnV1 dBellBtnV1${alertLots().has(String(lot.id)) ? " is-on" : ""}" data-alert-lot="${escapeHtml(lot.id)}" title="${escapeHtml(L(alertLots().has(String(lot.id)) ? "Перестать следить за лотом" : "Следить за лотом"))}">${dbIco(alertLots().has(String(lot.id)) ? "bellOff" : "bell")}<span>${alertLots().has(String(lot.id)) ? dualLbl("Больше не следить", "Не следить") : dualLbl("Следить за лотом", "Следить")}</span></button>` : ""}
             ${vinReport ? `<a class="dVinBtn" href="${vinReport}" target="_blank" rel="noopener">${dbIco("vin")}<span>${L("VIN отчёт")}</span></a>` : ""}
+          </div>
+          ${delVinHtml(lot, "dDelVinHdrV1")}
           </div>
         </div>
         ${(() => {
@@ -5085,7 +5180,7 @@ function alertable(lot){
             <section class="dSec">
               <div class="dSecHead">${L("Аукцион")}</div>
               ${dPlain("VIN", copyChip(lot.vin, "Скопировать VIN", "dCopyValV1", ""))}
-              ${/^[A-HJ-NPR-Z0-9]{17}$/i.test(lot.vin || "") ? dPlain("История по VIN", `<a class="dLink" href="/vin/${escapeHtml(String(lot.vin).toUpperCase())}">${L("Подробнее")} →</a>`) : ""}
+              ${/^[A-HJ-NPR-Z0-9]{17}$/i.test(lot.vin || "") ? dPlain("История по VIN", `<a class="dLink" href="/vin/${escapeHtml(String(lot.vin).toUpperCase())}">${L("Подробнее")} →</a> · <a class="dLink dLinkMutedV1" href="/vin-remove?vin=${escapeHtml(String(lot.vin).toUpperCase())}" rel="nofollow">${L("Убрать данные")}</a>`) : ""}
               ${dPlain("Номер лота", `${copyChip(lot.lot, "Скопировать номер лота", "dCopyValV1", "")} ${aucLinkBadge(lot)}`)}
               ${Number(lot.sellerReserve) > 0 ? dPlain("Резерв продавца", `<b>${money(lot.sellerReserve)}</b>${lot.sellerReserveAt ? ` <i class="dReserveAtV1">${L("от")} ${escapeHtml(shortDate(lot.sellerReserveAt))}</i>` : ""}`) : ""}
               ${lot.timed && Number(lot.timedStartBid) > 0 ? dPlain("Стартовая цена", `<b>${findCanadaLocation(lot) ? moneyCad(lot.timedStartBid) : money(lot.timedStartBid)}</b>`) : ""}
@@ -5101,7 +5196,7 @@ function alertable(lot){
               ${dPlain("Локация", (findCanadaLocation(lot) ? CA_FLAG_SVG + " " : "") + escapeHtml(lotLocationText(lot)))}
               ${lot.sellerNote ? dPlain("Примечание продавца", escapeHtml(tc(lot.sellerNote))) : ""}
               ${Number(lot.estimatedRetailValue) > 100 ? dPlain("Оценка (ACV)", caMoney(lot.estimatedRetailValue)) : ""}
-              ${lot.repairCost ? dPlain("Оценка ремонта", caMoney(lot.repairCost)) : ""}
+              ${lot.repairCost ? dPlain("Оценка ремонта", caMoney(lot.repairCost) + (repairLooksLow(lot) ? ` <span class="dRepLowV1">${escapeHtml(L("· вероятно занижена"))}</span>` : "")) : ""}
             </section>
             <section class="dSec">
               <div class="dSecHead">${L("Описание")}</div>
@@ -5338,7 +5433,7 @@ function alertable(lot){
       // на практике это срабатывало слишком часто и ориентир пропадал без замены, хотя
       // в каталоге та же карточка его показывает (там этой проверки нет вовсе). Теперь
       // (Федор 27.09.2026) ориентир не прячем — помечаем «ставка выше ориентира».
-      const maxHistBid = Math.max(0, ...(Array.isArray(lot.priceHistory) ? lot.priceHistory.map(h => Number(h.bid) || 0) : [0]));
+      const maxHistBid = Math.max(0, ...(Array.isArray(lot.priceHistory) ? lot.priceHistory.filter(h => !h.current).map(h => Number(h.bid) || 0) : [0]));
       // Ставка/резерв/прошлый раунд — одни и те же «наблюдаемые» значения для обеих ветвей
       // ниже (таблица Федора и фолбэк-статистика), нужны и для бейджа на странице, и для
       // поста в Telegram (03.10.2026: там этот contradicted раньше не учитывался вовсе —
@@ -5369,7 +5464,8 @@ function alertable(lot){
           <p class="statNoteV1">${L("Считаем от средней цены продаж этого кузова с поправкой на состояние лота: повреждения и на ходу ли машина. Это ориентир, а не гарантия — перед ставкой проверяем лот вручную.")}</p>`;
         box.hidden = false;
         const marketLine = document.getElementById("lotMarketLineV1");
-        if(marketLine){
+        if(marketLine && contradicted && lotAuctionEnded(lot)){ marketLine.hidden = true; }
+        else if(marketLine){
           marketLine.title = L("Ожидаемая цена этого лота: считается по формуле с учётом состояния. Статистика прошлых продаж — ниже на странице.");
           marketLine.innerHTML = `${dbIco("chart")}<span>${L("Ориентир ставки")}: <b>${money(c.p25)}–${money(c.p75)}</b></span>${contradicted ? `<i class="marketLineWarnV1">${L(warnText)}</i>` : ""}`;
           marketLine.hidden = false;
@@ -6096,7 +6192,7 @@ function alertable(lot){
       await loadGenIndex();
       if(smartStates) return smartStates;
       try{
-        const [us, ca] = await Promise.all(["us", "ca"].map(c => api(`/api/auctions?action=usadict&dict=states&country=${c}`).then(r => r.items || []).catch(() => [])));
+        const [us, ca] = await Promise.all(["us", "ca"].map(c => api(`/api/auctions?action=usadict&dict=states&country=${c}&v=2`).then(r => r.items || []).catch(() => [])));
         smartStates = [...us, ...ca].filter(s => s && s.name);
       }catch(e){ smartStates = []; }
       return smartStates;
@@ -6476,7 +6572,7 @@ function alertable(lot){
       });
     };
     lazyDict("filterDamageV2", "damageMenuV2", "/api/auctions?action=usadict&dict=damages&v=3", v => { damages = v; });
-    lazyDict("filterStateV2",  "stateMenuV2",  `/api/auctions?action=usadict&dict=states&country=${country}`, v => { states = v; });
+    lazyDict("filterStateV2",  "stateMenuV2",  `/api/auctions?action=usadict&dict=states&country=${country}&v=2`, v => { states = v; });
   }
 
   function bindEvents(){
@@ -6601,6 +6697,37 @@ function alertable(lot){
       });
       window.syncQuickChips();
     }
+    document.getElementById("quickDealV1")?.addEventListener("click", () => {
+      const cb = document.querySelector('#auctionFiltersForm input[name="deal"]'); if(!cb) return;
+      const turnOn = !cb.checked;
+      cb.checked = turnOn;
+      if(!turnOn) document.querySelectorAll('#auctionFiltersForm input[name="dealType"]').forEach(x => { x.checked = false; });
+      const sel = $("#auctionSort");
+      if(sel){
+        const key = turnOn ? "deal_best" : "soon";
+        sel.value = key;
+        const opt = document.querySelector(`#sortDropMenuV1 .sortOptV1[data-sort="${key}"]`);
+        const lbl = document.getElementById("sortDropLabelV1"); if(lbl && opt) lbl.textContent = opt.textContent.trim();
+        document.querySelectorAll("#sortDropMenuV1 .sortOptV1").forEach(el => el.classList.toggle("sortOptActiveV1", el.dataset.sort === key));
+      }
+      if(turnOn && ["archived", "favorites"].includes(state.tab)){
+        state.tab = "all";
+        document.querySelectorAll("[data-tab]").forEach(item => item.classList.toggle("active", item.dataset.tab === "all"));
+      }
+      syncQuickDeal();
+      state.page = 1; state.displayPage = 1; exitDiscovery();
+      $("#auctionFiltersForm").requestSubmit();
+    });
+    // «Уведомлять о выгодных в Telegram» (подписка на фильтр deal=1 с текущими марками/бюджетом/типами; уведомления — о лотах, которые СТАЛИ выгодными)
+    document.getElementById("dealSubBtnV1")?.addEventListener("click", () => {
+      const p = new URLSearchParams(alertQs());
+      ["page", "per_page", "sort", "tab"].forEach(k => p.delete(k));
+      p.set("deal", "1");
+      const types = [...document.querySelectorAll('#auctionFiltersForm input[name="dealType"]:checked')].map(x => x.value);
+      if(types.length) p.set("dealType", types.join(",")); else p.delete("dealType");
+      const nm = [L("Выгодные лоты")].concat(activeChips.map(c => c.label).filter(l => !/выгодн|deal/i.test(l))).join(" · ").slice(0, 110);
+      alertSubscribe("search", {qs:p.toString(), name:nm});
+    });
     document.getElementById("quickTimedV1")?.addEventListener("click", () => {
       const btn = document.getElementById("quickTimedV1"), on = btn.classList.contains("active");
       document.querySelectorAll('input[name="saleStatus"]').forEach(x => { x.checked = false; });
@@ -6955,7 +7082,7 @@ function alertable(lot){
       if(event.target.closest("[data-lb-prev]")){ lbMove(-1); return; }
       if(event.target.closest("[data-lb-next]")){ lbMove(1); return; }
       if(event.target.closest("[data-lb-close]")){ closeLightbox(); return; }
-      if(event.target.id === "lotLightbox" && lb.zoom <= 1){ closeLightbox(); return; }
+      if(lbClickedOutside(event)){ closeLightbox(); return; }
       const galStep = event.target.closest("[data-gal-step]");
       if(galStep){
         // Листание главного фото стрелками — без открытия лайтбокса
