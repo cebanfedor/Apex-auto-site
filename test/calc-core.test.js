@@ -195,3 +195,14 @@ test("канада: plug-in гибрид BMW X5 xDrive45e распознаётс
   assert.equal(A.isPluginHybrid("BMW", "i4", "2023 BMW i4 eDrive40", 2023), false);
   assert.equal(A.isPluginHybrid("BMW", "iX", "2023 BMW iX xDrive50", 2023), false);
 });
+
+test("водный транспорт (14.12.2026): гидроцикл — море как у квадро $1800, лодка — ×2 от седана; таможня 20%", () => {
+  assert.equal(ApexCalc.waterKind({vehicleTypeId:11, body:"jet_sky", title:"2000 Sea-Doo Gtx"}), "jetski");
+  assert.equal(ApexCalc.waterKind({vehicleTypeId:7, body:"boat", title:"2019 Yamaha VX Cruiser"}), "jetski");
+  assert.equal(ApexCalc.waterKind({vehicleTypeId:7, body:"boat", title:"2015 Bayliner 175"}), "boat");
+  assert.equal(ApexCalc.waterKind({vehicleTypeId:1, body:"sedan", title:"2020 Toyota Camry"}), "");
+  assert.equal(ApexCalc.seaShippingFor("jetski", "gasoline", "nj"), ApexCalc.seaShippingFor("atv", "gasoline", "nj"));
+  assert.equal(ApexCalc.seaShippingFor("boat", "gasoline", "nj"), 2 * ApexCalc.seaShippingFor("sedan", "gasoline", "nj"));
+  const r = ApexCalc.compute({lotPrice:3000, auction:"copart", vehicleType:"boat", fuel:"gasoline", year:2018, usdMdl:17.45, eurMdl:20.28});
+  assert.equal(r.customs.vatPct, 20);
+});

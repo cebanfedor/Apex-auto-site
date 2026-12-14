@@ -187,8 +187,21 @@
     return "";
   }
 
+  /** Водный транспорт (14.12.2026): «jetski» (гидроцикл) или «boat» (лодка/катер). Тип фида: Copart 11 = гидроциклы, 7/12 — лодки и гидроциклы вместе → гидроцикл по названию (как JET_RE в server/watercraft.js). */
+  const JET_RE = /sea.?doo|seadoo|bombardi|wave.?runner|jet.?ski|\bpwc\b|aqua.?trax|super.?jet|kawasaki|polaris|yamaha (vx|fx|gp|ex|sjx|xl|fz|wr|jet|su)/i;
+  function waterKind(lot){
+    lot = lot || {};
+    const vt = Number(lot.vehicleTypeId || 0);
+    const body = String(lot.body || lot.bodyStyle || "").toLowerCase();
+    const text = body + " " + String(lot.make || "") + " " + String(lot.model || "") + " " + String(lot.title || "");
+    const isWater = vt === 11 || vt === 12 || vt === 7 || /watercraft|jet[ _-]?sk|boat|yacht/.test(body);
+    if(!isWater) return "";
+    if(vt === 11 || /jet[ _-]?sk/.test(body) || JET_RE.test(text)) return "jetski";
+    return "boat";
+  }
+
   function landMultiplier(type){
-    if(type==="pickup"||type==="pickupLarge"||type==="vanLarge"||type==="pickupOversized")return 1.5;
+    if(type==="pickup"||type==="pickupLarge"||type==="vanLarge"||type==="pickupOversized"||type==="boat")return 1.5;
     return 1;
   }
 
@@ -203,6 +216,8 @@
   /** Морская перевозка от порта США до Европы. */
   function seaShippingFor(type, fuel, port){
     if(type==="moto") return 1400;   // 05.10.2026, Федор: цена доставки мото → $1400 во всех калькуляторах
+    if(type==="jetski") return 1800; // 14.12.2026, Федор: гидроцикл везём по цене квадроцикла (контейнер)
+    if(type==="boat") return 2 * ((SEA[port] && SEA[port].price) || 2400);   // 14.12.2026, Федор: лодка — как большой бус, ×2 от цены седана
     if(type==="atv") return 1800;    // 28.10.2026, Федор: цена доставки ATV/квадроцикла (контейнер) → $1800 во всех калькуляторах
     let price;
     if(type==="vanLarge" && SEA_BUS[port] != null){
@@ -253,7 +268,7 @@
       return {total:vat, baseExcise:vat, luxury:0, luxuryPct:0, luxuryBase:luxuryBaseMdl, vat:true, vatPct:27};
     }
     // 14.12.2026, Федор: таможня на водный транспорт (лодки, гидроциклы) — 20% (НДС от лот + сбор + море), как у пикапов.
-    if(type === "pickup" || type === "vanLarge" || type === "watercraft"){
+    if(type === "pickup" || type === "vanLarge" || type === "watercraft" || type === "jetski" || type === "boat"){
       const vat = customsBaseMdl * 0.20;
       return {total:vat, baseExcise:vat, luxury:0, luxuryPct:0, luxuryBase:luxuryBaseMdl, vat:true, vatPct:20};
     }
@@ -444,6 +459,6 @@
 
   return {
     compute, auctionFeeFor, companyFeeFor, insuranceFor, paymentFeeFor, customsMdl, computeCanada, findCanadaLocation, nearestCanadaLocation, canadaPoint,
-    landShippingFor, seaShippingFor, bodyClassForModel, isMinivan, powerSportKind, isPluginHybrid, SEA, EV_BANDS, defaultCurbKg, CUSTOMS_YEAR, setCustomsRules, getCustomsRules, VERSION: "core-v24"
+    landShippingFor, seaShippingFor, bodyClassForModel, isMinivan, powerSportKind, waterKind, isPluginHybrid, SEA, EV_BANDS, defaultCurbKg, CUSTOMS_YEAR, setCustomsRules, getCustomsRules, VERSION: "core-v25"
   };
 });

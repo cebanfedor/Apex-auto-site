@@ -906,6 +906,8 @@ function alertable(lot){
     // попадали в "sedan" (неверная доставка/растаможка). Проверяем раньше пикапа/буса.
     const ps = window.ApexCalc && window.ApexCalc.powerSportKind ? window.ApexCalc.powerSportKind(lot) : "";   // мото/квадро: тип фида + кузов (sport_bike…) + название
     if(ps) return ps;
+    const wk = window.ApexCalc && window.ApexCalc.waterKind ? window.ApexCalc.waterKind(lot) : "";   // гидроцикл / лодка (14.12.2026)
+    if(wk) return wk;
     const bt = b + " " + t; // пробел между b и t — иначе "moto"+"vz..." склеивается в "motovz" и \b-границы не находят совпадение
     if(/atv|quad|utv|side.?by.?side|snowmobil/.test(bt)) return "atv";
     if(/moto(rcycle)?\b|\bbike\b|scooter|moped/.test(bt)) return "moto";
@@ -3407,7 +3409,9 @@ function alertable(lot){
     const topBidValue = isSold ? initialBid : currOnly;
     const water = isWatercraft(lot);
     const banned = exportBan(lot);
-    const noCalc = !!banned || water;
+    const waterCa = water && !!findCanadaLocation(lot);   // канадские лодки/гидроциклы пока без расчёта (правил Канады для них нет)
+    const noCalc = !!banned || waterCa;
+    const noGuide = noCalc || water;   // «Ориентир ставки» и «Сколько ставить» для лодок не считаем
     return `<aside class="lotCalcV2${noCalc ? " calcBannedV1" : ""}">
       ${_st.notSold ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L("Торги завершены — лот не продан")}${_st.highBid > 0 ? ` · ${L("Наивысшая ставка")}: <b>${fmtBid(_st.highBid)}</b>` : ""}${lot.auctionDate ? `<br><small>${L("Дата аукциона")}: ${escapeHtml(dbDate(lot.auctionDate, true))}${timeAgoRu(lot.auctionDate) ? ` · ${escapeHtml(timeAgoRu(lot.auctionDate))}` : ""}</small>` : ""}</span></div>` : ""}
       ${!isSold ? delVinHtml(lot, "dDelVinCalcV1") : ""}
@@ -3433,13 +3437,13 @@ function alertable(lot){
         ${!isSold && !lot.auctionDate ? `<div class="calcNoDateNoteV1">${dbIco("calendar")}<span>${L("Дата аукциона не назначена")}</span></div>` : ""}
         ${liveEnded ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L("Торги по этому лоту уже прошли — результат уточняем у аукциона. Ставка выше может быть не итоговой.")}</span></div>` : ""}
         ${timedEnded ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L(reserveMet ? "Timed-торги завершены — ставка превысила резерв, уточняем финал у аукциона." : "Timed-торги завершены — уточняем результат у аукциона.")}</span></div>` : ""}
-        ${!noCalc ? `<div id="lotMarketLineV1" class="lotMarketLineV1" hidden></div>` : ""}
-        ${!noCalc && !liveEnded ? `<div id="bidPlanV1" class="bidPlanV1" hidden></div>` : ""}
+        ${!noGuide ? `<div id="lotMarketLineV1" class="lotMarketLineV1" hidden></div>` : ""}
+        ${!noGuide && !liveEnded ? `<div id="bidPlanV1" class="bidPlanV1" hidden></div>` : ""}
         ${isLive ? `<p class="calcLiveNoteV1">${L("Аукцион идёт в прямом эфире — ставка растёт в реальном времени. Актуальную цену уточните у нас.")}</p>` : ""}
       </div>`}
       ${!isSold ? `<div id="lotQueueV1" class="lotQueueV1" hidden></div>` : ""}
       ${banned && !isSold ? `<div class="calcBanNoteV1"><p>${L("Этот лот нельзя вывезти в Молдову, поэтому расчёт не делаем. Подберём похожую машину, которую можно привезти.")}</p><button type="button" class="dbBtnPrimary" data-lead="${escapeHtml(lot.id)}">${L("Подобрать похожую")}</button></div>` : ""}
-      ${water && !banned && !isSold ? `<div class="calcBanNoteV1 calcWaterNoteV1"><p>${L("Таможня на водный транспорт — 20% от таможенной стоимости. Доставку считаем индивидуально: оставьте заявку — менеджер рассчитает стоимость под ключ до Кишинёва.")}</p><button type="button" class="dbBtnPrimary" data-lead="${escapeHtml(lot.id)}">${L("Узнать стоимость под ключ")}</button></div>` : ""}
+      ${waterCa && !banned && !isSold ? `<div class="calcBanNoteV1 calcWaterNoteV1"><p>${L("Таможня на водный транспорт — 20% от таможенной стоимости. Доставку считаем индивидуально: оставьте заявку — менеджер рассчитает стоимость под ключ до Кишинёва.")}</p><button type="button" class="dbBtnPrimary" data-lead="${escapeHtml(lot.id)}">${L("Узнать стоимость под ключ")}</button></div>` : ""}
       ${isSold ? `<div class="soldPitchV1">
         <p>${L("Этот лот уже продан. Но мы подберём похожую машину на актуальных аукционах и привезём под ключ.")}</p>
         <button type="button" class="dbBtnPrimary soldPitchCtaV1" data-lead="${escapeHtml(lot.id)}">${L("Подобрать похожую")}</button>
@@ -3484,7 +3488,7 @@ function alertable(lot){
           <label class="calcOptColV1">
             <span>Тип кузова</span>
             <select id="lotCalcVehType" data-calc-input class="calcSelectV2">
-              ${["sedan","crossover","suv","minivan","pickup","vanLarge","moto","atv"].map(v => `<option value="${v}"${kind===v?" selected":""}>${{sedan:"Седан",crossover:"Кроссовер",suv:"Внедорожник",minivan:"Минивен / Van",pickup:"Пикап",vanLarge:"Бус",moto:"Мото",atv:"Квадро / ATV"}[v]}</option>`).join("")}
+              ${["sedan","crossover","suv","minivan","pickup","vanLarge","moto","atv"].concat(water ? ["jetski","boat"] : []).map(v => `<option value="${v}"${kind===v?" selected":""}>${{sedan:"Седан",crossover:"Кроссовер",suv:"Внедорожник",minivan:"Минивен / Van",pickup:"Пикап",vanLarge:"Бус",moto:"Мото",atv:"Квадро / ATV",jetski:"Гидроцикл",boat:"Лодка / катер"}[v]}</option>`).join("")}
             </select>
           </label>
           <label class="calcOptColV1">
