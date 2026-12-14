@@ -1452,7 +1452,21 @@ function alertable(lot){
       if(stats && stats._ph && stats._ph.parentNode && stats.parentNode === grid) stats._ph.after(stats);
     }
   }
-  if(lotColsMQ){ const onMQ = () => { try{ lotColsLayout(); }catch(_){} }; lotColsMQ.addEventListener ? lotColsMQ.addEventListener("change", onMQ) : lotColsMQ.addListener(onMQ); }
+  if(lotColsMQ){ const onMQ = () => { try{ lotColsLayout(); lotCalcStick(); }catch(_){} }; lotColsMQ.addEventListener ? lotColsMQ.addEventListener("change", onMQ) : lotColsMQ.addListener(onMQ); }
+  // Калькулятор справа «липнет» к окну: он выше экрана, поэтому верх считаем отрицательным (низ упирается в нижний край окна) —
+  // пока читаешь статистику слева, видны итог и кнопка «Оставить заявку». Пересчёт — при смене размера окна/самого калькулятора.
+  let calcStickRO = null;
+  function lotCalcStick(){
+    const calc = document.querySelector(".lotDetailGridV1 > .lotCalcV2"), grid = document.querySelector(".lotDetailGridV1");
+    if(!calc || !grid) return;
+    const wide = !!(lotColsMQ && lotColsMQ.matches);
+    const set = () => { const h = calc.offsetHeight; grid.style.setProperty("--calcTop", Math.min(72, Math.round(window.innerHeight - h - 16)) + "px"); };
+    if(calcStickRO){ try{ calcStickRO.disconnect(); }catch(_){} calcStickRO = null; }
+    if(!wide){ grid.style.removeProperty("--calcTop"); return; }
+    set();
+    if(window.ResizeObserver){ calcStickRO = new ResizeObserver(set); calcStickRO.observe(calc); }
+    if(!window._lotCalcStickWin){ window._lotCalcStickWin = true; window.addEventListener("resize", () => { try{ lotCalcStick(); }catch(_){} }); }
+  }
   function lotAuctionEnded(lot){
     if(!lot) return false;
     const st = lotSaleState(lot);
@@ -5270,7 +5284,7 @@ function alertable(lot){
     `;
     state.selectedLot = lot;
     state.detailImages = images;
-    lotColsLayout();
+    lotColsLayout(); lotCalcStick();
     setTimeout(syncStickyTotal, 0);
     // Липкая панель прячется, пока на экране кнопка «Оставить заявку» из калькулятора (08.11.2026)
     try{

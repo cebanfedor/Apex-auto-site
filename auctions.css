@@ -2481,7 +2481,7 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
   .lotDetailGridV1 { grid-template-rows:auto auto; row-gap:24px; }
   .lotDetailGridV1 > .detailGalleryV1 { grid-column:1; grid-row:1; }
   .lotDetailGridV1 > .lotDetailCenterV1 { grid-column:2; grid-row:1; }
-  .lotDetailGridV1 > .lotCalcV2 { grid-column:3; grid-row:1 / span 2; }
+  .lotDetailGridV1 > .lotCalcV2 { grid-column:3; grid-row:1 / span 2; align-self:start; position:sticky; top:var(--calcTop,72px); }
   .lotDetailGridV1 > .lotStatsV1 { grid-column:1 / span 2; grid-row:2; margin-top:0; }
   .lotDetailGridV1 .lsKpiV1 { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }
