@@ -1410,6 +1410,17 @@ function alertable(lot){
   }
   // 13.12.2026 (Федор, BMW X3 M Competition Copart 95628975: торги 6 мар., не продан, а на странице «Текущая ставка», «Сколько ставить» и «есть риск переплатить»):
   // у лота с прошедшими торгами (не продан / ждём результат / Timed закрыт) нет «текущей ставки» и нечего планировать.
+  // 13.12.2026 (Федор): на КАЖДОМ лоте из архива (продан / торги прошли) заметная кнопка «Удалить историю VIN» —
+  // человек ищет свой VIN в Google, попадает на страницу машины и просит убрать историю (заявка менеджеру, см. /vin-remove).
+  // 14.12.2026: на ПК кнопка стоит в правой колонке под карточкой «Продано» (cls dDelVinCalcV1), на телефоне — в шапке (dDelVinHdrV1).
+  function delVinHtml(lot, cls){
+    const v = String(lot.vin || "").toUpperCase();
+    if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(v)) return "";
+    const st = lotSaleState(lot);
+    if(!(st.isSold || st.notSold || lotAuctionEnded(lot))) return "";
+    const hint = escapeHtml(L("Скрыть торги и продажи этой машины на сайте"));
+    return `<div class="dDelVinRowV1 ${cls}"><a class="dDelVinBtnV1" href="/vin-remove?vin=${escapeHtml(v)}${window.APEX_LANG === "ro" || window.APEX_LANG === "en" ? "&lang=" + window.APEX_LANG : ""}" rel="nofollow" title="${hint}">${dbIco("trash")}<span>${L("Удалить историю VIN")}</span></a><small>${hint}</small></div>`;
+  }
   function lotAuctionEnded(lot){
     if(!lot) return false;
     const st = lotSaleState(lot);
@@ -3390,6 +3401,7 @@ function alertable(lot){
     const banned = exportBan(lot);
     return `<aside class="lotCalcV2${banned ? " calcBannedV1" : ""}">
       ${_st.notSold ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L("Торги завершены — лот не продан")}${_st.highBid > 0 ? ` · ${L("Наивысшая ставка")}: <b>${fmtBid(_st.highBid)}</b>` : ""}${lot.auctionDate ? `<br><small>${L("Дата аукциона")}: ${escapeHtml(dbDate(lot.auctionDate, true))}${timeAgoRu(lot.auctionDate) ? ` · ${escapeHtml(timeAgoRu(lot.auctionDate))}` : ""}</small>` : ""}</span></div>` : ""}
+      ${!isSold ? delVinHtml(lot, "dDelVinCalcV1") : ""}
       ${isSold ? `
       <div class="calcSoldCardV1">
         <span>${L(lotSaleState(lot).onApproval ? "На утверждении" : (effectiveFinalBid ? "Продано" : "Торги прошли"))}</span>
@@ -3404,6 +3416,7 @@ function alertable(lot){
         })()}
         ${lot.buyerCountry ? `<div class="soldDateV1"><small>${L("Страна покупателя")}</small><b>${buyerCountryHtml(lot.buyerCountry)}</b></div>` : ""}
       </div>
+      ${delVinHtml(lot, "dDelVinCalcV1")}
 ` : `
       <div class="calcTopV2">
         ${isLive ? `<div class="calcLiveBadgeV1"><span class="calcLiveDotV1"></span>${L("Идут торги")}</div>` : ""}
@@ -5043,15 +5056,7 @@ function alertable(lot){
             ${alertable(lot) ? `<button type="button" class="dFavBtnV1 dBellBtnV1${alertLots().has(String(lot.id)) ? " is-on" : ""}" data-alert-lot="${escapeHtml(lot.id)}" title="${escapeHtml(L(alertLots().has(String(lot.id)) ? "Перестать следить за лотом" : "Следить за лотом"))}">${dbIco(alertLots().has(String(lot.id)) ? "bellOff" : "bell")}<span>${alertLots().has(String(lot.id)) ? dualLbl("Больше не следить", "Не следить") : dualLbl("Следить за лотом", "Следить")}</span></button>` : ""}
             ${vinReport ? `<a class="dVinBtn" href="${vinReport}" target="_blank" rel="noopener">${dbIco("vin")}<span>${L("VIN отчёт")}</span></a>` : ""}
           </div>
-          ${(() => {
-            // 13.12.2026 (Федор): на КАЖДОМ лоте из архива (продан / торги прошли) заметная кнопка «Удалить историю VIN» —
-            // человек ищет свой VIN в Google, попадает на страницу машины и просит убрать историю (заявка менеджеру, см. /vin-remove).
-            const v = String(lot.vin || "").toUpperCase();
-            if(!/^[A-HJ-NPR-Z0-9]{17}$/.test(v)) return "";
-            const st = lotSaleState(lot);
-            if(!(st.isSold || st.notSold || lotAuctionEnded(lot))) return "";
-            return `<div class="dDelVinRowV1"><a class="dDelVinBtnV1" href="/vin-remove?vin=${escapeHtml(v)}${window.APEX_LANG === "ro" || window.APEX_LANG === "en" ? "&lang=" + window.APEX_LANG : ""}" rel="nofollow" title="${escapeHtml(L("Скрыть торги и продажи этой машины на сайте"))}">${dbIco("trash")}<span>${L("Удалить историю VIN")}</span></a><small>${L("Скрыть торги и продажи этой машины на сайте")}</small></div>`;
-          })()}
+          ${delVinHtml(lot, "dDelVinHdrV1")}
           </div>
         </div>
         ${(() => {

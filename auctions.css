@@ -2463,3 +2463,12 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
   .dHeadSideV1 .dDelVinRowV1 small { display:block; }
   .dHeadSideV1 .dDelVinBtnV1 { height:40px; font-size:13px; }
 }
+/* 14.12.2026: «Удалить историю VIN» — на ПК в правой колонке под карточкой «Продано», в шапке только на телефоне */
+.dDelVinHdrV1 { display:none !important; }
+.dDelVinCalcV1 { display:flex; flex-direction:column; align-items:stretch; gap:5px; margin:2px 0 4px; }
+.dDelVinCalcV1 .dDelVinBtnV1 { justify-content:center; width:100%; height:38px; font-size:13px; }
+.dDelVinCalcV1 small { display:block; text-align:center; font-size:11.5px; }
+@media (max-width:640px) {
+  .dDelVinCalcV1 { display:none !important; }
+  .dDelVinHdrV1 { display:flex !important; }
+}
