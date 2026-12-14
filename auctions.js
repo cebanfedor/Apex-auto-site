@@ -3439,7 +3439,7 @@ function alertable(lot){
       </div>`}
       ${!isSold ? `<div id="lotQueueV1" class="lotQueueV1" hidden></div>` : ""}
       ${banned && !isSold ? `<div class="calcBanNoteV1"><p>${L("Этот лот нельзя вывезти в Молдову, поэтому расчёт не делаем. Подберём похожую машину, которую можно привезти.")}</p><button type="button" class="dbBtnPrimary" data-lead="${escapeHtml(lot.id)}">${L("Подобрать похожую")}</button></div>` : ""}
-      ${water && !banned && !isSold ? `<div class="calcBanNoteV1 calcWaterNoteV1"><p>${L("Доставку и растаможку водной техники считаем индивидуально. Оставьте заявку — менеджер рассчитает стоимость под ключ до Кишинёва.")}</p><button type="button" class="dbBtnPrimary" data-lead="${escapeHtml(lot.id)}">${L("Узнать стоимость под ключ")}</button></div>` : ""}
+      ${water && !banned && !isSold ? `<div class="calcBanNoteV1 calcWaterNoteV1"><p>${L("Таможня на водный транспорт — 20% от таможенной стоимости. Доставку считаем индивидуально: оставьте заявку — менеджер рассчитает стоимость под ключ до Кишинёва.")}</p><button type="button" class="dbBtnPrimary" data-lead="${escapeHtml(lot.id)}">${L("Узнать стоимость под ключ")}</button></div>` : ""}
       ${isSold ? `<div class="soldPitchV1">
         <p>${L("Этот лот уже продан. Но мы подберём похожую машину на актуальных аукционах и привезём под ключ.")}</p>
         <button type="button" class="dbBtnPrimary soldPitchCtaV1" data-lead="${escapeHtml(lot.id)}">${L("Подобрать похожую")}</button>

@@ -110,7 +110,8 @@ test("customsMdl: мото без landBaseMdl — деградирует на cu
 });
 
 test("customsMdl: пикап/van large остаются на 20% от customsBaseMdl — ставка мото их не задевает", () => {
-  for(const type of ["pickup", "vanLarge"]){
+  // 14.12.2026: водный транспорт (лодки, гидроциклы) — тоже 20% (Федор)
+  for(const type of ["pickup", "vanLarge", "watercraft"]){
     const c = ApexCalc.customsMdl(300000, 300000, {vehicleType:type, landBaseMdl:999});
     assert.equal(c.total, 300000 * 0.20, `${type} игнорирует landBaseMdl и ставку мото`);
     assert.equal(c.vatPct, 20);

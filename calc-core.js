@@ -252,7 +252,8 @@
       const vat = base * 0.27;
       return {total:vat, baseExcise:vat, luxury:0, luxuryPct:0, luxuryBase:luxuryBaseMdl, vat:true, vatPct:27};
     }
-    if(type === "pickup" || type === "vanLarge"){
+    // 14.12.2026, Федор: таможня на водный транспорт (лодки, гидроциклы) — 20% (НДС от лот + сбор + море), как у пикапов.
+    if(type === "pickup" || type === "vanLarge" || type === "watercraft"){
       const vat = customsBaseMdl * 0.20;
       return {total:vat, baseExcise:vat, luxury:0, luxuryPct:0, luxuryBase:luxuryBaseMdl, vat:true, vatPct:20};
     }
@@ -443,6 +444,6 @@
 
   return {
     compute, auctionFeeFor, companyFeeFor, insuranceFor, paymentFeeFor, customsMdl, computeCanada, findCanadaLocation, nearestCanadaLocation, canadaPoint,
-    landShippingFor, seaShippingFor, bodyClassForModel, isMinivan, powerSportKind, isPluginHybrid, SEA, EV_BANDS, defaultCurbKg, CUSTOMS_YEAR, setCustomsRules, getCustomsRules, VERSION: "core-v23"
+    landShippingFor, seaShippingFor, bodyClassForModel, isMinivan, powerSportKind, isPluginHybrid, SEA, EV_BANDS, defaultCurbKg, CUSTOMS_YEAR, setCustomsRules, getCustomsRules, VERSION: "core-v24"
   };
 });
