@@ -618,7 +618,7 @@
     const fuel = est.input.fuel;
     const mdl = (value) => Math.round(Number(value || 0)).toLocaleString("ru-RU").replace(/ /g, " ");
 
-    if (type === "moto" || type === "pickup" || type === "vanLarge") {
+    if (type === "moto" || type === "pickup" || type === "vanLarge" || type === "jetski" || type === "boat") {
       const pct = customs.vatPct || (type === "moto" ? 27 : 20);
       return `НДС ${pct}% от таможенной стоимости — ${mdl(customs.baseExcise)} MDL`;
     }

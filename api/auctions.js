@@ -5960,6 +5960,10 @@ async function dealLotsByIds(ids){
 // Оценка одного лота → {mask, pct, lo, hi} или {mask:0}
 async function dealEvaluateLot(lot, now){
   const bg = require("../server/bargains");
+  // 14.12.2026: обновление уже выгодных лотов не проходило профиль рынка (марка/двигатель/продавец…) — старые метки (Cadillac и т.п.) не гасли.
+  { const why = bg.reject(lot, now, {maxLeadMs:DEAL_INDEX_LEAD_MS});
+    const soonOk = why === "too_soon" && Date.parse(lot.auctionDate || "") - now > 10 * 60e3;
+    if(why && !soonOk) return {mask:0, rejected:why}; }
   const shim = obj => ({get:k => (obj[k] != null && obj[k] !== "" ? String(obj[k]) : null)});
   // прошлые торги этой машины по VIN (из нашего vin_hist, без запроса к провайдеру) — якорь для ориентира
   let ubid = 0, hWhy = null;

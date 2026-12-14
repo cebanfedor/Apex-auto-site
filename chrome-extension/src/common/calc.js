@@ -30,7 +30,7 @@
     if(total>0) total += US_AUCTION_FEE_SURCHARGE;
     return {total, detail:""};
   }
-  function landMultiplier(type){if(type==="pickup"||type==="pickupLarge"||type==="vanLarge"||type==="pickupOversized")return 1.5;return 1}
+  function landMultiplier(type){if(type==="pickup"||type==="pickupLarge"||type==="vanLarge"||type==="pickupOversized"||type==="boat")return 1.5;return 1}   // boat ×1.5 — как в calc-core.js (14.12.2026)
   function landShipping(loc, type, offsite){
     if(!loc) return 0;
     const base = Number(loc.landPrice || loc.autoLand || 0) * landMultiplier(type);
@@ -57,7 +57,7 @@
       const vat = base * 0.27;
       return {total:vat, baseExcise:vat, luxury:0, luxuryPct:0, luxuryBase:luxuryBaseMdl, vatPct:27};
     }
-    if(type === "pickup" || type === "vanLarge"){
+    if(type === "pickup" || type === "vanLarge" || type === "jetski" || type === "boat"){   // водный транспорт — НДС 20% (14.12.2026, синхронно с calc-core.js)
       const vat = customsBaseMdl * 0.20;
       return {total:vat, baseExcise:vat, luxury:0, luxuryPct:0, luxuryBase:luxuryBaseMdl, vatPct:20};
     }
@@ -100,6 +100,8 @@
 
     let sea;
     if(type === "moto") sea = 1400;   // 05.10.2026, Федор: цена доставки мото → $1400 во всех калькуляторах (синхронно с calc-core.js)
+    else if(type === "jetski") sea = 1800;   // 14.12.2026, Федор: гидроцикл по цене квадроцикла (синхронно с calc-core.js)
+    else if(type === "boat") sea = 2 * ((SEA[(loc && loc.autoPort) || input.port || "nj"] && SEA[(loc && loc.autoPort) || input.port || "nj"].price) || 2400);   // лодка ×2 от седана
     else if(type === "atv") sea = 1800; // 28.10.2026, Федор: цена доставки ATV/квадроцикла (контейнер) → $1800 (синхронно с calc-core.js)
     else {
       const port = (loc && loc.autoPort) || input.port || "nj";
@@ -230,6 +232,9 @@
     const body = String(lot.bodyStyle || "").toLowerCase();
     const text = [lot.bodyStyle, lot.model, lot.titleRaw, lot.trim].filter(Boolean).join(" ").toLowerCase();
 
+    // Водный транспорт (14.12.2026): гидроцикл по названию/кузову, остальной водный — лодка (как waterKind в calc-core.js)
+    if(/jet[ _-]?sk|sea.?doo|seadoo|wave.?runner|\bpwc\b|aqua.?trax|super.?jet/i.test(text) || /jet[ _-]?sk/.test(body)) return "jetski";
+    if(/watercraft|\bboat\b|yacht/.test(body) || /\b(boat|yacht)\b/.test(text)) return "boat";
     if(/\batv\b|quad|\butv\b/.test(text) || body === "roadster_bike") return "atv";
     if(/motorcycle|moped|scooter/.test(text) || /(^|[_\s])bike$|^moto$/.test(body)) return "moto";
     if(/sedan|coupe|hatchback|liftback|fastback|convertible|roadster|wagon|estate/.test(body)) return "sedan";
