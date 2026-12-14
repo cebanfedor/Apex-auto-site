@@ -2122,7 +2122,8 @@ function alertable(lot){
   // «Назад в каталог»: место, откуда открыли лот (фильтры/страница — в URL, положение прокрутки — здесь и в sessionStorage).
   const BACK_KEY = "apexBackV1", BACK_FLAG = "apexBackFlag";
   let pendingScrollRestore = null;
-  const catalogSeo = {title:document.title, desc:document.querySelector('meta[name="description"]')?.getAttribute("content") || ""};
+  const catalogSeo = {title:document.title, desc:document.querySelector('meta[name="description"]')?.getAttribute("content") || "",
+    canon:document.querySelector('link[rel="canonical"]')?.getAttribute("href") || "", ogUrl:document.querySelector('meta[property="og:url"]')?.getAttribute("content") || ""};
   function saveBackSnap(){
     const snap = {href:location.pathname + location.search, y:Math.round(window.scrollY), t:Date.now()};
     state.backSnap = snap;
@@ -2210,6 +2211,7 @@ function alertable(lot){
     $("#auctionCatalog").hidden = false;
     document.title = catalogSeo.title;
     const md = document.querySelector('meta[name="description"]'); if(md && catalogSeo.desc) md.setAttribute("content", catalogSeo.desc);
+    setPageUrlMeta(catalogSeo.canon, catalogSeo.ogUrl);
     const y = snap ? snap.y : 0;
     window.scrollTo(0, y);
     setTimeout(() => window.scrollTo(0, y), 150);   // картинки подгрузились и чуть сдвинули вёрстку
@@ -3286,6 +3288,20 @@ function alertable(lot){
     setMeta("property", "og:title", title);
     setMeta("property", "og:description", description);
     if(lot.image) setMeta("property", "og:image", lot.image);
+    // 14.12.2026 (Федор: «копирую ссылку в Safari на айфоне — а там страница поиска»): лот открывается без перезагрузки,
+    // адрес в строке меняется pushState, а canonical/og:url оставались от каталога — меню «Скопировать ссылку» в iOS Safari берёт их.
+    try{ const u = location.origin + withLang(detailHref(lot)); setPageUrlMeta(u, u); }catch(e){}
+  }
+  // canonical + og:url + twitter:url — то, что мессенджеры и меню «Поделиться» считают адресом страницы
+  function setPageUrlMeta(canon, ogUrl){
+    try{
+      if(canon){
+        let l = document.querySelector('link[rel="canonical"]');
+        if(!l){ l = document.createElement("link"); l.setAttribute("rel", "canonical"); document.head.appendChild(l); }
+        l.setAttribute("href", canon);
+      }
+      if(ogUrl){ setMeta("property", "og:url", ogUrl); const tw = document.querySelector('meta[name="twitter:url"]'); if(tw) tw.setAttribute("content", ogUrl); }
+    }catch(e){}
   }
 
   function setMeta(type, key, value){
