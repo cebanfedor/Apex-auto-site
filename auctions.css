@@ -2497,3 +2497,13 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
 @media (max-width:640px) {
   .dmgArtStageV1 .dmgArtV1 { max-height:250px; }
 }
+/* 14.12.2026 (Федор: «на телефоне статистика — просто пара цифр, медиана и т.д.»): «Статистика продаж похожих» ≤640px — только медиана,
+   типичный диапазон и число продаж + строка «этот лот vs медиана» и ссылки на архив; графики, средняя, самый дорогой/дешёвый, пояснения и список
+   похожих продаж скрыты (на ПК остаются). Разметка не менялась — только CSS. */
+@media (max-width:640px) {
+  .lotStatsV1 .lsSubV1, .lotStatsV1 .lsScopeV1, .lotStatsV1 .lsRefV1, .lotStatsV1 .lsGridV1, .lotStatsV1 .lsNoteV1 { display:none !important; }
+  .lotStatsV1 .lsKpiV1 { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .lotStatsV1 .lsKpiV1 .lsTileV1:nth-child(2), .lotStatsV1 .lsKpiV1 .lsTileV1:nth-child(4), .lotStatsV1 .lsKpiV1 .lsTileV1:nth-child(5) { display:none; }
+  .lotStatsV1 .lsKpiV1 .lsTileV1.isMainV1 { grid-column:1 / -1; }
+  .lotStatsV1 .lsVsV1 { margin:10px 0 0; }
+}
