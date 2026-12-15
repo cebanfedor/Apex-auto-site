@@ -126,7 +126,23 @@ module.exports = async function handler(request, response){
           const list = Array.isArray(rows) ? rows : [];
           leads = {cur: list.filter(r => Date.parse(r.created_at) >= since).length, prev: list.filter(r => Date.parse(r.created_at) < since).length};
         }catch(_){}
-        const out = {ok:true, dash, leads, days:dd, at:new Date().toISOString()};
+        // 16.12.2026: цифры бота и CRM для верхнего ряда (каждая часть необязательна: нет таблицы/ответа — просто нет карточки)
+        const since0 = Date.parse(dash && dash.since) || (Date.now() - dd * 864e5), prev0 = since0 - dd * 864e5;
+        const q = (path, ms) => sb(path, {}, ms || 6000).then(r => Array.isArray(r) ? r : null).catch(() => null);
+        const [links, subs, deals, unread, openLeads] = await Promise.all([
+          q(`/alert_links?chat_id=not.is.null&select=bound_at&limit=5000`),
+          q(`/alert_subs?active=eq.true&select=kind&limit=5000`),
+          q(`/cab_deals?active=eq.true&select=stage,total_usd,paid_usd&limit=500`),
+          q(`/cab_msgs?dir=eq.in&seen=eq.false&select=chat_id&limit=1000`),
+          q(`/leads?status=eq.${encodeURIComponent("Новый")}&select=id&limit=2000`)
+        ]);
+        const biz = {};
+        if(links) biz.bot = {bound:links.length, cur:links.filter(r => Date.parse(r.bound_at) >= since0).length, prev:links.filter(r => { const t = Date.parse(r.bound_at); return t >= prev0 && t < since0; }).length};
+        if(subs) biz.subs = {search:subs.filter(r => r.kind === "search").length, lot:subs.filter(r => r.kind === "lot").length};
+        if(deals){ const open = deals.filter(r => r.stage !== "done"); biz.deals = {open:open.length, total:Math.round(open.reduce((a, r) => a + (Number(r.total_usd) || 0), 0)), debt:Math.round(open.reduce((a, r) => a + Math.max(0, (Number(r.total_usd) || 0) - (Number(r.paid_usd) || 0)), 0))}; }
+        if(unread) biz.unread = {msgs:unread.length, clients:new Set(unread.map(r => r.chat_id)).size};
+        if(openLeads) biz.openLeads = openLeads.length;
+        const out = {ok:true, dash, leads, biz, days:dd, at:new Date().toISOString()};
         dashCache.set(dd, {t:Date.now(), v:out});
         sendJson(response, 200, out, {"cache-control":"no-store"});
       }catch(e){

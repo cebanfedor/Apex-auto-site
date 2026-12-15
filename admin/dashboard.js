@@ -75,6 +75,20 @@
       ${card("Конверсия", conv != null ? conv.toFixed(2).replace(".", ",") + "%" : "—", "заявок на посетителя", conv != null && convP ? delta(conv, convP) : "")}
     </div>`;
   }
+  // Бот и заявки: подключённые Telegram, подписки, сделки в работе, непрочитанные сообщения, необработанные заявки (клик — переход во вкладку)
+  const plural = (n, a, b, c) => { n = Math.abs(n) % 100; const k = n % 10; return n > 10 && n < 20 ? c : k === 1 ? (a === "клиента" ? "клиента" : a) : k > 1 && k < 5 ? b : c; };
+  function bizCards(b, leads){
+    if(!b) return "";
+    const money = v => "$" + N(v);
+    const card = (go, label, val, sub, dl, warn) => `<article class="dhGo${warn ? " isWarn" : ""}" data-go="${go}" role="button" tabindex="0"><span>${label}</span><b>${val}</b><div class="dhKRow">${dl || ""}<small>${sub || ""}</small></div></article>`;
+    const out = [];
+    if(b.bot) out.push(card("cabclients", "Клиентов в Telegram", N(b.bot.bound), `новых за период: ${N(b.bot.cur)}`, delta(b.bot.cur, b.bot.prev)));
+    if(b.subs) out.push(card("cabclients", "Подписок на уведомления", N(b.subs.search + b.subs.lot), `${N(b.subs.search)} на поиск · ${N(b.subs.lot)} на лот`));
+    if(b.deals) out.push(card("deals", "Сделок в работе", N(b.deals.open), b.deals.total ? `на ${money(b.deals.total)}${b.deals.debt ? ` · к доплате ${money(b.deals.debt)}` : ""}` : "пока без сумм"));
+    if(b.unread) out.push(card("cabclients", "Непрочитанных сообщений", N(b.unread.msgs), b.unread.msgs ? `от ${N(b.unread.clients)} ${plural(b.unread.clients, "клиента", "клиентов", "клиентов")} — ответьте` : "всё прочитано", "", b.unread.msgs > 0));
+    if(b.openLeads != null) out.push(card("leads", "Необработанных заявок", N(b.openLeads), leads ? `всего за период: ${N(leads.cur)}` : "со статусом «Новый»", "", b.openLeads > 0));
+    return out.length ? `<div class="dhBizH">Бот и заявки</div><div class="dhBiz">${out.join("")}</div>` : "";
+  }
   function mainChart(d){
     const ser = d.series || [], prev = d.prev_series || [];
     if(!ser.length) return `<p class="muted">Пока нет данных</p>`;
@@ -185,6 +199,7 @@
     const metBtns = Object.keys(MET).map(k => `<button type="button" data-metric="${k}" class="${k === metric ? "active" : ""}">${MET[k][0]}</button>`).join("");
     box.innerHTML = `${periodBar()}
       <div class="dhTop">${liveCard(d)}<div class="dhTopR">${kpiCards(d, data.leads)}</div></div>
+      ${bizCards(data.biz, data.leads)}
       <div class="panel"><div class="panelHead"><h2>Посещаемость по дням</h2><div class="dhMetric">${metBtns}</div></div>${mainChart(d)}</div>
       <div class="dhTwo">
         <div class="panel"><div class="panelHead"><h2>Путь клиента: от визита до заявки</h2></div>${funnel(d)}</div>
@@ -221,7 +236,10 @@
     busy = false; render();
   }
   window.loadDash = () => { render(); return load(false); };
+  function go(el){ const t = document.querySelector(`.tabs button[data-view="${el.dataset.go}"]`); if(t) t.click(); }
+  document.addEventListener("keydown", ev => { const g = ev.target.closest && ev.target.closest(".dhGo"); if(g && (ev.key === "Enter" || ev.key === " ")){ ev.preventDefault(); go(g); } });
   document.addEventListener("click", ev => {
+    const g = ev.target.closest && ev.target.closest(".dhGo"); if(g){ go(g); return; }
     const p = ev.target.closest && ev.target.closest(".dhPeriod button");
     if(p){ days = Number(p.dataset.dd) || 7; try{ localStorage.setItem(DAYS_KEY, String(days)); }catch(_){} data = null; render(); load(true); return; }
     const m = ev.target.closest && ev.target.closest(".dhMetric button");

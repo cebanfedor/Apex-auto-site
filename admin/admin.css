@@ -681,3 +681,14 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
   .dhEvRow .dhDelta,.dhSecRow .dhDelta{display:none}
   .dhHeat{gap:2px}
 }
+
+.dhBizH{margin:4px 0 -4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+.dhBiz{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.dhBiz article{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 15px;display:flex;flex-direction:column;min-width:0;cursor:pointer;transition:border-color .12s,box-shadow .12s}
+.dhBiz article:hover{border-color:var(--accent);box-shadow:0 4px 14px rgba(79,70,229,.12)}
+.dhBiz article>span{color:var(--muted);font-weight:600;font-size:12.5px}
+.dhBiz article>b{font-size:27px;line-height:1.15;margin-top:3px;font-family:var(--font-head);font-weight:700}
+.dhBiz article.isWarn{border-color:#f5b4b4;background:#fff7f7}
+.dhBiz article.isWarn>b{color:#c02626}
+@media (max-width:1100px){.dhBiz{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.dhBiz{grid-template-columns:repeat(2,minmax(0,1fr))}}
