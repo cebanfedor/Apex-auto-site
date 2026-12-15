@@ -72,7 +72,7 @@ function buildText(s, opts){
   const d = s.damage || {};
   const dmg = [["front","удар спереди"],["rear","удар сзади"],["side","боковой удар"],["water","вода / затопление"],["fire","огонь"],["hail","град"],["minor","мелкие повреждения"]]
     .map(([k, label]) => [label, n0(d[k])]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  if(dmg.length) L.push("", "🔧 <b>Что чаще всего с авто</b>", dmg.map(([label, n]) => `${label} — ${share(n)}`).join(" · "));
+  if(dmg.length) L.push("", "🔧 <b>Что чаще всего с авто</b> (у лота бывает несколько повреждений)", dmg.map(([label, n]) => `${label} — ${share(n)}`).join(" · "));
   const by = buyersBlock(s);
   if(by.length) L.push("", ...by);
   const f = s.fuel || {};
