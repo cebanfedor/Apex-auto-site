@@ -3179,6 +3179,21 @@ function alertable(lot){
     const on = [...document.querySelectorAll('input[name="saleStatus"]:checked')].map(x => x.value).join(",") === "timed";
     btn.classList.toggle("active", on); btn.setAttribute("aria-pressed", on ? "true" : "false");
   }
+  const totalText = () => (state.total || 0).toLocaleString("ru-RU") + (state.totalApprox ? "+" : "");
+  // 15.12.2026: сервер отдал «1000+» (первая страница пришла без долгого точного счёта) — фоном просим настоящее число и подменяем его на месте
+  async function refineTotal(reqId){
+    try{
+      const q = formParams(); q.set("per_page", "1"); q.set("page", "1"); q.set("exactCount", "1");
+      const r = await api(`/api/auctions?action=search&${q}`);
+      if(reqId !== state.loadSeq || !state.totalApprox) return;
+      const n = Number(r && r.total) || 0;
+      if(!n) return;
+      state.total = Math.max(n, state.total || 0); state.totalApprox = !!(r && r.totalApprox);
+      $("#auctionResultCount").textContent = totalText();
+      setResultNum(totalText());
+      try{ renderPagination(); }catch(e){}
+    }catch(e){}
+  }
   async function loadLots({_retry = false, append = false} = {}){
     updateCatalogH1();
     if(state.tab === "favorites"){ renderFavorites(); return; }
@@ -3221,6 +3236,7 @@ function alertable(lot){
       if(reqId !== state.loadSeq) return;
       state.hasMore = Boolean(payload.hasMore);
       state.total = payload.total || 0;
+      state.totalApprox = !!payload.totalApprox;   // «1000+»: настоящее число подтянется фоном (refineTotal)
       if(append){
         const prevCount = state.items.length;
         state.items = [...state.items, ...nextItems];
@@ -3236,13 +3252,14 @@ function alertable(lot){
       // total поиска без фильтров уже берётся из tabTotal (тот же источник, что у count) — отдельный запрос count
       // здесь не нужен: он блокировал отрисовку списка до 9с.
       $("#auctionResultCount").textContent = state.total
-        ? state.total.toLocaleString("ru-RU")
+        ? totalText()
         : state.items.length;
-      setResultNum(state.total ? state.total.toLocaleString("ru-RU") : "");
+      setResultNum(state.total ? totalText() : "");
       $("#auctionResultLabel").textContent = state.total
         ? (discoveryMode ? "лотов доступно на аукционах" : archived ? "лотов в архиве" : "лотов найдено")
         : `${L("Показано")} ${state.items.length} ${L("лотов")}`;
       renderCards();
+      if(state.totalApprox && !append) refineTotal(reqId);
       // История по VIN и «Ориентир» — сразу после отрисовки (не ждём простоя браузера): заглушки в карточках заменяются за доли секунды.
       updateCardVinHistory();
       updateCardForecasts();

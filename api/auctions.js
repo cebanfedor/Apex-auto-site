@@ -3406,6 +3406,49 @@ async function countRows(url, key, params){
   return n;
 }
 
+// ---- Счёт «узкого» поиска (марка/модель/фильтры) — 15.12.2026 ----
+// Точный count по марке на холодном кэше = 6–7 с. Поэтому: (1) готовое число из кэша (память + alert_meta `cnt:*`, 15 мин) — мгновенно;
+// (2) нет в кэше — страница отдаётся без счёта, а «пробой» читает id до 1001-й строки: нашлась 1001-я → честное «1000+» (totalApprox),
+// иначе всё число уже известно; (3) клиент фоном просит точное (exactCount=1), оно считается по-старому и кладётся в кэш.
+const exactCountMem = new Map();
+const COUNT_TTL_MS = 15 * 60e3;
+function countCacheKey(p, ands){
+  const q = new URLSearchParams(p); q.delete("order"); q.delete("select"); q.set("and", ands.join(",")); q.sort();
+  return "cnt:" + require("crypto").createHash("sha1").update(q.toString()).digest("hex").slice(0, 20);
+}
+async function readCountCache(k){
+  const m = exactCountMem.get(k);
+  if(m && Date.now() - m.at < COUNT_TTL_MS) return m.n;
+  try{
+    const since = new Date(Date.now() - COUNT_TTL_MS).toISOString();
+    const rows = await Promise.race([
+      syncSbFetch(`/alert_meta?k=eq.${encodeURIComponent(k)}&updated_at=gte.${encodeURIComponent(since)}&select=v&limit=1`),
+      new Promise(r => setTimeout(() => r(null), 500))
+    ]);
+    const n = rows && rows[0] && Number(rows[0].v && rows[0].v.n);
+    if(n > 0){ exactCountMem.set(k, {n, at:Date.now()}); return n; }
+  }catch(_){}
+  return null;
+}
+function writeCountCache(k, n){
+  if(!(n > 0)) return;
+  exactCountMem.set(k, {n, at:Date.now()});
+  if(exactCountMem.size > 400) exactCountMem.delete(exactCountMem.keys().next().value);
+  syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify([{k, v:{n}, updated_at:new Date().toISOString()}])}).catch(() => {});
+  if(Math.random() < 0.02) syncSbFetch(`/alert_meta?k=like.${encodeURIComponent("cnt:*")}&updated_at=lt.${encodeURIComponent(new Date(Date.now() - 2 * 864e5).toISOString())}`, {method:"DELETE", headers:{prefer:"return=minimal"}}).catch(() => {});
+}
+// «Пробой»: до 1001 id в том же порядке и с теми же условиями. {len} — сколько строк нашлось (1001 = «больше тысячи»); null — не успели.
+async function probeCount(url, key, p, ands){
+  const pc = new URLSearchParams(p); pc.set("select", "id"); pc.set("and", `(${ands.join(",")})`);
+  const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 4000);
+  try{
+    const r = await fetch(`${url}/rest/v1/api_lots?${pc}`, {headers:{apikey:key, authorization:`Bearer ${key}`, prefer:"count=none", range:"0-1000", "range-unit":"items"}, signal:ctrl.signal});
+    if(!(r.ok || r.status === 416)) return null;
+    const rows = r.status === 416 ? [] : await r.json();
+    return {len:Array.isArray(rows) ? rows.length : 0};
+  }catch(_){ return null; }finally{ clearTimeout(t); }
+}
+
 // ---- Живые факты с аукционов для карточки в шапке /korea и /canada (06.11.2026, Федор: «продано вчера N машин,
 // добавилось за сутки N гибридов, самая дорогая продажа вчера…»). Только наша база лотов Copart/IAAI (США+Канада),
 // ничего не додумываем: не посчиталось — факта нет. «Вчера/сегодня» — по часовому поясу Кишинёва. Кэш 30 мин.
@@ -4013,7 +4056,7 @@ async function searchFromDb(query){
   const offset = (page - 1) * perPage;
   const hasNarrowFilter = !!(dealOn || query.get("phev") === "1" || /(^|,)5(,|$)/.test(String(query.get("fuel") || "")) || query.get("make") || query.get("model") || query.get("generation") || query.get("vin") || query.get("q") || query.get("name"));
   // «Широкий» фильтр = любой параметр кроме служебных (вкладка/площадка/сортировка/страница) и без марки/модели/поиска.
-  const NON_FILTER_KEYS = new Set(["tab", "auction", "sort", "page", "per_page", "limit", "lang", "_", "fresh", "action", "vehicleType", "debug"]);
+  const NON_FILTER_KEYS = new Set(["tab", "auction", "sort", "page", "per_page", "limit", "lang", "_", "fresh", "action", "exactCount", "vehicleType", "debug"]);
   // 09.11.2026 (Федор: «квадрики — одна страница и всё»): тип техники кроме легковых (2 мото, 4 грузовые, 5 квадро, 7 спец.) —
   // маленькая выборка, а оценка планировщика (count=planned) по ней занижена в разы (73 против 367+) → страница 2 давала 416
   // и total из tabTotal-оценки. Такой тип считаем «широким фильтром»: точный счёт отдельным запросом (до 2.5с, иначе оценка),
@@ -4029,6 +4072,19 @@ async function searchFromDb(query){
     const pc = new URLSearchParams(p); pc.delete("order"); pc.set("select", "id"); pc.set("and", `(${cAnds.join(",")})`);
     broadCountP = countRows(url, key, pc);
   }
+
+  // Ленивый счёт (см. выше): только узкий поиск с выборкой «датированные + хвост без даты» и без сортировок с хвостом по другой колонке
+  const exactWanted = query.get("exactCount") === "1";
+  let lazyKey = null, lazyHit = null, lazyProbeP = null;
+  if(hasNarrowFilter && datedOnly && !tailSpec && !dateCap){
+    lazyKey = countCacheKey(p, ands);
+    if(!exactWanted){
+      lazyHit = await readCountCache(lazyKey);
+      if(lazyHit == null) lazyProbeP = probeCount(url, key, p, ands);
+    }
+  }
+  const lazyMode = !!lazyKey && !exactWanted;
+  let totalApprox = false;
 
   const controller = new AbortController();
   // 8с: с индексами обычный запрос ~0.1–1.5с; но редкий тяжёлый (дефолтная
@@ -4048,7 +4104,7 @@ async function searchFromDb(query){
         // 23.09.2026 01:00: count=estimated у PostgREST = СНАЧАЛА точный count по всей выборке (600k строк → 5–15с!),
         // и только потом решение «взять оценку». Сам range-запрос без count — 165мс. Поэтому: без фильтров — только
         // оценка планировщика (planned, ~200мс), с маркой/моделью/поиском — точный count (выборка маленькая).
-        prefer:hasNarrowFilter ? "count=exact" : hasBroadFilter ? "count=none" : "count=planned",
+        prefer:lazyMode ? "count=none" : hasNarrowFilter ? "count=exact" : hasBroadFilter ? "count=none" : "count=planned",
         range:`${offset}-${offset + perPage - 1}`,
         "range-unit":"items"
       },
@@ -4068,6 +4124,16 @@ async function searchFromDb(query){
   let rows = response.status === 416 ? [] : await response.json();
   let total = response.status === 416 ? total416 : (Number((response.headers.get("content-range") || "*/0").split("/").pop()) || rows.length);
   let totalIsFull = false;
+  if(lazyMode){
+    const floor = offset + rows.length;
+    if(lazyHit != null){ total = Math.max(lazyHit, floor); totalIsFull = true; }
+    else{
+      const pr = await lazyProbeP;
+      if(pr && pr.len <= 1000){ total = Math.max(pr.len, floor); }                       // датированных мало — число точное, хвост без даты добавится ниже
+      else if(pr){ total = Math.max(1000, floor); totalIsFull = true; totalApprox = true; }   // нашлась 1001-я строка: «1000+» — правда
+      else{ total = floor + (rows.length >= perPage ? 1 : 0); totalApprox = rows.length >= perPage; totalIsFull = totalApprox; }   // не успели: честно «не меньше N»
+    }
+  }
   if(broadCountP){
     const n = await broadCountP.catch(() => 0);
     // 28.10.2026 (Федор, Канада+2018+Water/Flood: сайт показал «2 лота найдено», хотя сама же
@@ -4125,14 +4191,14 @@ async function searchFromDb(query){
         }
       };
       // С маркой/моделью/поиском счётчик хвоста входит в total страницы (у BMW 3 — сотни лотов без даты), поэтому там ждём.
-      if(need === 0 && !hasNarrowFilter){ runTail().catch(() => {}); if(!totalIsFull && tc) total += tc.n; throw null; }
+      if(need === 0 && (!hasNarrowFilter || (lazyMode && totalIsFull))){ runTail().catch(() => {}); if(!totalIsFull && tc) total += tc.n; throw null; }
       await runTail();
     }catch(e){ /* без хвоста — отдаём датированные (null = взяли счётчик из кэша) */ }
   }
   T.tail = Date.now() - T.t0;
   // Вкладка без фильтров: единый счётчик, не зависящий от сортировки (см. tabTotal).
   // vehicleType — тоже «без фильтров»: список «Автомобили» берёт то же число, что витрина (533k), а не оценку своего запроса (511k).
-  const FILTER_FREE = new Set(["tab", "auction", "sort", "page", "per_page", "limit", "lang", "_", "fresh", "action", "vehicleType"]);
+  const FILTER_FREE = new Set(["tab", "auction", "sort", "page", "per_page", "limit", "lang", "_", "fresh", "action", "exactCount", "vehicleType"]);
   const vtQ = String(query.get("vehicleType") || "").replace(/[^0-9]/g, "");
   const unfiltered = [...query.keys()].every(k => FILTER_FREE.has(k)) && ["all", "soon", "buy_now", "archived"].includes(tab) && (!vtQ || (tab === "all" && vtQ === "1"));
   // tabTotal — только оценки планировщика (~200мс каждая), поэтому ждём: иначе первый ответ инстанса показывал
@@ -4151,11 +4217,13 @@ async function searchFromDb(query){
     if(t != null && t > 0){ total = Math.max(t, offset + rows.length); totalIsFull = true; }
   }
   // Копии продаж перевыставленных под тем же номером лотов — понижаем и убираем из выдачи (архив, поиск по VIN).
+  if(lazyKey && (exactWanted || (lazyMode && lazyHit == null && !totalApprox))) writeCountCache(lazyKey, total);   // точное (старым путём или малая выборка) — в кэш
   try{ const before = rows.length; rows = await demoteRelistedCopies(rows); total = Math.max(0, total - (before - rows.length)); }catch(_){}
   return {
     _db:true,
     items:rows.filter(r => r.payload && !(_vtRare && (/^copart-99\d{7}$/.test(String(r.id || "")) || (tab !== "archived" && Number(r.payload.statusId) === 6)))).map(r => { const l = sanitizeStoredLot(r.payload); l.title = powertrain.cleanTitle(l.title); if(r.fuel_x){ l.fuelKind = r.fuel_x; l.fuelSrc = r.fuel_src || 0; } if(r.deal_mask){ l.deal = {mask:r.deal_mask, pct:r.deal_pct || 0, lo:r.deal_lo || 0, hi:r.deal_hi || 0}; } if(r.vin_trim !== undefined && r.vin_trim !== null){ l.title = powertrain.fullTitle(l.title, {trim:r.vin_trim, kind:l.fuelKind === 3 && l.fuelSrc !== 4 ? 3 : l.fuelKind}); } return l; }),
     total,
+    ...(totalApprox ? {totalApprox:true} : {}),
     page,
     perPage,
     _source:"db"
