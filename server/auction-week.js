@@ -27,6 +27,25 @@ function pct(a, b){
 const AUC = {copart:"Copart", iaai:"IAAI"};
 function carName(t){ return cl.esc(String(t || "").replace(/\s+/g, " ").trim()); }
 
+let DN = null;
+function countryName(cc){
+  try{ DN = DN || new Intl.DisplayNames(["ru"], {type:"region"}); return DN.of(cc) || cc; }catch(_){ return cc; }
+}
+function flag(cc){ return /^[A-Z]{2}$/.test(cc) ? String.fromCodePoint(...[...cc].map(c => 0x1F1A5 + c.charCodeAt(0))) : ""; }
+// «Куда уходят проданные авто» — по лотам, где аукцион раскрыл страну покупателя; показываем долю известных, чтобы не выдавать выборку за всю неделю.
+function buyersBlock(s){
+  const b = s && s.buyers;
+  if(!b || n0(b.known) < 50) return [];
+  const known = n0(b.known), cov = Math.round(known / Math.max(n0(b.copart_sold), 1) * 100);
+  const us = (b.top || []).find(x => x.cc === "US"), abroad = (b.top || []).filter(x => x.cc !== "US");
+  const abroadN = known - n0(us && us.n);
+  const L = [`🌍 <b>Куда уходят проданные авто</b> (по лотам Copart, где указана страна покупателя — ${cov}% продаж)`];
+  L.push(`Покупатель из США: ${Math.round(n0(us && us.n) / known * 100)}% · из-за рубежа: ${Math.round(abroadN / known * 100)}%`);
+  const top = abroad.slice(0, 6);
+  if(top.length) L.push(top.map(x => `${flag(x.cc)} ${cl.esc(countryName(x.cc))} — ${Math.round(n0(x.n) / known * 100)}%`).join(" · "));
+  return L;
+}
+
 function buildText(s, opts){
   const o = opts || {};
   if(!s || !n0(s.sold)) return "";
@@ -35,9 +54,7 @@ function buildText(s, opts){
   const now = Date.now();
   const L = [`🏁 <b>Итоги недели на аукционах США и Канады</b> · ${day(now - days * 864e5)} – ${day(now)}`];
   L.push(`Продано легковых (2015+): <b>${fmt(s.sold)}</b>${pct(n0(s.sold), n0(s.sold_prev))}`);
-  L.push(`Медианная цена продажи (Copart и IAAI вместе): <b>${usd(s.median)}</b>${s.median_prev ? pct(n0(s.median), n0(s.median_prev)) : ""}`);
-  const au = (s.by_auction || []).filter(a => AUC[a.auction]).sort((a, b) => n0(b.n) - n0(a.n));
-  if(au.length) L.push(au.map(a => `${AUC[a.auction]} — ${fmt(a.n)} лотов`).join(" · "));
+  L.push(`Медианная цена продажи: <b>${usd(s.median)}</b>${s.median_prev ? pct(n0(s.median), n0(s.median_prev)) : ""}`);
   const br = s.brackets || {}, tot = n0(s.sold);
   const share = v => Math.round(n0(v) / tot * 100) + "%";
   L.push("", "💵 <b>За сколько уходят</b>",
@@ -56,6 +73,8 @@ function buildText(s, opts){
   const dmg = [["front","удар спереди"],["rear","удар сзади"],["side","боковой удар"],["water","вода / затопление"],["fire","огонь"],["hail","град"],["minor","мелкие повреждения"]]
     .map(([k, label]) => [label, n0(d[k])]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
   if(dmg.length) L.push("", "🔧 <b>Что чаще всего с авто</b>", dmg.map(([label, n]) => `${label} — ${share(n)}`).join(" · "));
+  const by = buyersBlock(s);
+  if(by.length) L.push("", ...by);
   const f = s.fuel || {};
   if(n0(f.electric) || n0(f.hybrid)) L.push(`⚡ Электро — ${share(f.electric)}, гибриды — ${share(f.hybrid)}`);
   if(o.channel) L.push("", `Любой из этих лотов (и тысячи других) можно привезти под ключ в Молдову — расчёт и история по VIN: ${cl.SITE}/auctions`);
@@ -63,8 +82,14 @@ function buildText(s, opts){
   return L.join("\n");
 }
 
+// Страна покупателя: фид отдаёт её не по каждому лоту (Copart ~20–30%, IAAI — нет), функция в базе может быть ещё не создана — тогда блок просто пропускаем.
+async function fetchBuyers(sb, days){
+  try{ return await sb("/rpc/auction_week_buyers", {method:"POST", body:JSON.stringify({days:Math.min(Math.max(Math.round(days) || 7, 1), 31)})}); }
+  catch(_){ return null; }
+}
 async function build(sb, days, opts){
-  const s = await fetchStats(sb, days);
+  const [s, b] = await Promise.all([fetchStats(sb, days), fetchBuyers(sb, days)]);
+  if(s && b) s.buyers = b;
   return {stats:s, text:buildText(s, opts)};
 }
 

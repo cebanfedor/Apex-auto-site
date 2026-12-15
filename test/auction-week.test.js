@@ -12,9 +12,7 @@ test("auction-week: текст итогов — цифры, дельты, экр
   const t = aw.buildText(S, {channel:true});
   assert.match(t, /Продано легковых \(2015\+\): <b>12 000<\/b> \(▲20%/);
   assert.match(t, /\$7 200<\/b> \(▼4%/);
-  assert.match(t, /Copart — 7 000 лотов · IAAI — 5 000 лотов/);   // площадки по убыванию, без медиан по площадкам
-  assert.ok(!/Copart[^\n]*медиана/.test(t));
-  assert.ok(t.indexOf("Copart") < t.indexOf("IAAI"));
+  assert.ok(!/Copart|IAAI/.test(t.split("🌍")[0].split("💎")[0]));   // без разбивки по площадкам: цифры общие
   assert.match(t, /1\. Toyota Camry — 300 шт\./);
   assert.ok(!/null/.test(t));                           // модель без названия пропущена
   assert.match(t, /&lt;GT3&gt;/);                       // HTML в названии экранирован
@@ -35,4 +33,14 @@ test("auction-week: пустая неделя → пустой текст", () =
 
 test("auction-week: нет функции в базе → понятная ошибка", async () => {
   await assert.rejects(aw.fetchStats(async () => { throw new Error("404 PGRST202 auction_week_stats"); }, 7), /20261215_auction_week/);
+});
+
+test("auction-week: страны покупателей — доля известных, США отдельно, зарубеж топ", () => {
+  const b = {copart_sold:10000, known:2500, top:[{cc:"US", n:1500}, {cc:"MX", n:300}, {cc:"GE", n:200}, {cc:"CA", n:150}, {cc:"LY", n:100}]};
+  const t = aw.buildText({...S, buyers:b}, {});
+  assert.match(t, /25% продаж/);
+  assert.match(t, /Покупатель из США: 60% · из-за рубежа: 40%/);
+  assert.match(t, /🇲🇽 Мексика — 12%/);
+  assert.ok(!aw.buildText({...S, buyers:{copart_sold:100, known:10, top:[]}}, {}).includes("🌍"));   // слишком мало данных — не показываем
+  assert.ok(!aw.buildText(S, {}).includes("🌍"));
 });
