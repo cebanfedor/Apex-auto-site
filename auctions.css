@@ -2656,3 +2656,7 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 .dPastPanelV1 .histHiddenV1 { display:grid; }
 .dPastPanelV1 .histMoreBtnV1 { display:none; }
 @media (max-width:640px){ .dPastBtnV1 { width:100%; } }
+.dPastBtnsV1 { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+.dPastV1.isRelistV1 { border-color:#f4c4c4; background:#fff9f9; }
+.dPastHeadV1 span.dPastRelistV1 { color:#8a0010; font-weight:600; }
+@media (max-width:640px){ .dPastBtnsV1 { width:100%; } .dPastBtnsV1 > * { flex:1 1 100%; text-align:center; } }

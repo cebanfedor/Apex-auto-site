@@ -5126,6 +5126,9 @@ function alertable(lot){
     const pastHistory = (Array.isArray(lot.priceHistory) ? lot.priceHistory : []).filter(h => !isCurrentRound(h, lot));
     const histCount = pastHistory.length;
     const pastSold = pastHistory.filter(h => { const s = String(h.status || "").toLowerCase(); return s.includes("sold") && !s.includes("not") && !isSameLotEntry(h, lot); });
+    // Единый блок «Прошлые торги» (Федор 16.12.2026: «дубли по блокам»): только перекупская машина — менялся номер лота, продавец не страховая.
+    // Тогда красная плашка «выставлена снова», предупреждение на фото и «История продаж» в колонке уступают место одному блоку наверху.
+    const showPastBlock = !sellerIsInsurance(lot) && pastHistory.some(h => h.lot && String(h.lot) !== curLotNo);
     const fmtHd = d => { const t = Date.parse(d); return Number.isFinite(t) ? new Date(t).toLocaleDateString(window.APEX_LANG === "ro" ? "ro-RO" : window.APEX_LANG === "en" ? "en-GB" : "ru-RU", {day:"numeric", month:"short", year:"numeric"}) : ""; };
     const curMs = Date.parse(lot.auctionDate || "");
     const soldEarlier = pastSold.filter(h => !Number.isFinite(curMs) || Date.parse(h.date) < curMs);
@@ -5194,22 +5197,27 @@ function alertable(lot){
         ${(() => {
           // 15.12.2026 (Федор: «на подобных машинах всегда показывай сверху блок: показать прошлые торги»): у машины есть прошлые торги по VIN —
           // сразу под заголовком компактная плашка с итогом и кнопкой, по нажатию раскрывается вся история (дата, лот-ссылка, статус, цена).
-          // Только машины, которые меняли номер лота (как перекупские): многократные заходы под ТЕМ ЖЕ номером — не показываем (Федор 15.12.2026).
-          // Страховая/прокат/автопарк — не перекуп (страховая могла выставить машину снова через полгода): плашку не показываем.
-          if(sellerIsInsurance(lot) || !pastHistory.some(h => h.lot && String(h.lot) !== curLotNo)) return "";
+          if(!showPastBlock) return "";
           const isCad = !!findCanadaLocation(lot), fm = isCad ? moneyCad : money;
           const lastSold = [...pastSold].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
           const bits = [`${histCount} ${recordsWord(histCount)}`];
           if(lastSold && Number(lastSold.bid) > 0) bits.push(`${L("последняя продажа")} ${fmtHd(lastSold.date)} · ${fm(Number(lastSold.bid))}`);
           else if(!pastSold.length) bits.push(L("не продана"));
-          return `<div class="dPastV1" data-past-wrap>
-            <div class="dPastHeadV1"><div><b>${L("Прошлые торги этой машины")}</b><span>${escapeHtml(bits.join(" · "))}</span></div>
-              <button type="button" class="dPastBtnV1" data-past-toggle aria-expanded="false">${L("Показать прошлые торги")}</button></div>
+          // Эти торги уже прошли, а машину выставили снова под другим номером — строка и кнопка на живой лот (раньше была отдельная красная плашка).
+          const rl = lot.relisted;
+          const rlOk = rl && (lotSaleState(lot).isSold || Date.parse(lot.auctionDate || "") < Date.now());
+          const ra = rlOk ? String(rl.auction || lot.auction || "copart").toLowerCase() : "", rn = rlOk ? String(rl.lot || "").replace(/[^0-9A-Za-z-]/g, "") : "";
+          const relistLine = rn ? `<span class="dPastRelistV1">${L("Эта машина выставлена снова")}: ${L("лот")} ${escapeHtml(rn)} · ${escapeHtml(ra === "iaai" ? "IAAI" : "Copart")} · ${L("торги")} ${escapeHtml(dbDate(rl.date))}${rl.bid ? ` · ${L("ставка")} ${money(rl.bid)}` : ""}</span>` : "";
+          return `<div class="dPastV1${rn ? " isRelistV1" : ""}" data-past-wrap>
+            <div class="dPastHeadV1"><div><b>${L("Прошлые торги этой машины")}</b><span>${escapeHtml(bits.join(" · "))}</span>${relistLine}</div>
+              <div class="dPastBtnsV1">${rn ? `<a class="dRelistBtnV1" href="/auctions/${encodeURIComponent(ra)}-${encodeURIComponent(rn)}">${L("Открыть актуальный лот")}</a>` : ""}
+              <button type="button" class="dPastBtnV1" data-past-toggle aria-expanded="false">${L("Показать прошлые торги")}</button></div></div>
             <div class="dPastPanelV1" hidden>${renderPriceHistory(pastHistory, isCad, lot)}</div>
           </div>`;
         })()}
         ${(() => {
           // Этот заход уже прошёл, а машину выставили снова под другим номером (перекуп) — ведём на живой лот.
+          if(showPastBlock) return "";   // её содержимое — внутри блока «Прошлые торги» выше
           const rl = lot.relisted;
           if(!rl || !(lotSaleState(lot).isSold || Date.parse(lot.auctionDate || "") < Date.now())) return "";
           const ra = String(rl.auction || lot.auction || "copart").toLowerCase(), rn = String(rl.lot || "").replace(/[^0-9A-Za-z-]/g, "");
@@ -5223,7 +5231,7 @@ function alertable(lot){
               ${(() => {
                 // Предупреждение как у DreamBid: машина уже продавалась под другим номером лота — показываем дату и ссылку на тот заход.
                 const ps = pastSold[0];
-                if(!ps) return "";
+                if(!ps || showPastBlock) return "";
                 try{ if(sessionStorage.getItem("soldWarnHide:" + (lot.vin || lot.id))) return ""; }catch(e){}
                 const d = new Date(ps.date); const dd = Number.isFinite(d.getTime()) ? `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}` : "";
                 const pa = String(ps.auction || lot.auction || "copart").toLowerCase(); const pl = String(ps.lot || "").replace(/[^0-9A-Za-z-]/g, "");
@@ -5332,7 +5340,7 @@ function alertable(lot){
               ${Number(lot.cleanWholesalePrice) > 100 ? dPlain("Оптовая (clean)", money(lot.cleanWholesalePrice)) : ""}
               ${hasVideo(lot) ? dPlain("Видео осмотра", `<button type="button" class="dLink dLinkBtnV1" data-open-video>${L("Смотреть видео")}</button>`) : ""}
             </section>
-            ${renderPriceHistory(lot.priceHistory, !!findCanadaLocation(lot), lot)}
+            ${showPastBlock ? "" : renderPriceHistory(lot.priceHistory, !!findCanadaLocation(lot), lot)}
           </div>
           ${renderLotCalculator(lot)}
         </div>
