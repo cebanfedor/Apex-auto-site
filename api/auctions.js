@@ -3410,6 +3410,9 @@ async function countRows(url, key, params){
 // Точный count по марке на холодном кэше = 6–7 с. Поэтому: (1) готовое число из кэша (память + alert_meta `cnt:*`, 15 мин) — мгновенно;
 // (2) нет в кэше — страница отдаётся без счёта, а «пробой» читает id до 1001-й строки: нашлась 1001-я → честное «1000+» (totalApprox),
 // иначе всё число уже известно; (3) клиент фоном просит точное (exactCount=1), оно считается по-старому и кладётся в кэш.
+// «Пробой» выключен (15.12.2026 вечером): база (Micro) упирается в чтение с диска — тяжёлые facet_counts по 18–20 с, circuit breaker уходил в «catalog temporarily unavailable»;
+// лишний запрос на 1001 строку на холодном кэше только добавляет нагрузку. Без него на промахе кэша — «…», затем точное число из exactCount. Включить: COUNT_PROBE=1.
+const COUNT_PROBE_ON = process.env.COUNT_PROBE === "1";
 const exactCountMem = new Map();
 const COUNT_TTL_MS = 15 * 60e3;
 function countCacheKey(p, ands){
@@ -4080,7 +4083,7 @@ async function searchFromDb(query){
     lazyKey = countCacheKey(p, ands);
     if(!exactWanted){
       lazyHit = await readCountCache(lazyKey);
-      if(lazyHit == null) lazyProbeP = probeCount(url, key, p, ands);
+      if(lazyHit == null && COUNT_PROBE_ON) lazyProbeP = probeCount(url, key, p, ands);
     }
   }
   const lazyMode = !!lazyKey && !exactWanted;
@@ -4128,7 +4131,7 @@ async function searchFromDb(query){
     const floor = offset + rows.length;
     if(lazyHit != null){ total = Math.max(lazyHit, floor); totalIsFull = true; }
     else{
-      const pr = await Promise.race([lazyProbeP, new Promise(r => setTimeout(() => r(null), 1200))]);   // дольше не ждём: страница важнее числа
+      const pr = !lazyProbeP ? null : await Promise.race([lazyProbeP, new Promise(r => setTimeout(() => r(null), 1200))]);   // дольше не ждём: страница важнее числа
       if(pr && pr.len <= 1000){ total = Math.max(pr.len, floor); }                       // датированных мало — число точное, хвост без даты добавится ниже
       else if(pr){ total = Math.max(1000, floor); totalIsFull = true; totalApprox = true; }   // нашлась 1001-я строка: «1000+» — правда
       else{ total = floor + (rows.length >= perPage ? 1 : 0); totalApprox = rows.length >= perPage ? "pending" : false; totalIsFull = !!totalApprox; }   // «pending» — число неизвестно, клиент покажет «…» и запросит точное   // не успели: честно «не меньше N»
