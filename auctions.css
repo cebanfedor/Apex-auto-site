@@ -2660,3 +2660,10 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 .dPastV1.isRelistV1 { border-color:#f4c4c4; background:#fff9f9; }
 .dPastHeadV1 span.dPastRelistV1 { color:#8a0010; font-weight:600; }
 @media (max-width:640px){ .dPastBtnsV1 { width:100%; } .dPastBtnsV1 > * { flex:1 1 100%; text-align:center; } }
+/* Перекуп: блок «Прошлые торги» красный (16.12.2026) */
+.dPastV1.isResaleV1 { border:1.5px solid #e8a0a6; background:#fff1f2; }
+.dPastV1.isResaleV1 .dPastHeadV1 b { color:#b0000e; }
+.dPastV1.isResaleV1 .dPastPanelV1 { border-top-color:#f0c4c8; background:#fff; }
+.dPastV1.isResaleV1 .dPastBtnV1 { background:#ed0012; border-color:#ed0012; }
+.dPastV1.isResaleV1 .dPastBtnV1[aria-expanded="true"] { background:#fff; color:#ed0012; }
+.dPastV1.isResaleV1 .dRelistBtnV1 { background:#14181f; }

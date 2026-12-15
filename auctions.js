@@ -5127,7 +5127,7 @@ function alertable(lot){
     const histCount = pastHistory.length;
     const pastSold = pastHistory.filter(h => { const s = String(h.status || "").toLowerCase(); return s.includes("sold") && !s.includes("not") && !isSameLotEntry(h, lot); });
     // Единый блок «Прошлые торги» (Федор 16.12.2026: «дубли по блокам»): только перекупская машина — менялся номер лота, продавец не страховая.
-    // Тогда красная плашка «выставлена снова», предупреждение на фото и «История продаж» в колонке уступают место одному блоку наверху.
+    // Тогда красная плашка «выставлена снова» и «История продаж» в колонке уступают место одному красному блоку наверху; предупреждение «продан ранее» на фото остаётся (Федор 16.12.2026).
     const showPastBlock = !sellerIsInsurance(lot) && pastHistory.some(h => h.lot && String(h.lot) !== curLotNo);
     const fmtHd = d => { const t = Date.parse(d); return Number.isFinite(t) ? new Date(t).toLocaleDateString(window.APEX_LANG === "ro" ? "ro-RO" : window.APEX_LANG === "en" ? "en-GB" : "ru-RU", {day:"numeric", month:"short", year:"numeric"}) : ""; };
     const curMs = Date.parse(lot.auctionDate || "");
@@ -5208,7 +5208,7 @@ function alertable(lot){
           const rlOk = rl && (lotSaleState(lot).isSold || Date.parse(lot.auctionDate || "") < Date.now());
           const ra = rlOk ? String(rl.auction || lot.auction || "copart").toLowerCase() : "", rn = rlOk ? String(rl.lot || "").replace(/[^0-9A-Za-z-]/g, "") : "";
           const relistLine = rn ? `<span class="dPastRelistV1">${L("Эта машина выставлена снова")}: ${L("лот")} ${escapeHtml(rn)} · ${escapeHtml(ra === "iaai" ? "IAAI" : "Copart")} · ${L("торги")} ${escapeHtml(dbDate(rl.date))}${rl.bid ? ` · ${L("ставка")} ${money(rl.bid)}` : ""}</span>` : "";
-          return `<div class="dPastV1${rn ? " isRelistV1" : ""}" data-past-wrap>
+          return `<div class="dPastV1 isResaleV1${rn ? " isRelistV1" : ""}" data-past-wrap>
             <div class="dPastHeadV1"><div><b>${L("Прошлые торги этой машины")}</b><span>${escapeHtml(bits.join(" · "))}</span>${relistLine}</div>
               <div class="dPastBtnsV1">${rn ? `<a class="dRelistBtnV1" href="/auctions/${encodeURIComponent(ra)}-${encodeURIComponent(rn)}">${L("Открыть актуальный лот")}</a>` : ""}
               <button type="button" class="dPastBtnV1" data-past-toggle aria-expanded="false">${L("Показать прошлые торги")}</button></div></div>
@@ -5231,7 +5231,7 @@ function alertable(lot){
               ${(() => {
                 // Предупреждение как у DreamBid: машина уже продавалась под другим номером лота — показываем дату и ссылку на тот заход.
                 const ps = pastSold[0];
-                if(!ps || showPastBlock) return "";
+                if(!ps) return "";
                 try{ if(sessionStorage.getItem("soldWarnHide:" + (lot.vin || lot.id))) return ""; }catch(e){}
                 const d = new Date(ps.date); const dd = Number.isFinite(d.getTime()) ? `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}` : "";
                 const pa = String(ps.auction || lot.auction || "copart").toLowerCase(); const pl = String(ps.lot || "").replace(/[^0-9A-Za-z-]/g, "");
