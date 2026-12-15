@@ -2628,3 +2628,18 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 .lotStatsV1 .lsRefV1 b { font-size:16px; }
 .lotStatsV1 .lsNoteV1 { margin:10px 0 0; font-size:12px; }
 .lotStatsV1 .lsLinksV1 { margin:12px 0 0; }
+
+/* Связь с лота одним тапом (15.12.2026): Telegram/WhatsApp с готовым сообщением под кнопкой заявки; в липкой панели — Telegram вместо WhatsApp */
+.calcMsgRowV1 { display:grid; grid-template-columns:1.4fr 1fr; gap:8px; margin-top:8px; }
+.calcMsgBtnV1 { display:flex; align-items:center; justify-content:center; gap:8px; min-height:46px; border-radius:12px; font-weight:700; font-size:14.5px; text-decoration:none; -webkit-tap-highlight-color:transparent; }
+.calcMsgBtnV1.isTgV1 { background:#e6f3fb; color:#0a6aa5; }
+.calcMsgBtnV1.isWaV1 { background:#e8f8ee; color:#128c4a; }
+.calcMsgBtnV1 svg { flex:none; }
+.lotStickyTgV1 { background:#e6f3fb; color:#0a6aa5; }
+@media (min-width:861px){ .lotStickyTgV1 { display:none; } }
+
+/* Пустая выдача: «Не нашли нужное? Напишите» (15.12.2026) */
+.rcAskV1 { display:flex; flex-direction:column; gap:4px; margin-top:14px; padding:14px; border-radius:14px; background:var(--aSoft, #f4f6f9); }
+.rcAskV1 b { font-size:15px; }
+.rcAskV1 > span { font-size:13px; color:var(--aMuted); }
+.rcAskV1 .calcMsgRowV1 { margin-top:8px; }

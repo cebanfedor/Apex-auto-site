@@ -2425,10 +2425,11 @@ async function handleLead(request, response){
       sendJson(response, 200, {ok:true});
       return;
     }
-    const name = String(body.name || "").trim().slice(0, 120);
+    // 15.12.2026: имя необязательно (форма на лоте: людей открывало 29, отправляло 4) — нужен только контакт; без имени пишем «Без имени».
+    const name = String(body.name || "").trim().slice(0, 120) || "Без имени";
     const phone = String(body.phone || "").trim().slice(0, 60);
-    if(!name || !phone){
-      sendJson(response, 400, {ok:false,error:"Введите имя и телефон"});
+    if(!phone){
+      sendJson(response, 400, {ok:false,error:"Укажите телефон или Telegram"});
       return;
     }
     // Контакт валиден, если телефон (≥8 цифр: +373/+40/+7) или Telegram (@username /

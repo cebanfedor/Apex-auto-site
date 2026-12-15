@@ -239,7 +239,7 @@
       track("newbie_hide");
       fab.remove();
     });
-    try{ if(!localStorage.getItem(SEEN)) btn.classList.add("isPulseV1"); }catch(_){}
+    try{ if(!localStorage.getItem(SEEN) && window.innerWidth > 820) btn.classList.add("isPulseV1"); }catch(_){}
     btn.addEventListener("click", open);
     wrap.addEventListener("click", function(e){
       if(e.target.classList.contains("nwbVeilV1") || e.target.closest(".nwbCloseV1")) close();
@@ -344,5 +344,18 @@
       location.href = "/auctions?wizard=1" + (q ? "&" + q[0].slice(1) : "");
     }
   }
-  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
+  // 15.12.2026 (аналитика недели: кнопку скрыли 145 человек, открыли 20): показываем её только там, где новичку правда нужна подсказка
+  // (главная, гид, «как мы работаем», этапы доставки, таможня, сборы, о нас) — не на каталоге, лотах, Канаде/Корее, отслеживании, кабинете,
+  // где внизу уже липкая панель связи. И не сразу: через 12 секунд на странице или после прокрутки на треть экрана.
+  var SHOW_RE = /^\/((ro|en)\/?)?$|^\/(ro\/|en\/)?(guide|how-we-work|delivery-stages|customs|auction-fees|about)(\/|\.html)?$/;
+  function start(){
+    var path = location.pathname.replace(/\/index\.html$/, "/");
+    if(!SHOW_RE.test(path) && !/[?&]newbie=1\b/.test(location.search)) return;
+    var done = false;
+    function go(){ if(done) return; done = true; window.removeEventListener("scroll", onS); build(); }
+    function onS(){ if((window.scrollY || 0) > window.innerHeight * 0.33) go(); }
+    window.addEventListener("scroll", onS, {passive:true});
+    setTimeout(go, 12000);
+  }
+  if(document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();

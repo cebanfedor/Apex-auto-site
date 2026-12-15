@@ -3969,7 +3969,17 @@ window.__APEX_DICT = (function(){
       "Редакция Apex Auto · ноябрь 2026 · 8 мин чтения": "Redacția Apex Auto · noiembrie 2026 · 8 min de citit",
       "Редакция Apex Auto · ноябрь 2026 · 7 мин чтения": "Redacția Apex Auto · noiembrie 2026 · 7 min de citit",
       "Редакция Apex Auto · ноябрь 2026 · 6 мин чтения": "Redacția Apex Auto · noiembrie 2026 · 6 min de citit"
-      /* articles:end */
+      /* articles:end */,
+      "под ключ":"la cheie",
+      "Имя (необязательно)":"Nume (opțional)",
+      "Комментарий (необязательно)":"Comentariu (opțional)",
+      "Укажите телефон или Telegram":"Indicați telefonul sau Telegram",
+      "Здравствуйте! Ищу авто":"Bună ziua! Caut o mașină",
+      "Подберите варианты, пожалуйста.":"Vă rog, alegeți variante.",
+      "Не нашли нужное?":"Nu ați găsit ce căutați?",
+      "Напишите, что ищете — подберём вручную и пришлём варианты.":"Scrieți ce căutați — vom alege manual și vă trimitem variante.",
+      "Нужен точный расчёт по вашему авто?":"Aveți nevoie de un calcul exact pentru mașina dvs.?",
+      "Пришлите ссылку на лот — посчитаем и подскажем, стоит ли брать.":"Trimiteți linkul lotului — vom calcula și vă vom spune dacă merită."
     },
     en:{
       "Личный кабинет — избранное, мои машины, уведомления | Apex Auto":"My account — favourites, my cars, alerts | Apex Auto",
@@ -7953,7 +7963,17 @@ window.__APEX_DICT = (function(){
       "Редакция Apex Auto · ноябрь 2026 · 8 мин чтения": "Apex Auto editorial team · November 2026 · 8 min read",
       "Редакция Apex Auto · ноябрь 2026 · 7 мин чтения": "Apex Auto editorial team · November 2026 · 7 min read",
       "Редакция Apex Auto · ноябрь 2026 · 6 мин чтения": "Apex Auto editorial team · November 2026 · 6 min read"
-      /* articles:end */
+      /* articles:end */,
+      "под ключ":"turnkey",
+      "Имя (необязательно)":"Name (optional)",
+      "Комментарий (необязательно)":"Comment (optional)",
+      "Укажите телефон или Telegram":"Enter a phone number or Telegram",
+      "Здравствуйте! Ищу авто":"Hello! I am looking for a car",
+      "Подберите варианты, пожалуйста.":"Please suggest some options.",
+      "Не нашли нужное?":"Can't find what you need?",
+      "Напишите, что ищете — подберём вручную и пришлём варианты.":"Tell us what you're looking for — we'll pick options manually and send them to you.",
+      "Нужен точный расчёт по вашему авто?":"Need an exact calculation for your car?",
+      "Пришлите ссылку на лот — посчитаем и подскажем, стоит ли брать.":"Send us the lot link — we'll calculate it and tell you whether it's worth buying."
     }
   };
 

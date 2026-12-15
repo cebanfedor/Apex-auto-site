@@ -1364,7 +1364,41 @@ function textCalc(){
     "", noteLbl
   ].join("\n");
 }
-function updateShare(){if($("tgBtn"))$("tgBtn").href=`https://t.me/share/url?url=&text=${encodeURIComponent(textCalc())}`}
+function updateShare(){
+  if($("tgBtn"))$("tgBtn").href=`https://t.me/share/url?url=&text=${encodeURIComponent(textCalc())}`;
+  // 15.12.2026: под результатом был только «Скопировать» — теперь можно написать менеджеру одним тапом: в сообщение уходит весь расчёт
+  try{
+    const lng = window.APEX_LANG || "ru";
+    const hi = lng === "ro" ? "Bună ziua! Am calculat pe site, vă rog să calculați exact pentru mașina mea:" : lng === "en" ? "Hello! I ran a calculation on the site, please calculate exactly for my car:" : "Здравствуйте! Посчитал на сайте, хочу точный расчёт по моему авто:";
+    const msg = encodeURIComponent(hi + "\n\n" + textCalc());
+    if($("calcAskTg")) $("calcAskTg").href = `https://t.me/fedukusa?text=${msg}`;
+    if($("calcAskWa")) $("calcAskWa").href = `https://api.whatsapp.com/send?phone=37368832032&text=${msg}`;
+    syncCalcSticky();
+  }catch(e){}
+}
+// Липкая «Итого» на телефоне: пока человек крутит поля калькулятора, итог (внизу, на 3-м экране) не виден — показываем его плашкой над нижней панелью,
+// пока сама карточка результата не на экране; тап — прокрутка к итогу.
+var calcStickyEl = null, calcStickyIO = null, calcResultVisible = false, calcFormVisible = false;
+function syncCalcSticky(){
+  try{
+    if(!window.matchMedia || !window.matchMedia("(max-width:820px)").matches || !lastCalc || !$("calculator")) return;
+    if(!calcStickyEl){
+      calcStickyEl = document.createElement("button");
+      calcStickyEl.type = "button"; calcStickyEl.className = "calcStickyV1"; calcStickyEl.hidden = true; calcStickyEl.setAttribute("data-no-i18n", "true");
+      calcStickyEl.addEventListener("click", () => { const r = document.querySelector(".resultCard"); if(r) r.scrollIntoView({behavior:"smooth", block:"start"}); });
+      document.body.appendChild(calcStickyEl);
+      if("IntersectionObserver" in window){
+        calcStickyIO = new IntersectionObserver(es => {
+          es.forEach(e => { if(e.target.classList.contains("resultCard")) calcResultVisible = e.isIntersecting; else calcFormVisible = e.isIntersecting; });
+          calcStickyEl.hidden = !(calcFormVisible && !calcResultVisible);
+        }, {threshold:[0, 0.15]});
+        calcStickyIO.observe($("calculator")); const rc = document.querySelector(".resultCard"); if(rc) calcStickyIO.observe(rc);
+      }
+    }
+    const lng = window.APEX_LANG || "ru";
+    calcStickyEl.innerHTML = `<span>${lng === "ro" ? "Total la cheie" : lng === "en" ? "Total turnkey" : "Итого под ключ"}</span><b>${moneyUsd(lastCalc.totalUsd)}</b><i>${lng === "ro" ? "la calcul ↓" : lng === "en" ? "see breakdown ↓" : "к расчёту ↓"}</i>`;
+  }catch(e){}
+}
 async function copyCalc(){
   try {
     await navigator.clipboard.writeText(textCalc());

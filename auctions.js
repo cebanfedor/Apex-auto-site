@@ -204,6 +204,9 @@
     const o = {}; keep.forEach(k => { if(lot[k] !== undefined) o[k] = lot[k]; }); return o;
   }
   function track(ev){ try{ if(window.apexTrack) window.apexTrack(ev); }catch(e){} }
+  const TG_USER = "fedukusa", WA_PHONE = "37368832032";
+  const TG_ICO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M21.4 3.6 2.9 10.8c-1.1.4-1.1 1.1-.2 1.4l4.7 1.5 1.8 5.6c.2.6.4.8.8.8.5 0 .7-.2 1-.5l2.3-2.3 4.7 3.5c.9.5 1.5.2 1.7-.8l3.1-14.6c.3-1.2-.5-1.8-1.4-1.4zM8.3 13.1l9.1-5.7c.4-.3.8-.1.5.2l-7.5 6.8-.3 3.2-1.8-4.5z"/></svg>';
+  const WA_ICO = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a5 5 0 0 0 5 5l1.2-1.2-2-1-1 .7a3.5 3.5 0 0 1-1.7-1.7l.7-1-1-2z" fill="currentColor" stroke="none"/></svg>';
   // «Пользовались калькулятором» — один раз за визит страницы, не на каждое нажатие клавиши
   // (data-calc-input висит на ставке/объёме/годе и т.п., ввод суммы даёт events на каждую цифру).
   let calcUseTracked = false;
@@ -1276,10 +1279,17 @@ function alertable(lot){
   function showRecovery(){
     const box = $("#auctionMessage"); if(!box || state.tab === "favorites") return;
     try{ activeChips = activeFilterChips(); }catch(e){}
-    if(!activeChips.length) return;
-    const btns = activeChips.map((c, i) => `<button type="button" class="rcChipV1" data-rc="${i}">${escapeHtml(c.label)} <span aria-hidden="true">×</span></button>`).join("");
+    const typed = String($("#auctionSmartSearch")?.value || "").trim().slice(0, 60);
+    if(!activeChips.length && !typed) return;
     const hint = document.createElement("div"); hint.className = "rcBoxV1";
-    hint.innerHTML = `${trackArt()}<div class="rcHeadV1">${escapeHtml(L("Попробуйте убрать условие:"))}</div><div class="rcChipsV1">${btns}<button type="button" class="rcResetV1" data-rc="all">${escapeHtml(L("Сбросить всё"))}</button></div>`;
+    const btns = activeChips.map((c, i) => `<button type="button" class="rcChipV1" data-rc="${i}">${escapeHtml(c.label)} <span aria-hidden="true">×</span></button>`).join("");
+    // 15.12.2026 (аналитика: 74 человека за неделю увидели «ничего не найдено»): помимо «убрать условие» — «напишите, что ищете, подберём вручную»
+    // (Telegram/WhatsApp с готовым текстом: что искал человек). Такой запрос — и есть спрос, который мы потом предлагаем в канале.
+    const what = [typed, ...activeChips.map(c => c.label)].filter(Boolean).join(", ").slice(0, 220);
+    const msg = encodeURIComponent(`${L("Здравствуйте! Ищу авто")}: ${what}. ${L("Подберите варианты, пожалуйста.")}`);
+    hint.innerHTML = `${trackArt()}${btns ? `<div class="rcHeadV1">${escapeHtml(L("Попробуйте убрать условие:"))}</div><div class="rcChipsV1">${btns}<button type="button" class="rcResetV1" data-rc="all">${escapeHtml(L("Сбросить всё"))}</button></div>` : ""}
+      <div class="rcAskV1"><b>${escapeHtml(L("Не нашли нужное?"))}</b><span>${escapeHtml(L("Напишите, что ищете — подберём вручную и пришлём варианты."))}</span>
+        <div class="calcMsgRowV1"><a class="calcMsgBtnV1 isTgV1" href="https://t.me/${TG_USER}?text=${msg}" target="_blank" rel="noopener">${TG_ICO}<span>${escapeHtml(L("Написать в Telegram"))}</span></a><a class="calcMsgBtnV1 isWaV1" href="https://api.whatsapp.com/send?phone=${WA_PHONE}&text=${msg}" target="_blank" rel="noopener">${WA_ICO}<span>WhatsApp</span></a></div></div>`;
     box.appendChild(hint);
   }
   document.addEventListener("click", e => {
@@ -2028,7 +2038,24 @@ function alertable(lot){
   }
   // Липкая панель на телефоне: вместо названия (оно и так в шапке) — итог «под ключ» из
   // калькулятора лота; тап по нему прокручивает к расчёту. Главная цифра страницы была на 3-м экране.
+  // Сообщение менеджеру с лота одним тапом (15.12.2026: на лотах 1 650 посетителей/нед., а написали ~60) — Telegram/WhatsApp с готовым текстом:
+  // машина, площадка+лот, цена под ключ из калькулятора на момент нажатия и ссылка на страницу. Ссылки пересобираются при каждом пересчёте.
+  function lotMsgText(lot){
+    const name = [lot.year, lot.make, displayModel(lot.model)].filter(Boolean).join(" ");
+    const tot = (document.getElementById("lotCalcTotal")?.textContent || "").trim();
+    const aucLot = [String(lot.auction || "").toUpperCase(), lot.lot].filter(Boolean).join(" ");
+    return `${L("Здравствуйте! Интересует лот")}: ${name}${aucLot ? ` (${aucLot})` : ""}${/\d/.test(tot) ? ` — ${L("под ключ")} ≈ ${tot}` : ""}. ${location.origin}${location.pathname}`;
+  }
+  function syncMsgLinks(){
+    const lot = state.selectedLot;
+    if(!lot) return;
+    const txt = encodeURIComponent(lotMsgText(lot));
+    document.querySelectorAll("[data-lot-msg]").forEach(a => {
+      a.href = a.dataset.lotMsg === "tg" ? `https://t.me/${TG_USER}?text=${txt}` : `https://api.whatsapp.com/send?phone=${WA_PHONE}&text=${txt}`;
+    });
+  }
   function syncStickyTotal(){
+    syncMsgLinks();
     const box = document.getElementById("lotStickyTotalV1");
     const src = document.getElementById("lotCalcTotal");
     if(!box || !src) return;
@@ -3617,6 +3644,10 @@ function alertable(lot){
       <div class="calcCtasV2">
         <button class="dbBtnPrimary" type="button" data-lead="${escapeHtml(lot.id)}">${L("Оставить заявку")}</button>
         <button class="dbBtnGhost" type="button" data-copy-calc>${L("Скопировать расчёт")}</button>
+      </div>
+      <div class="calcMsgRowV1">
+        <a class="calcMsgBtnV1 isTgV1" data-lot-msg="tg" href="https://t.me/${TG_USER}" target="_blank" rel="noopener">${TG_ICO}<span>${L("Написать в Telegram")}</span></a>
+        <a class="calcMsgBtnV1 isWaV1" data-lot-msg="wa" href="https://api.whatsapp.com/send?phone=${WA_PHONE}" target="_blank" rel="noopener">${WA_ICO}<span>WhatsApp</span></a>
       </div>
       ${delVinHtml(lot, "dDelVinCtaV1")}
       <p class="calcNoteV2">${L("Расчёт предварительный, для ориентира. Итоговую сумму подтверждаем перед покупкой. Курсы валют — по данным НБМ (bnm.md).")}</p>
@@ -5288,7 +5319,7 @@ function alertable(lot){
           <span class="lotStickyTotalV1" id="lotStickyTotalV1" hidden><small>${L("Под ключ в Кишинёве")} ≈</small> <b data-no-i18n="true"></b></span>
         </button>
         <a class="lotStickyIcoV1 lotStickyCallV1" href="tel:+37368832032" aria-label="${L("Позвонить")}"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></a>
-        <a class="lotStickyIcoV1 lotStickyWaV1" href="https://api.whatsapp.com/send?phone=37368832032&text=${encodeURIComponent(`${L("Здравствуйте! Интересует лот")}: ${[lot.year, lot.make, displayModel(lot.model)].filter(Boolean).join(" ")} — ${location.origin}${location.pathname}`)}" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path d="M9 10a5 5 0 0 0 5 5l1.2-1.2-2-1-1 .7a3.5 3.5 0 0 1-1.7-1.7l.7-1-1-2z" fill="currentColor" stroke="none"/></svg></a>
+        <a class="lotStickyIcoV1 lotStickyTgV1" data-lot-msg="tg" href="https://t.me/${TG_USER}" target="_blank" rel="noopener" aria-label="Telegram">${TG_ICO}</a>
         <button type="button" class="dbBtnPrimary lotStickyBtnV1" data-lead="${escapeHtml(lot.id)}">${s || exportBan(lot) ? L("Подобрать похожую") : L("Оставить заявку")}</button>
       </div>`; })()}
     `;
