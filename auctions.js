@@ -5192,6 +5192,21 @@ function alertable(lot){
           </div>
         </div>
         ${(() => {
+          // 15.12.2026 (Федор: «на подобных машинах всегда показывай сверху блок: показать прошлые торги»): у машины есть прошлые торги по VIN —
+          // сразу под заголовком компактная плашка с итогом и кнопкой, по нажатию раскрывается вся история (дата, лот-ссылка, статус, цена).
+          if(!histCount) return "";
+          const isCad = !!findCanadaLocation(lot), fm = isCad ? moneyCad : money;
+          const lastSold = [...pastSold].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
+          const bits = [`${histCount} ${recordsWord(histCount)}`];
+          if(lastSold && Number(lastSold.bid) > 0) bits.push(`${L("последняя продажа")} ${fmtHd(lastSold.date)} · ${fm(Number(lastSold.bid))}`);
+          else if(!pastSold.length) bits.push(L("не продана"));
+          return `<div class="dPastV1" data-past-wrap>
+            <div class="dPastHeadV1"><div><b>${L("Прошлые торги этой машины")}</b><span>${escapeHtml(bits.join(" · "))}</span></div>
+              <button type="button" class="dPastBtnV1" data-past-toggle aria-expanded="false">${L("Показать прошлые торги")}</button></div>
+            <div class="dPastPanelV1" hidden>${renderPriceHistory(pastHistory, isCad, lot)}</div>
+          </div>`;
+        })()}
+        ${(() => {
           // Этот заход уже прошёл, а машину выставили снова под другим номером (перекуп) — ведём на живой лот.
           const rl = lot.relisted;
           if(!rl || !(lotSaleState(lot).isSold || Date.parse(lot.auctionDate || "") < Date.now())) return "";
@@ -7060,6 +7075,18 @@ function alertable(lot){
         const card = expBtn.closest(".dbCard");
         const open = card.classList.toggle("dbOpenV1");
         expBtn.textContent = open ? "Свернуть" : "Развернуть";
+        return;
+      }
+      const pastTg = event.target.closest("[data-past-toggle]");
+      if(pastTg){
+        const wrap = pastTg.closest("[data-past-wrap]"), panel = wrap && wrap.querySelector(".dPastPanelV1");
+        if(panel){
+          const open = panel.hidden;
+          panel.hidden = !open;
+          pastTg.setAttribute("aria-expanded", open ? "true" : "false");
+          pastTg.textContent = L(open ? "Скрыть прошлые торги" : "Показать прошлые торги");
+          if(open) track("past_auctions_open");
+        }
         return;
       }
       const histMore = event.target.closest("[data-hist-more]");

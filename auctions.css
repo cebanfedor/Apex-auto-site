@@ -2643,3 +2643,16 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 .rcAskV1 b { font-size:15px; }
 .rcAskV1 > span { font-size:13px; color:var(--aMuted); }
 .rcAskV1 .calcMsgRowV1 { margin-top:8px; }
+
+/* Плашка «Прошлые торги этой машины» над галереей (15.12.2026) */
+.dPastV1 { margin:0 0 14px; border:1px solid var(--aLine, #e3e7ee); border-radius:14px; background:#fff; overflow:hidden; }
+.dPastHeadV1 { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:12px 16px; }
+.dPastHeadV1 b { display:block; font-size:15px; }
+.dPastHeadV1 span { display:block; margin-top:2px; font-size:13px; color:var(--aMuted); }
+.dPastBtnV1 { min-height:42px; padding:0 18px; border:1.5px solid #14181f; border-radius:11px; background:#14181f; color:#fff; font:700 14px/1 inherit; cursor:pointer; }
+.dPastBtnV1[aria-expanded="true"] { background:#fff; color:#14181f; }
+.dPastPanelV1 { padding:0 16px 14px; border-top:1px solid var(--aLine, #e3e7ee); }
+.dPastPanelV1 .histSecV1 { margin:0; padding:10px 0 0; border:0; box-shadow:none; background:none; }
+.dPastPanelV1 .histHiddenV1 { display:grid; }
+.dPastPanelV1 .histMoreBtnV1 { display:none; }
+@media (max-width:640px){ .dPastBtnV1 { width:100%; } }

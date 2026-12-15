@@ -3979,7 +3979,10 @@ window.__APEX_DICT = (function(){
       "Не нашли нужное?":"Nu ați găsit ce căutați?",
       "Напишите, что ищете — подберём вручную и пришлём варианты.":"Scrieți ce căutați — vom alege manual și vă trimitem variante.",
       "Нужен точный расчёт по вашему авто?":"Aveți nevoie de un calcul exact pentru mașina dvs.?",
-      "Пришлите ссылку на лот — посчитаем и подскажем, стоит ли брать.":"Trimiteți linkul lotului — vom calcula și vă vom spune dacă merită."
+      "Пришлите ссылку на лот — посчитаем и подскажем, стоит ли брать.":"Trimiteți linkul lotului — vom calcula și vă vom spune dacă merită.",
+      "Показать прошлые торги":"Arată licitațiile anterioare",
+      "Скрыть прошлые торги":"Ascunde licitațiile anterioare",
+      "последняя продажа":"ultima vânzare"
     },
     en:{
       "Личный кабинет — избранное, мои машины, уведомления | Apex Auto":"My account — favourites, my cars, alerts | Apex Auto",
@@ -7973,7 +7976,10 @@ window.__APEX_DICT = (function(){
       "Не нашли нужное?":"Can't find what you need?",
       "Напишите, что ищете — подберём вручную и пришлём варианты.":"Tell us what you're looking for — we'll pick options manually and send them to you.",
       "Нужен точный расчёт по вашему авто?":"Need an exact calculation for your car?",
-      "Пришлите ссылку на лот — посчитаем и подскажем, стоит ли брать.":"Send us the lot link — we'll calculate it and tell you whether it's worth buying."
+      "Пришлите ссылку на лот — посчитаем и подскажем, стоит ли брать.":"Send us the lot link — we'll calculate it and tell you whether it's worth buying.",
+      "Показать прошлые торги":"Show past auctions",
+      "Скрыть прошлые торги":"Hide past auctions",
+      "последняя продажа":"last sale"
     }
   };
 
