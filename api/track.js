@@ -99,6 +99,17 @@ module.exports = async function handler(request, response){
     if(!isAuthenticated(request)){ sendJson(response, 401, {ok:false, error:"Нет доступа"}); return; }
     const days = Math.max(1, Math.min(90, Number(query.get("days")) || 7));
     const view = query.get("view");
+    if(view === "demand"){
+      // 15.12.2026: «Спрос» — что ищут, какие лоты смотрят/избранят/считают/пишут, лента последних действий (RPC demand_stats)
+      try{
+        const demand = await sb("/rpc/demand_stats", {method:"POST", body:JSON.stringify({days})});
+        sendJson(response, 200, {ok:true, demand}, {"cache-control":"no-store"});
+      }catch(e){
+        const msg = String(e.message || e);
+        sendJson(response, 200, {ok:false, error:/demand_stats|does not exist|schema cache/i.test(msg) ? "Спрос не подключён: выполните SQL demand_stats в Supabase." : msg.slice(0, 200)});
+      }
+      return;
+    }
     if(view === "attr" || view === "digest"){
       // 04.12.2026: каналы → заявки → сделки → деньги, спрос по поискам; digest — тот же текст, что уходит в Telegram по понедельникам
       try{
@@ -122,6 +133,12 @@ module.exports = async function handler(request, response){
     }
     try{
       const stats = await sb("/rpc/site_stats", {method:"POST", body:JSON.stringify({days})});
+      // 15.12.2026: «среднее время на сайте» в site_stats считалось как max(ts)-min(ts) за сутки (вкладка, открытая утром и вечером, давала часы).
+      // site_engagement режет сессии по паузе 30 мин; нет функции (SQL ещё не выполнен) — остаётся прежняя цифра.
+      try{
+        const eng = await sb("/rpc/site_engagement", {method:"POST", body:JSON.stringify({days})});
+        if(eng && typeof eng === "object") stats.engagement = {...(stats.engagement || {}), ...eng};
+      }catch(_){}
       sendJson(response, 200, {ok:true, stats}, {"cache-control":"no-store"});
     }catch(e){
       const msg = String(e.message || e);

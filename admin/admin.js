@@ -756,7 +756,7 @@ function renderAnalytics(s){
     <article><span>Сегодня</span><b>${num(s.today && s.today.visitors)}</b><small>посетителей · ${num(s.today && s.today.views)} просмотров</small></article>
     <article><span>За период</span><b>${num(per.visitors)}</b><small>визитов (сумма по дням) · ${num(per.views)} просмотров</small></article>
     <article><span>Глубина</span><b>${perV}</b><small>страниц за визит</small></article>
-    <article><span>Среднее время на сайте</span><b>${escapeHtml(fmtDuration(E.avg_duration_sec))}</b><small>${num(E.sessions)} визитов за период</small></article>
+    <article><span>Среднее время на сайте</span><b>${escapeHtml(fmtDuration(E.avg_duration_sec))}</b><small>${num(E.sessions)} визитов за период${E.median_duration_sec != null ? ` · типично ${escapeHtml(fmtDuration(E.median_duration_sec))}` : ""}</small></article>
     <article><span>Отказы</span><b>${num(E.bounce_rate)}%</b><small>ушли после одной страницы</small></article>
   </div>
   <div class="panel"><div class="panelHead"><h2>Посещаемость по дням</h2></div>${anBars(s.series || [], analyticsDays)}</div>
@@ -833,6 +833,7 @@ async function loadAnalytics(){
       api(`/api/track?view=attr&days=${analyticsDays}`).catch(e => ({error:e.message}))
     ]);
     box.innerHTML = renderAnalytics(data.stats || {}) + renderAttr(extra);
+    if(window.loadDemand) window.loadDemand();
     $("#anUpdatedV1").textContent = "Обновлено " + new Date().toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit", second:"2-digit"});
   }catch(error){
     box.innerHTML = `<div class="panel"><p>${escapeHtml(error.message)}</p></div>`;
