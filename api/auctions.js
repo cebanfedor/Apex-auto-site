@@ -8318,6 +8318,15 @@ const handlerInner = async function handler(request, response){
             run:query.get("run") === "1" ? true : query.get("run") === "0" ? false : null, doc:query.get("doc")}),
           rowCoef:r => { if(r.dmg === undefined) return null; const parts = String(r.dmg || "").split(/\s+\/\s+/); return priceGuide.conditionCoef({dmg:parts[0], dmg2:parts[1] || "", run:r.run, doc:r.doc}); }
         });
+        // 15.12.2026 (Федор: «лучше миниатюры авто с ценой и переход»): фото похожих продаж — одним лёгким запросом (только payload->>image), best-effort.
+        try{
+          const ids = [...new Set((stats.recent || []).map(h => `${String(h.auction || "").toLowerCase()}-${String(h.lot || "")}`).filter(x => /^(copart|iaai)-[a-z0-9]{3,14}$/.test(x)))];
+          if(ids.length){
+            const imgRows = await Promise.race([syncSbFetch(`/api_lots?id=in.(${ids.join(",")})&select=id,image:payload->>image`), new Promise(res => setTimeout(() => res(null), 4000))]);
+            const byId = new Map((Array.isArray(imgRows) ? imgRows : []).map(r => [r.id, r.image || ""]));
+            for(const h of stats.recent || []) h.image = byId.get(`${String(h.auction || "").toLowerCase()}-${String(h.lot || "")}`) || "";
+          }
+        }catch(_){}
         sendJson(response, 200, {ok:true, stats}, {"cache-control":"public, s-maxage=1800, stale-while-revalidate=3600"});
       }catch(e){
         sendJson(response, 503, {ok:false, error:"db unavailable"}, {"cache-control":"no-store", "retry-after":"30"});

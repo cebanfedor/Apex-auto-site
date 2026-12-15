@@ -2584,3 +2584,47 @@ a.lsRowV1:hover b { color:var(--red,#ed0012); }
   .lotStatsV1 .lsTileV1:not(.isMainV1) b { font-size:15px; white-space:nowrap; }
   .lotStatsV1 .lsTileV1:not(.isMainV1) span { font-size:11px; }
 }
+
+/* 15.12.2026 (Федор: «блок слишком большой; похожие продажи — миниатюры авто с ценой и переходом; гистограмма непонятна»):
+   «Статистика продаж похожих машин» — три цифры, лента миниатюр (горизонтальный свайп) и компактный блок «по годам». */
+.lotStatsV1 { padding:16px 18px; }
+.lotStatsV1 .lsHeadV1 { margin-bottom:10px; }
+.lotStatsV1 .lsSubV1 { margin:0 0 10px; }
+.lotStatsV1 .lsKpiV1 { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+.lotStatsV1 .lsTileV1 { padding:9px 12px; }
+.lotStatsV1 .lsTileV1 b { font-size:17px; }
+.lotStatsV1 .lsTileV1.isMainV1 b { font-size:20px; }
+.lotStatsV1 .lsVsV1 { margin:10px 0 0; padding:8px 12px; font-size:13.5px; }
+.lsBodyV1 { display:grid; grid-template-columns:minmax(0,1fr) 270px; gap:16px; margin-top:12px; align-items:start; }
+.lsRecentV1 { min-width:0; }
+.lsRecentV1 h3, .lsBodyV1 > .lsBoxV1 h3 { margin:0 0 8px; font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--aInk); }
+.lsCardsV1 { display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x proximity; padding-bottom:6px; -webkit-overflow-scrolling:touch; scrollbar-width:thin; }
+.lsCardV1 { flex:0 0 138px; display:flex; flex-direction:column; gap:2px; min-width:0; color:inherit; text-decoration:none; scroll-snap-align:start; }
+.lsCImgV1 { display:block; aspect-ratio:4/3; border-radius:10px; overflow:hidden; background:var(--aSoft); position:relative; }
+.lsCImgV1 img { width:100%; height:100%; object-fit:cover; display:block; transition:transform .25s; }
+a.lsCardV1:hover .lsCImgV1 img { transform:scale(1.04); }
+.lsCImgV1 em { position:absolute; inset:0; display:grid; place-items:center; font-style:normal; font-size:12px; color:var(--aMuted); }
+.lsCardV1 b { margin-top:5px; font-size:16px; font-weight:800; color:var(--aInk); line-height:1.15; white-space:nowrap; }
+a.lsCardV1:hover b { color:var(--red,#ed0012); }
+.lsCMetaV1 { font-size:12.5px; color:var(--aInk2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lsCardV1 small { font-size:11.5px; color:var(--aMuted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lsBodyV1 > .lsBoxV1 { padding:12px 14px; }
+@media (max-width:900px) {
+  .lsBodyV1 { grid-template-columns:minmax(0,1fr); }
+}
+@media (max-width:640px) {
+  .lotStatsV1 .lsBodyV1 { display:block !important; margin-top:10px; }
+  .lotStatsV1 .lsBodyV1 > .lsBoxV1 { display:none; }
+  .lotStatsV1 .lsKpiV1 { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .lotStatsV1 .lsKpiV1 .lsTileV1 { display:flex !important; }
+  .lotStatsV1 .lsKpiV1 .lsTileV1.isMainV1 { grid-column:1 / -1; }
+  .lsCardV1 { flex-basis:124px; }
+  .lsCardV1 b { font-size:15px; }
+}
+/* 15.12.2026: ещё компактнее — длинные пояснения убраны (суть — в строке «ориентир vs медиана»), ориентир и ставка в одну плотную строку */
+.lotStatsV1 .lsSubV1, .lotStatsV1 .lsRefV1 p { display:none; }
+.lotStatsV1 .lsScopeV1 { margin:8px 0 0; font-size:12.5px; line-height:1.4; color:var(--aMuted); }
+.lotStatsV1 .lsRefV1 { margin:8px 0 0; padding:8px 14px; gap:4px 28px; }
+.lotStatsV1 .lsRefV1 b { font-size:16px; }
+.lotStatsV1 .lsNoteV1 { margin:10px 0 0; font-size:12px; }
+.lotStatsV1 .lsLinksV1 { margin:12px 0 0; }

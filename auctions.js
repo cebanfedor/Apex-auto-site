@@ -4427,7 +4427,7 @@ function alertable(lot){
     if(!sec || !lot || !lot.makeId || !lot.modelId) return;
     const ca = !!findCanadaLocation(lot);
     const p = new URLSearchParams({action:"lotstats", make_id:String(lot.makeId), model_id:String(lot.modelId), country:ca ? "ca" : "us"});
-    p.set("v", "3");   // 06.12.2026: ответ по похожим машинам (scope, год/пробег/состояние) — сбрасываем кэш CDN со старым форматом
+    p.set("v", "4");   // 15.12.2026: у похожих продаж появились фото (image); 06.12.2026: ответ по похожим машинам (scope, год/пробег/состояние) — сбрасываем кэш CDN со старым форматом
     { const cp = compsParamsFor(lot); for(const k of ["dmg", "dmg2", "cond", "run", "doc"]) if(cp.get(k)) p.set(k, cp.get(k)); }   // состояние лота — как у «Ориентира ставки»
     if(lot.year) p.set("year", String(lot.year));
     if(Number(lot.odometer) > 0) p.set("odometer", String(Math.round(lot.odometer / 5000) * 5000));   // шаг 5 тыс. — чтобы CDN-кэш работал
@@ -4475,12 +4475,10 @@ function alertable(lot){
     const link = h => h && h.lot && h.auction ? `/auctions/${encodeURIComponent(String(h.auction).toLowerCase())}-${encodeURIComponent(h.lot)}` : "";
     const tile = (label, value, note, extra) => `<div class="lsTileV1${extra ? " " + extra : ""}"><small>${escapeHtml(L(label))}</small><b>${value}</b>${note ? `<span>${note}</span>` : ""}</div>`;
     const hiLink = link(st.max), loLink = link(st.min);
+    // 15.12.2026 (Федор: «блок слишком большой»): три главные цифры вместо шести; средняя/самый дорогой/самый дешёвый убраны
     const tiles = [
       tile("Медиана", escapeHtml(fm(st.median)), escapeHtml(L("половина продана дороже, половина дешевле")), "isMainV1"),
-      tile("Средняя цена", escapeHtml(fm(st.mean))),
       tile("Типичный диапазон", `${escapeHtml(fm(st.p25))} – ${escapeHtml(fm(st.p75))}`, escapeHtml(L("так уходит большинство"))),
-      tile("Самый дорогой лот", hiLink ? `<a href="${hiLink}">${escapeHtml(fm(st.max.price))}</a>` : escapeHtml(fm(st.max.price)), st.max.year ? escapeHtml(String(st.max.year)) : ""),
-      tile("Самый дешёвый лот", loLink ? `<a href="${loLink}">${escapeHtml(fm(st.min.price))}</a>` : escapeHtml(fm(st.min.price)), st.min.year ? escapeHtml(String(st.min.year)) : ""),
       tile("Продано похожих", escapeHtml(String(st.n)), st.last12m ? `${escapeHtml(L("за последние 12 мес."))}: ${st.last12m}` : "")
     ].join("");
     // Где ставка относительно рынка
@@ -4490,27 +4488,19 @@ function alertable(lot){
       const word = Math.abs(d) < 5 ? L("на уровне медианы продаж") : d < 0 ? `${Math.abs(d)}% ${L("ниже медианы продаж")}` : `${d}% ${L("выше медианы продаж")}`;
       vs = `<p class="lsVsV1">${escapeHtml(L(sale.isSold ? "Этот лот продан за" : "Текущая ставка"))} <b>${escapeHtml(fm(refBid))}</b> — ${escapeHtml(word)}</p>`;
     }
-    // Гистограмма
-    const mx = Math.max(1, ...st.hist.counts), span = (st.hist.to - st.hist.from) / st.hist.counts.length;
-    const youIdx = refBid > 0 ? Math.max(0, Math.min(st.hist.counts.length - 1, Math.floor((refBid - st.hist.from) / span))) : -1;
-    const youIn = refBid >= st.hist.from && refBid <= st.hist.to;
-    const bars = st.hist.counts.map((c, i) => `<i class="${youIn && i === youIdx ? "isYouV1" : ""}" style="height:${Math.max(4, Math.round(c / mx * 100))}%" title="${escapeHtml(fm(Math.round(st.hist.from + i * span)))} – ${escapeHtml(fm(Math.round(st.hist.from + (i + 1) * span)))}: ${c}"></i>`).join("");
-    const hist = `<div class="lsBoxV1"><h3>${L("Как распределились цены")}</h3>
-      <div class="lsHistV1">${bars}</div>
-      <div class="lsHistAxisV1"><span>${escapeHtml(fm(st.hist.from))}</span><span>${escapeHtml(fm(st.hist.to))}</span></div>
-      ${youIn ? `<p class="lsLegendV1"><i></i> ${escapeHtml(L(sale.isSold ? "Этот лот" : "Текущая ставка"))}</p>` : ""}</div>`;
     // По годам
     const ymax = Math.max(1, ...(st.years || []).map(y => y.median));
-    const years = (st.years || []).length > 1 ? `<div class="lsBoxV1"><h3>${L("По годам выпуска")}</h3>${st.years.map(y => `<div class="lsYearV1${Number(lot.year) === y.year ? " isCurV1" : ""}"><span>${y.year}</span><span class="lsYBarV1"><i style="width:${Math.max(6, Math.round(y.median / ymax * 100))}%"></i></span><b>${escapeHtml(fm(y.median))}</b><em>${y.n} ${escapeHtml(L("продаж"))}</em></div>`).join("")}</div>` : "";
+    const years = (st.years || []).length > 1 ? `<div class="lsBoxV1"><h3>${L("По годам выпуска")}</h3>${st.years.slice(0, 6).map(y => `<div class="lsYearV1${Number(lot.year) === y.year ? " isCurV1" : ""}"><span>${y.year}</span><span class="lsYBarV1"><i style="width:${Math.max(6, Math.round(y.median / ymax * 100))}%"></i></span><b>${escapeHtml(fm(y.median))}</b><em>${y.n} ${escapeHtml(L("продаж"))}</em></div>`).join("")}</div>` : "";
     // Самые похожие продажи
     const mi = m => { const n = Number(m) || 0; if(n < 1000) return ""; return ca ? `${Math.round(n * 1.609 / 1000)} ${L("тыс. км")}` : `${Math.round(n / 1000)} ${L("тыс. миль")}`; };
-    const rows = (st.recent || []).map(h => {
+    const rows = (st.recent || []).slice(0, 8).map(h => {
       const d = h.date ? new Date(h.date) : null;
       const ds = d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString(window.APEX_LANG === "ro" ? "ro-RO" : window.APEX_LANG === "en" ? "en-GB" : "ru-RU", {day:"2-digit", month:"2-digit", year:"2-digit"}) : "";
       const l = link(h);
-      return `<a class="lsRowV1" ${l ? `href="${l}"` : ""}><span class="lsRDateV1">${escapeHtml(ds)}</span><span class="lsRCarV1">${escapeHtml([h.year, mi(h.miles)].filter(Boolean).join(" · "))}${h.damage ? `<small>${escapeHtml(ruDamage(h.damage))}</small>` : ""}</span><b>${escapeHtml(fm(h.price))}</b></a>`;
+      const img = h.image ? `<img src="${escapeHtml(cardImg(h.image))}" alt="${escapeHtml([h.year, lot.make, displayModel(lot.model)].filter(Boolean).join(" "))}" loading="lazy" decoding="async">` : `<em>${escapeHtml(L("Нет фото"))}</em>`;
+      return `<${l ? "a" : "div"} class="lsCardV1" ${l ? `href="${l}"` : ""}><span class="lsCImgV1">${img}</span><b>${escapeHtml(fm(h.price))}</b><span class="lsCMetaV1">${escapeHtml([h.year, mi(h.miles)].filter(Boolean).join(" · "))}</span><small>${escapeHtml([ds, h.damage ? ruDamage(h.damage) : ""].filter(Boolean).join(" · "))}</small></${l ? "a" : "div"}>`;
     }).join("");
-    const recent = rows ? `<div class="lsBoxV1 lsRecentV1"><h3>${L("Самые похожие продажи")}</h3>${rows}</div>` : "";
+    const recent = rows ? `<div class="lsRecentV1"><h3>${L("Похожие проданные")}</h3><div class="lsCardsV1">${rows}</div></div>` : "";
     const fuelNote = st.fuelNote === "mixed" ? ` ${L("В выборке разное топливо — своего типа продаж мало.")}` : "";
     const period = st.from && st.to ? ` ${L("Период")}: ${escapeHtml(st.from.slice(0, 7))} – ${escapeHtml(st.to.slice(0, 7))}.` : "";
     return `<div class="lsHeadV1"><h2>${L("Статистика продаж похожих машин")}</h2><span>${escapeHtml(sub)}</span></div>
@@ -4519,7 +4509,7 @@ function alertable(lot){
       ${scopeNote}
       <div class="lsRefV1" id="lsRefV1" hidden></div>
       ${vs}
-      <div class="lsGridV1">${hist}${years}${recent}</div>
+      <div class="lsBodyV1">${recent}${years}</div>
       <p class="lsLinksV1" id="lsLinksV1" data-model="${escapeHtml(String(lot.modelId || ""))}" data-make="${escapeHtml(String(lot.makeId || ""))}" data-name="${escapeHtml([lot.make, displayModel(lot.model)].filter(Boolean).join(" "))}"></p>
       <p class="lsNoteV1">${escapeHtml(L("Цена молотка на аукционах Copart и IAAI — без аукционных сборов, доставки и растаможки. Лоты на утиль, сгоревшие и затопленные в выборку не входят."))}${escapeHtml(fuelNote)}${period}</p>`;
   }
