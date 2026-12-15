@@ -50,6 +50,7 @@ function cleanEvent(e){
 }
 const SELF_HOSTS = new Set(["apexauto.md", "www.apexauto.md"]);
 const rate = new Map();
+const dashCache = new Map();
 
 function sbConf(){
   return {
@@ -57,12 +58,12 @@ function sbConf(){
     key:process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || ""
   };
 }
-async function sb(path, options = {}){
+async function sb(path, options = {}, timeoutMs = 5000){
   const {url, key} = sbConf();
   // Таймаут: зависшая аналитическая запись не должна держать высокочастотный
   // публичный эндпоинт до платформенного лимита. Ошибка ловится вызывающим (аналитика не критична).
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 5000);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   let res;
   try{
     res = await fetch(`${url}/rest/v1${path}`, {
@@ -107,6 +108,31 @@ module.exports = async function handler(request, response){
       }catch(e){
         const msg = String(e.message || e);
         sendJson(response, 200, {ok:false, error:/demand_stats|does not exist|schema cache/i.test(msg) ? "Спрос не подключён: выполните SQL demand_stats в Supabase." : msg.slice(0, 200)});
+      }
+      return;
+    }
+    if(view === "dash"){
+      // 16.12.2026: дашборд на главной странице админки — один RPC site_dashboard (KPI с прошлым периодом, сессии, каналы, воронка, часы, лоты…)
+      // + заявки из leads (текущий и прошлый период). Кэш 60 с на период: на холодной таблице RPC считает до ~15 с.
+      const dd = [1, 7, 14, 30].includes(days) ? days : (days > 14 ? 30 : days > 7 ? 14 : days > 1 ? 7 : 1);
+      const hit = dashCache.get(dd);
+      if(hit && Date.now() - hit.t < 60e3 && query.get("fresh") !== "1"){ sendJson(response, 200, hit.v, {"cache-control":"no-store"}); return; }
+      try{
+        const dash = await sb("/rpc/site_dashboard", {method:"POST", body:JSON.stringify({days:dd})}, 28000);
+        let leads = null;
+        try{
+          const since = Date.parse(dash && dash.since) || (Date.now() - dd * 864e5);
+          const rows = await sb(`/leads?created_at=gte.${encodeURIComponent(new Date(since - dd * 864e5).toISOString())}&select=created_at&order=created_at.desc&limit=5000`, {}, 8000);
+          const list = Array.isArray(rows) ? rows : [];
+          leads = {cur: list.filter(r => Date.parse(r.created_at) >= since).length, prev: list.filter(r => Date.parse(r.created_at) < since).length};
+        }catch(_){}
+        const out = {ok:true, dash, leads, days:dd, at:new Date().toISOString()};
+        dashCache.set(dd, {t:Date.now(), v:out});
+        sendJson(response, 200, out, {"cache-control":"no-store"});
+      }catch(e){
+        const msg = String(e.message || e);
+        if(hit){ sendJson(response, 200, {...hit.v, stale:true}, {"cache-control":"no-store"}); return; }
+        sendJson(response, 200, {ok:false, error:/site_dashboard|does not exist|schema cache/i.test(msg) ? "Дашборд не подключён: выполните SQL site_dashboard в Supabase." : /abort/i.test(msg) ? "База долго считает статистику — повторите через минуту." : msg.slice(0, 200)});
       }
       return;
     }

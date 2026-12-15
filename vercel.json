@@ -3,7 +3,8 @@
     "api/auctions.js": { "maxDuration": 60 },
     "api/og.js": { "maxDuration": 25 },
     "api/clients.js": { "maxDuration": 60 },
-    "api/model-page.js": { "maxDuration": 45 }
+    "api/model-page.js": { "maxDuration": 45 },
+    "api/track.js": { "maxDuration": 30 }
   },
   "images": {
     "sizes": [160, 300, 400, 640, 960, 1600],

@@ -249,6 +249,7 @@ async function loadDashboard(){
   $("#statLeads").textContent = data.stats.leads;
   $("#statVehicles").textContent = data.stats.vehicles;
   renderRows("latestLeads", data.latestLeads || [], "lead");
+  if(window.loadDash) window.loadDash();   // 16.12.2026: дашборд сайта (admin/dashboard.js)
 }
 
 async function loadVehicles(){
