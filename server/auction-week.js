@@ -35,9 +35,9 @@ function buildText(s, opts){
   const now = Date.now();
   const L = [`🏁 <b>Итоги недели на аукционах США и Канады</b> · ${day(now - days * 864e5)} – ${day(now)}`];
   L.push(`Продано легковых (2015+): <b>${fmt(s.sold)}</b>${pct(n0(s.sold), n0(s.sold_prev))}`);
-  L.push(`Медианная цена продажи: <b>${usd(s.median)}</b>${s.median_prev ? pct(n0(s.median), n0(s.median_prev)) : ""}`);
+  L.push(`Медианная цена продажи (Copart и IAAI вместе): <b>${usd(s.median)}</b>${s.median_prev ? pct(n0(s.median), n0(s.median_prev)) : ""}`);
   const au = (s.by_auction || []).filter(a => AUC[a.auction]).sort((a, b) => n0(b.n) - n0(a.n));
-  if(au.length) L.push(au.map(a => `${AUC[a.auction]} — ${fmt(a.n)} лотов, медиана ${usd(a.median)}`).join(" · "));
+  if(au.length) L.push(au.map(a => `${AUC[a.auction]} — ${fmt(a.n)} лотов`).join(" · "));
   const br = s.brackets || {}, tot = n0(s.sold);
   const share = v => Math.round(n0(v) / tot * 100) + "%";
   L.push("", "💵 <b>За сколько уходят</b>",

@@ -12,7 +12,8 @@ test("auction-week: текст итогов — цифры, дельты, экр
   const t = aw.buildText(S, {channel:true});
   assert.match(t, /Продано легковых \(2015\+\): <b>12 000<\/b> \(▲20%/);
   assert.match(t, /\$7 200<\/b> \(▼4%/);
-  assert.match(t, /Copart — 7 000 лотов, медиана \$8 000/);   // площадки по убыванию, медиана по площадке
+  assert.match(t, /Copart — 7 000 лотов · IAAI — 5 000 лотов/);   // площадки по убыванию, без медиан по площадкам
+  assert.ok(!/Copart[^\n]*медиана/.test(t));
   assert.ok(t.indexOf("Copart") < t.indexOf("IAAI"));
   assert.match(t, /1\. Toyota Camry — 300 шт\./);
   assert.ok(!/null/.test(t));                           // модель без названия пропущена
