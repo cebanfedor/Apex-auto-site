@@ -2877,3 +2877,17 @@ body .guideMain { padding-bottom: 40px; }
   .leadSection .leadBadgesLinksV48, .leadSection .auctionHintV48 { display:none; }
   .leadSection .leadPersonV1 { margin-top:14px; }
 }
+
+/* 15.12.2026 (Федор: «наводить на Автомобили — лишнее»): на широком десктопе меню «Автомобили» и «Главная» (логотип ведёт на главную) убраны —
+   прямые ссылки «США и Канада / Канада / Корея» уже в шапке. Меню остаётся на узких экранах (где быстрые пункты спрятаны) и в бургере телефона. */
+@media (min-width: 1161px) {
+  .navMegaV1, .mainNavV82 > a[href="/"] { display: none; }
+}
+/* освободившееся место — полные подписи и флаги шире прежнего */
+@media (min-width: 1161px) and (max-width: 1290px) {
+  .navQuickFullV1 { display: inline; }
+  .navQuickShortV1 { display: none; }
+}
+@media (min-width: 1161px) and (max-width: 1380px) {
+  .mainNavV82 > a.navQuickV1 .navQuickFlagsV1 { display: inline-flex; }
+}
