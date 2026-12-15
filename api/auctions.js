@@ -6863,7 +6863,9 @@ const handlerInner = async function handler(request, response){
     // учёт расхода запросов к auctionsapi
     "apiusage", "apibadge",
     // состояние SQL-миграций (какие таблицы/колонки уже есть)
-    "migstatus"
+    "migstatus",
+    // итоги недели с аукциона: предпросмотр (GET) и публикация в канал (POST)
+    "auctionweek"
   ]);
   if(ADMIN_ONLY_ACTIONS.has(action)){
     const {isAuthenticated} = require("../server/auth");
@@ -7032,6 +7034,21 @@ const handlerInner = async function handler(request, response){
       sendJson(response, 200, {ok:true, ...result});
     }catch(error){
       sendJson(response, error.status || 500, {ok:false, error:String(error.message || error).slice(0, 300)});
+    }
+    return;
+  }
+  // 15.12.2026 (Федор: «давай статистику с аукциона»): итоги недели — предпросмотр текста и публикация в канал (только админ, POST = публикация).
+  if(action === "auctionweek"){
+    try{
+      const aw = require("../server/auction-week");
+      const days = Math.min(Math.max(Number(query.get("days")) || 7, 1), 31);
+      const r = await aw.build(syncSbFetch, days, {channel:true});
+      if(request.method !== "POST"){ sendJson(response, 200, {ok:true, text:r.text, stats:r.stats, canPost:!!(tgPostToken() && tgPostChannel())}, {"cache-control":"no-store"}); return; }
+      if(!r.text){ sendJson(response, 400, {ok:false, error:"За период нет проданных лотов — публиковать нечего."}); return; }
+      const posted = await postLotToChannel({caption:r.text, photos:[]});
+      sendJson(response, 200, {ok:true, ...posted}, {"cache-control":"no-store"});
+    }catch(error){
+      sendJson(response, error.status || 500, {ok:false, error:String(error.message || error).slice(0, 300)}, {"cache-control":"no-store"});
     }
     return;
   }

@@ -259,7 +259,7 @@
     },
     {
       "source": "/api/auctions",
-      "has": [{ "type": "query", "key": "action", "value": "(alert[a-z]*|cab[a-z]*|apiusage|apibadge|migstatus)" }],
+      "has": [{ "type": "query", "key": "action", "value": "(alert[a-z]*|cab[a-z]*|apiusage|apibadge|migstatus|auctionweek)" }],
       "headers": [
         { "key": "Cache-Control", "value": "private, no-store" }
       ]

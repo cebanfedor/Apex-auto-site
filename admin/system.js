@@ -16,3 +16,31 @@
   window.loadSystem = load;
   document.addEventListener("click", ev => { if(ev.target.id === "sysReload") load(); });
 })();
+
+/* Итоги недели с аукциона (15.12.2026): предпросмотр и публикация в канал (action=auctionweek, только админ) */
+(function(){
+  "use strict";
+  const msg = t => { const m = $("#aucWeekMsg"); if(m) m.textContent = t || ""; };
+  const plain = h => String(h || "").replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+  document.addEventListener("click", async ev => {
+    const show = ev.target.closest("#aucWeekShow"), post = ev.target.closest("#aucWeekPost");
+    if(show){
+      show.disabled = true; msg("Считаю…");
+      try{
+        const r = await api("/api/auctions?action=auctionweek&days=7");
+        $("#aucWeekText").textContent = r.text ? plain(r.text) : "За неделю нет проданных лотов.";
+        $("#aucWeekPost").disabled = !r.text || !r.canPost;
+        msg(!r.canPost ? "Канал не настроен (POST_BOT_TOKEN / POST_CHANNEL_ID)" : "");
+      }catch(e){ $("#aucWeekText").textContent = ""; msg(e.message); }
+      show.disabled = false; return;
+    }
+    if(post){
+      if(!confirm("Опубликовать этот текст в Telegram-канал?")) return;
+      post.disabled = true; msg("Публикую…");
+      try{
+        const r = await api("/api/auctions?action=auctionweek&days=7", {method:"POST", body:{}});
+        msg(r.link ? "Опубликовано ✓ " + r.link : "Опубликовано ✓");
+      }catch(e){ msg(e.message); post.disabled = false; }
+    }
+  });
+})();

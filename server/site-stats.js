@@ -163,12 +163,28 @@ async function processWeeklyDigest(sb, out){
   if((await cl.mgrPrefs(sb)).weekly === false) return;
   const m = await sb(`/alert_meta?k=eq.digest_week&select=v&limit=1`).catch(() => null);
   const st = (m && m[0] && m[0].v) || {};
-  if(st.week === week && (st.sent || n0(st.tries) >= 3)) return;       // уже отправлена или три неудачные попытки за неделю
-  const tries = st.week === week ? n0(st.tries) + 1 : 1;
-  await cl.metaSet(sb, "digest_week", {week, tries}).catch(() => {});
-  const d = await buildDigest(sb, 7);
-  const ok = await cl.notifyManager(sb, "weekly", d.text, [{text:"Открыть аналитику", url:cl.SITE + "/admin/#analytics"}]).catch(() => false);
-  if(ok){ out.weekly = 1; await cl.metaSet(sb, "digest_week", {week, tries, sent:true}).catch(() => {}); }
+  const same = st.week === week;
+  const siteDone = same && st.sent, aucDone = same && (st.aucSent || n0(st.aucTries) >= 2);
+  if((siteDone || (same && n0(st.tries) >= 3)) && aucDone) return;     // всё отправлено (или исчерпаны попытки) за эту неделю
+  let tries = same ? n0(st.tries) : 0, aucTries = same ? n0(st.aucTries) : 0, sent = !!siteDone, aucSent = same && !!st.aucSent;
+  if(!sent && tries < 3){
+    tries++;
+    await cl.metaSet(sb, "digest_week", {week, tries, aucTries, sent, aucSent}).catch(() => {});
+    const d = await buildDigest(sb, 7);
+    sent = await cl.notifyManager(sb, "weekly", d.text, [{text:"Открыть аналитику", url:cl.SITE + "/admin/#analytics"}]).catch(() => false);
+    if(sent) out.weekly = 1;
+  }
+  // 15.12.2026: вторым сообщением — итоги недели с аукциона (текст для канала; публикация — кнопкой в админке)
+  if(!aucSent && aucTries < 2){
+    aucTries++;
+    await cl.metaSet(sb, "digest_week", {week, tries, aucTries, sent, aucSent}).catch(() => {});
+    try{
+      const a = await require("./auction-week").build(sb, 7);
+      if(a.text) aucSent = await cl.notifyManager(sb, "weekly", a.text, [{text:"Проверить и опубликовать в канал", url:cl.SITE + "/admin/#analytics"}]).catch(() => false);
+      if(aucSent) out.weeklyAuction = 1;
+    }catch(e){ out.weeklyAuctionErr = String(e.message || e).slice(0, 120); }
+  }
+  await cl.metaSet(sb, "digest_week", {week, tries, aucTries, sent, aucSent}).catch(() => {});
 }
 
 module.exports = {chLabel, attrStats, leadFunnel, buildFunnel, buildDigest, processWeeklyDigest, isoWeek};

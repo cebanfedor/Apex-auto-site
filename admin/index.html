@@ -338,6 +338,12 @@
             <span class="muted" id="anUpdatedV1"></span>
           </div>
           <div id="analyticsBox"></div>
+          <div class="panel" id="aucWeekPanel">
+            <h2>Итоги недели с аукциона</h2>
+            <p class="formHintV1">Статистика проданных за 7 дней легковых на Copart/IAAI: сколько продано, за сколько уходят, ходовые модели, самые дорогие продажи. Каждый понедельник утром текст приходит вам в Telegram; отсюда можно проверить его и опубликовать в канал.</p>
+            <p><button type="button" class="ghost" id="aucWeekShow">Показать текст</button> <button type="button" id="aucWeekPost" disabled>Опубликовать в канал</button> <span class="formHintV1" id="aucWeekMsg"></span></p>
+            <div id="aucWeekText" style="white-space:pre-wrap;line-height:1.5;max-width:640px"></div>
+          </div>
         </section>
 
         <section id="systemView" class="view">
@@ -452,6 +458,6 @@
   <script src="/admin-badge.js?v=v1" defer></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
-  <script src="/admin/system.js?v=sys-v1"></script>
+  <script src="/admin/system.js?v=sys-v2"></script>
 </body>
 </html>
