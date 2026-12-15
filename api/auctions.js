@@ -3440,6 +3440,23 @@ function writeCountCache(k, n){
   syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify([{k, v:{n}, updated_at:new Date().toISOString()}])}).catch(() => {});
   if(Math.random() < 0.02) syncSbFetch(`/alert_meta?k=like.${encodeURIComponent("cnt:*")}&updated_at=lt.${encodeURIComponent(new Date(Date.now() - 2 * 864e5).toISOString())}`, {method:"DELETE", headers:{prefer:"return=minimal"}}).catch(() => {});
 }
+// Общий (между инстансами) кэш JSON в alert_meta: счётчики фильтров (facet_counts) — самый тяжёлый запрос базы (67k вызовов по ~3.9 с, 15.12.2026).
+async function readMetaCache(k, ttlMs){
+  try{
+    const since = new Date(Date.now() - ttlMs).toISOString();
+    const rows = await Promise.race([
+      syncSbFetch(`/alert_meta?k=eq.${encodeURIComponent(k)}&updated_at=gte.${encodeURIComponent(since)}&select=v&limit=1`),
+      new Promise(r => setTimeout(() => r(null), 500))
+    ]);
+    return rows && rows[0] && rows[0].v || null;
+  }catch(_){ return null; }
+}
+function writeMetaCache(k, v){
+  syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify([{k, v, updated_at:new Date().toISOString()}])}).catch(() => {});
+  if(Math.random() < 0.02) syncSbFetch(`/alert_meta?k=like.${encodeURIComponent("fct:*")}&updated_at=lt.${encodeURIComponent(new Date(Date.now() - 6 * 3600e3).toISOString())}`, {method:"DELETE", headers:{prefer:"return=minimal"}}).catch(() => {});
+}
+const facetInflight = new Map();
+let facetActive = 0;
 // «Пробой»: до 1001 id в том же порядке и с теми же условиями. {len} — сколько строк нашлось (1001 = «больше тысячи»); null — не успели.
 async function probeCount(url, key, p, ands){
   const pc = new URLSearchParams(p); pc.set("select", "id"); pc.set("and", `(${ands.join(",")})`);
@@ -7302,14 +7319,36 @@ const handlerInner = async function handler(request, response){
       eng_from:eng.from, eng_to:eng.to, smart:query.get("smart") === "1" ? "1" : ""
     };
     const ck = "facets:" + JSON.stringify(p), hit = getCached(ck);
-    if(hit){ sendJson(response, 200, hit, {"cache-control":"public, s-maxage=180, stale-while-revalidate=300"}); return; }
+    const FCACHE = {"cache-control":"public, s-maxage=300, stale-while-revalidate=900"};
+    if(hit){ sendJson(response, 200, hit, FCACHE); return; }
     try{
-      const rows = (await syncSbFetch("/rpc/facet_counts", {method:"POST", body:JSON.stringify({p})})) || [];
-      const makes = {}, models = {}; let total = 0;
-      for(const r of rows){ const n = Number(r.n) || 0; total += n; if(r.mk != null) makes[r.mk] = (makes[r.mk] || 0) + n; if(r.md != null) models[r.md] = n; }
-      const out = {ok:true, makes, models, total};
+      // 15.12.2026: facet_counts — главный потребитель диска базы. Общий кэш 20 мин между инстансами (alert_meta fct:*), один расчёт на одинаковые
+      // одновременные запросы, не больше 3 параллельных расчётов на инстанс (иначе «счётчиков пока нет» — список марок без чисел), отмена через 10 с.
+      const sk = "fct:" + require("crypto").createHash("sha1").update(ck).digest("hex").slice(0, 20);
+      const shared = await readMetaCache(sk, 20 * 60e3);
+      if(shared && shared.makes){ setCached(ck, shared, 300e3); sendJson(response, 200, shared, FCACHE); return; }
+      let pr = facetInflight.get(ck);
+      if(!pr){
+        if(facetActive >= 3){ sendJson(response, 200, {ok:false, error:"busy"}, {"cache-control":"no-store"}); return; }
+        facetActive++;
+        pr = (async () => {
+          const {url, key} = syncSb();
+          const ctrl = new AbortController(); const tm = setTimeout(() => ctrl.abort(), 10000);
+          try{
+            const r = await fetch(`${url}/rest/v1/rpc/facet_counts`, {method:"POST", headers:{apikey:key, authorization:`Bearer ${key}`, "content-type":"application/json"}, body:JSON.stringify({p}), signal:ctrl.signal});
+            if(!r.ok) throw new Error("facets " + r.status);
+            const rows = (await r.json()) || [];
+            const makes = {}, models = {}; let total = 0;
+            for(const x of rows){ const n = Number(x.n) || 0; total += n; if(x.mk != null) makes[x.mk] = (makes[x.mk] || 0) + n; if(x.md != null) models[x.md] = n; }
+            return {ok:true, makes, models, total};
+          }finally{ clearTimeout(tm); facetActive--; facetInflight.delete(ck); }
+        })();
+        facetInflight.set(ck, pr);
+      }
+      const out = await pr;
       setCached(ck, out, 300e3);
-      sendJson(response, 200, out, {"cache-control":"public, s-maxage=180, stale-while-revalidate=300"});
+      writeMetaCache(sk, out);
+      sendJson(response, 200, out, FCACHE);
     }catch(e){ sendJson(response, 200, {ok:false, error:String(e.message || e).slice(0, 120)}, {"cache-control":"no-store"}); }
     return;
   }
