@@ -12,7 +12,7 @@
   const EVN = {search_q:"Поиск в каталоге", search_zero:"Поиск без результата", fav_add:"Добавили в избранное", alert_lot:"Подписались на лот", alert_search:"Подписались на поиск",
     alert_connected:"Подключили Telegram", save_search:"Сохранили поиск", calc_use:"Считали в калькуляторе", calc_result:"Получили расчёт", calc_share:"Поделились расчётом",
     lead_open:"Открыли форму заявки", lead_sent:"Отправили заявку", contact_click:"Нажали на контакт", wizard_start:"Начали «Подбери мне»", wizard_done:"Прошли «Подбери мне»",
-    hero_cta:"Кнопка на первом экране", newbie_open:"Открыли «Я новичок»", newbie_hide:"Скрыли «Я новичок»", newbie_q:"Вопрос в «Я новичок»", newbie_click:"Ссылка в «Я новичок»"};
+    hero_cta:"Кнопка на первом экране", newbie_open:"Открыли «Я новичок»", past_auctions_open:"Открыли «Прошлые торги» на лоте", reco_click:"Клик по рекомендации «по вашим просмотрам»", newbie_hide:"Скрыли «Я новичок»", newbie_q:"Вопрос в «Я новичок»", newbie_click:"Ссылка в «Я новичок»"};
   const EVS = {tg:"Telegram", wa:"WhatsApp", phone:"звонок", email:"e-mail", copy:"копия", home:"главная", lot:"лот", catalog:"каталог", transit:"в пути", carcat:"Корея/Канада",
     contacts:"контакты", vin:"VIN", other:"другое", calc:"калькулятор", match:"подбор"};
   const evLabel = ev => { const [b, s] = String(ev).split(":"); const base = EVN[b] || b; return s && !/^\d+$/.test(s) ? `${base} · ${EVS[s] || s}` : base; };

@@ -2667,3 +2667,28 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 .dPastV1.isResaleV1 .dPastBtnV1 { background:#ed0012; border-color:#ed0012; }
 .dPastV1.isResaleV1 .dPastBtnV1[aria-expanded="true"] { background:#fff; color:#ed0012; }
 .dPastV1.isResaleV1 .dRelistBtnV1 { background:#14181f; }
+
+/* Статистика лота: цена в Молдове и динамика (16.12.2026) */
+.lsInsGridV1 { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:14px 0 4px; }
+.lsInsV1 { display:flex; flex-direction:column; gap:6px; padding:16px 18px; border:1px solid var(--aLine,#e3e7ee); border-radius:14px; background:#fff; }
+.lsInsV1 small { font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--aMuted); }
+.lsInsV1 > b { font-size:26px; letter-spacing:-.02em; line-height:1.1; }
+.lsInsV1 p { margin:0; font-size:13px; line-height:1.45; color:var(--aInk2); }
+.lsInsRangeV1 { font-size:14px; font-weight:600; color:var(--aInk2); }
+.lsInsV1.isMdV1 { background:#14181f; border-color:#14181f; color:#fff; }
+.lsInsV1.isMdV1 small, .lsInsV1.isMdV1 p, .lsInsV1.isMdV1 .lsInsRangeV1 { color:#c9cfdb; }
+.lsInsV1.isMdV1 > b { color:#fff; }
+.lsInsV1.isTrV1.is-down > b { color:#0a7d3c; }
+.lsInsV1.isTrV1.is-up > b { color:#c9000f; }
+.lsSparkV1 { display:flex; align-items:flex-end; gap:10px; height:84px; margin-top:6px; }
+.lsSparkV1 span { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; gap:4px; }
+.lsSparkV1 i { display:block; width:100%; max-width:44px; border-radius:6px 6px 2px 2px; background:#c5cbd8; }
+.lsSparkV1 span:last-child i { background:#14181f; }
+.lsSparkV1 em { font-style:normal; font-size:11px; color:var(--aMuted); }
+@media (max-width:640px){ .lsInsGridV1 { grid-template-columns:1fr; } }
+
+/* Персональные рекомендации (16.12.2026) */
+.recoSubV1 { margin:-8px 0 14px; font-size:13px; color:var(--aMuted); }
+.showcaseSecV1.recoSecV1 .recoSubV1 { margin:-4px 0 12px; }
+.lsSparkV1 { height:110px; }
+.lsSparkV1 span b { font-size:11px; font-weight:700; color:var(--aInk2); }

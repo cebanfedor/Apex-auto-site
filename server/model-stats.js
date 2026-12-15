@@ -156,13 +156,32 @@ function lotStats(pool, {year = 0, odo = 0, country = "us", genFrom = 0, genTo =
   const dates = rows.map(r => Date.parse(r.date)).filter(Number.isFinite).sort((a, b) => a - b);
   const yearAgo = Date.now() - 365 * 86400e3;
   const genVals = genRows.map(r => Number(r.final_bid)).sort((a, b) => a - b);
+  // 16.12.2026 (Федор: «лоты подешевели или держатся в цене»): динамика медианы — последние 6 мес. против предыдущих 6 мес. + по кварталам.
+  // Берём самые похожие продажи, если их ≥ 12, иначе весь кузов. Окна по ≥ 5 продаж, иначе тренд не показываем (null).
+  const trendRows = (rows.length >= 12 ? rows : genRows).filter(r => Number.isFinite(Date.parse(r.date)));
+  const trend = (() => {
+    const DAY = 86400e3, now = Date.now();
+    const inWin = (a, b) => trendRows.filter(r => { const t = Date.parse(r.date); return t > now - b * DAY && t <= now - a * DAY; }).map(r => Number(r.final_bid)).sort((x, y) => x - y);
+    const cur = inWin(0, 183), prev = inWin(183, 366);
+    if(cur.length < 5 || prev.length < 5) return null;
+    const mc = pct(cur, 0.5), mp = pct(prev, 0.5);
+    if(!(mp > 0)) return null;
+    const change = Math.round((mc / mp - 1) * 100);
+    const quarters = [];
+    for(let q = 3; q >= 0; q--){
+      const v = inWin(q * 91, (q + 1) * 91);
+      if(v.length >= 3) quarters.push({from:new Date(now - (q + 1) * 91 * DAY).toISOString().slice(0, 10), n:v.length, median:round50(pct(v, 0.5))});
+    }
+    return {basis:rows.length >= 12 ? "similar" : "gen", recent:{n:cur.length, median:round50(mc)}, prev:{n:prev.length, median:round50(mp)}, pct:change,
+      dir:change <= -4 ? "down" : change >= 4 ? "up" : "flat", quarters};
+  })();
   return {
     n:rows.length, median:round50(pct(vals, 0.5)), mean:round50(mean), p25:round50(pct(vals, 0.25)), p75:round50(pct(vals, 0.75)),
     max:pick(hi), min:pick(lo), last12m:dates.filter(t => t >= yearAgo).length,
     from:dates.length ? new Date(dates[0]).toISOString().slice(0, 10) : "", to:dates.length ? new Date(dates[dates.length - 1]).toISOString().slice(0, 10) : "",
     hist:{from:Math.round(lowB), to:Math.round(highB), counts}, years, near:null,
     scope:{...scope, facelift:flNarrow.matched ? flLabel : ""}, gen:{n:genRows.length, median:round50(pct(genVals, 0.5))},
-    genFrom, genTo, fuelNote, recent
+    genFrom, genTo, fuelNote, recent, trend
   };
 }
 

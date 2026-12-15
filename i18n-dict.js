@@ -3982,7 +3982,20 @@ window.__APEX_DICT = (function(){
       "Пришлите ссылку на лот — посчитаем и подскажем, стоит ли брать.":"Trimiteți linkul lotului — vom calcula și vă vom spune dacă merită.",
       "Показать прошлые торги":"Arată licitațiile anterioare",
       "Скрыть прошлые торги":"Ascunde licitațiile anterioare",
-      "последняя продажа":"ultima vânzare"
+      "последняя продажа":"ultima vânzare",
+      "В Молдове под ключ, без ремонта":"În Moldova la cheie, fără reparații",
+      "Если такая машина уйдёт за медиану продаж":"Dacă o astfel de mașină se vinde la mediană",
+      "цена на аукционе + сборы, доставка, растаможка и услуги Apex. Ремонт в сумму не входит — его стоимость зависит от повреждений.":"prețul la licitație + taxe, livrare, vămuire și serviciile Apex. Reparația nu este inclusă — costul ei depinde de daune.",
+      "Дешевеют":"Se ieftinesc",
+      "Дорожают":"Se scumpesc",
+      "Держатся в цене":"Își păstrează prețul",
+      "Медиана за последние 6 мес.":"Mediana ultimelor 6 luni",
+      "почти как полгода назад":"aproape ca acum jumătate de an",
+      "полгода назад":"acum jumătate de an",
+      "Динамика цен":"Dinamica prețurilor",
+      "Считано по всему кузову: своих продаж мало.":"Calculat pentru toată generația: vânzări puține pentru această versiune.",
+      "Подобрано по вашим просмотрам":"Selectate după ce ați vizualizat",
+      "На основе ваших просмотров":"Pe baza vizualizărilor dvs."
     },
     en:{
       "Личный кабинет — избранное, мои машины, уведомления | Apex Auto":"My account — favourites, my cars, alerts | Apex Auto",
@@ -7979,7 +7992,20 @@ window.__APEX_DICT = (function(){
       "Пришлите ссылку на лот — посчитаем и подскажем, стоит ли брать.":"Send us the lot link — we'll calculate it and tell you whether it's worth buying.",
       "Показать прошлые торги":"Show past auctions",
       "Скрыть прошлые торги":"Hide past auctions",
-      "последняя продажа":"last sale"
+      "последняя продажа":"last sale",
+      "В Молдове под ключ, без ремонта":"In Moldova turnkey, no repairs",
+      "Если такая машина уйдёт за медиану продаж":"If such a car sells at the median",
+      "цена на аукционе + сборы, доставка, растаможка и услуги Apex. Ремонт в сумму не входит — его стоимость зависит от повреждений.":"auction price + fees, delivery, customs and Apex services. Repairs are not included — their cost depends on the damage.",
+      "Дешевеют":"Getting cheaper",
+      "Дорожают":"Getting pricier",
+      "Держатся в цене":"Holding their price",
+      "Медиана за последние 6 мес.":"Median over the last 6 months",
+      "почти как полгода назад":"about the same as six months ago",
+      "полгода назад":"six months ago",
+      "Динамика цен":"Price trend",
+      "Считано по всему кузову: своих продаж мало.":"Calculated for the whole generation: too few sales of this exact version.",
+      "Подобрано по вашим просмотрам":"Picked from what you viewed",
+      "На основе ваших просмотров":"Based on your views"
     }
   };
 

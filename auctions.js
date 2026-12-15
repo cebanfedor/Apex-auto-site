@@ -2715,7 +2715,8 @@ function alertable(lot){
         if(!rest.some(hasItems)){ discoveryMode = false; loadLots(); return; }
         restDone = rest;
       }
-      $("#auctionCards").innerHTML = SHOWCASE_TYPES.map((_, i) => `<div class="showcaseSlotV1" data-sc-slot="${i}"></div>`).join("");
+      $("#auctionCards").innerHTML = `<div class="showcaseSlotV1" data-reco-slot></div>` + SHOWCASE_TYPES.map((_, i) => `<div class="showcaseSlotV1" data-sc-slot="${i}"></div>`).join("");
+      loadRecoShowcase();
       fillSlot(0, first);
       if(restDone) restDone.forEach((r, k) => fillSlot(k + 1, r));
       else reqs.slice(1).forEach((p, k) => p.then(r => { if(reqId !== state.loadSeq || !discoveryMode) return; fillSlot(k + 1, r); idle(updateCardForecasts); }));
@@ -4411,6 +4412,76 @@ function alertable(lot){
     return out.slice(0, 12);
   }
 
+  // ---- Персональные рекомендации по просмотрам (16.12.2026, Федор: «рекомендуемые лоты клиентам: то, что они чаще смотрят, и подобное предлагать») ----
+  // Что смотрел человек, помним в localStorage (без регистрации и без отправки на сервер): модель, год, цена. Чаще и свежее смотрел / добавил
+  // в избранное → выше вес. Предлагаем ТЕКУЩИЕ лоты тех же моделей (год ±3), которых он ещё не открывал.
+  const VIEWED_KEY = "apexViewedV1";
+  function viewedLoad(){ try{ const a = JSON.parse(localStorage.getItem(VIEWED_KEY) || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+  function viewedRemember(lot){
+    try{
+      if(!lot || lot.id == null || !lot.makeId || !lot.modelId) return;
+      const id = String(lot.id);
+      const list = viewedLoad().filter(v => v.id !== id);
+      list.unshift({id, mk:Number(lot.makeId), md:Number(lot.modelId), y:Number(lot.year) || 0, n:[lot.make, displayModel(lot.model)].filter(Boolean).join(" "), t:Date.now()});
+      localStorage.setItem(VIEWED_KEY, JSON.stringify(list.slice(0, 40)));
+    }catch(e){}
+  }
+  const recoCache = new Map();
+  async function recoItems(excludeLot, want){
+    const views = viewedLoad(), seen = new Set(views.map(v => v.id));
+    if(excludeLot) seen.add(String(excludeLot.id));
+    const favs = favLoad(), now = Date.now(), groups = new Map();
+    for(const v of views){
+      if(excludeLot && Number(v.md) === Number(excludeLot.modelId)) continue;
+      const w = Math.pow(0.5, Math.max(0, now - v.t) / (14 * 864e5)) * (favs[v.id] ? 3 : 1);
+      const g = groups.get(v.md) || {md:v.md, mk:v.mk, w:0, ys:[], n:v.n};
+      g.w += w; if(v.y) g.ys.push(v.y); groups.set(v.md, g);
+    }
+    const top = [...groups.values()].sort((a, b) => b.w - a.w).slice(0, 3);
+    if(!top.length) return {items:[], names:[]};
+    const key = top.map(g => `${g.md}:${Math.round(g.ys.reduce((a, b) => a + b, 0) / (g.ys.length || 1))}`).join("|") + "#" + [...seen].length;
+    let lists = recoCache.get(key);
+    if(!lists){
+      lists = await Promise.all(top.map(g => {
+        const y = g.ys.length ? Math.round(g.ys.reduce((a, b) => a + b, 0) / g.ys.length) : 0;
+        const p = new URLSearchParams({action:"search", per_page:"10", sort:"soon", make:String(g.mk), model:String(g.md)});
+        if(y){ p.set("yearFrom", String(y - 3)); p.set("yearTo", String(y + 3)); }
+        return api(`/api/auctions?${p}`).then(r => r.items || []).catch(() => []);
+      }));
+      recoCache.set(key, lists);
+    }
+    // по кругу из моделей по убыванию веса, без уже открытых и дублей
+    const out = [], used = new Set();
+    for(let i = 0; out.length < want && i < 10; i++){
+      for(const l of lists){
+        const x = l[i]; if(!x || seen.has(String(x.id)) || used.has(String(x.id))) continue;
+        used.add(String(x.id)); out.push(x); if(out.length >= want) break;
+      }
+    }
+    return {items:out, names:top.map(g => g.n).filter(Boolean)};
+  }
+  async function loadRecoLot(lot){
+    const sec = document.getElementById("recoLotSection"), box = document.getElementById("recoLotItems");
+    if(!sec || !box) return;
+    const {items, names} = await recoItems(lot, 6);
+    const cur = document.getElementById("recoLotSection");
+    if(!cur || !items.length || !state.selectedLot || String(state.selectedLot.id) !== String(lot.id)) return;
+    box.innerHTML = items.map(renderSimilarCard).join("");
+    const sub = document.getElementById("recoLotSub"); if(sub) sub.textContent = `${L("На основе ваших просмотров")}: ${names.slice(0, 3).join(", ")}`;
+    cur.hidden = false;
+    markResoldSimilar(box);
+  }
+  async function loadRecoShowcase(){
+    if(!viewedLoad().length) return;
+    const {items, names} = await recoItems(null, 5);
+    const slot = document.querySelector("#auctionCards [data-reco-slot]");
+    if(!slot || !items.length || !discoveryMode) return;
+    slot.innerHTML = `<section class="showcaseSecV1 recoSecV1"><div class="showcaseHeadV1"><h2>${escapeHtml(L("Подобрано по вашим просмотрам"))}</h2></div>
+      <p class="recoSubV1">${escapeHtml(L("На основе ваших просмотров"))}: ${escapeHtml(names.slice(0, 3).join(", "))}</p>
+      <div class="showcaseGridV1">${items.map((c, k) => renderShowcaseCard(c, false)).join("")}</div></section>`;
+  }
+  document.addEventListener("click", ev => { if(ev.target.closest && ev.target.closest(".recoSecV1 a, #recoLotSection a")) track("reco_click"); });
+
   async function loadSimilarActive(lot){
     const box = document.getElementById("similarActiveLots");
     const sec = document.getElementById("similarActiveSection");
@@ -4475,7 +4546,7 @@ function alertable(lot){
     if(!sec || !lot || !lot.makeId || !lot.modelId) return;
     const ca = !!findCanadaLocation(lot);
     const p = new URLSearchParams({action:"lotstats", make_id:String(lot.makeId), model_id:String(lot.modelId), country:ca ? "ca" : "us"});
-    p.set("v", "4");   // 15.12.2026: у похожих продаж появились фото (image); 06.12.2026: ответ по похожим машинам (scope, год/пробег/состояние) — сбрасываем кэш CDN со старым форматом
+    p.set("v", "5");   // 15.12.2026: у похожих продаж появились фото (image); 06.12.2026: ответ по похожим машинам (scope, год/пробег/состояние) — сбрасываем кэш CDN со старым форматом
     { const cp = compsParamsFor(lot); for(const k of ["dmg", "dmg2", "cond", "run", "doc"]) if(cp.get(k)) p.set(k, cp.get(k)); }   // состояние лота — как у «Ориентира ставки»
     if(lot.year) p.set("year", String(lot.year));
     if(Number(lot.odometer) > 0) p.set("odometer", String(Math.round(lot.odometer / 5000) * 5000));   // шаг 5 тыс. — чтобы CDN-кэш работал
@@ -4536,6 +4607,34 @@ function alertable(lot){
       const word = Math.abs(d) < 5 ? L("на уровне медианы продаж") : d < 0 ? `${Math.abs(d)}% ${L("ниже медианы продаж")}` : `${d}% ${L("выше медианы продаж")}`;
       vs = `<p class="lsVsV1">${escapeHtml(L(sale.isSold ? "Этот лот продан за" : "Текущая ставка"))} <b>${escapeHtml(fm(refBid))}</b> — ${escapeHtml(word)}</p>`;
     }
+    // 16.12.2026 (Федор: «в Молдове без ремонта выйдет ± такие деньги; лоты подешевели или держатся в цене — крутая статистика»):
+    // две карточки — цена под ключ в Молдове при уходе за медиану/типичный диапазон и динамика медианы за полгода.
+    const lang = window.APEX_LANG === "ro" ? "ro-RO" : window.APEX_LANG === "en" ? "en-GB" : "ru-RU";
+    let insights = "";
+    {
+      let md = "";
+      const tkMed = !isWatercraft(lot) && !exportBan(lot) ? turnkeyFor(lot, st.median) : 0;
+      if(tkMed > 0){
+        const tkLo = turnkeyFor(lot, st.p25), tkHi = turnkeyFor(lot, st.p75);
+        md = `<div class="lsInsV1 isMdV1"><small>${escapeHtml(L("В Молдове под ключ, без ремонта"))}</small><b>≈ ${escapeHtml(money(tkMed))}</b>
+          ${tkLo > 0 && tkHi > tkLo ? `<span class="lsInsRangeV1">${escapeHtml(L("обычно"))} ${escapeHtml(money(tkLo))} – ${escapeHtml(money(tkHi))}</span>` : ""}
+          <p>${escapeHtml(L("Если такая машина уйдёт за медиану продаж"))} (${escapeHtml(fm(st.median))}): ${escapeHtml(L("цена на аукционе + сборы, доставка, растаможка и услуги Apex. Ремонт в сумму не входит — его стоимость зависит от повреждений."))}</p></div>`;
+      }
+      let tr = "";
+      const t = st.trend;
+      if(t && t.recent && t.prev){
+        const word = t.dir === "down" ? L("Дешевеют") : t.dir === "up" ? L("Дорожают") : L("Держатся в цене");
+        const sentence = t.dir === "flat"
+          ? `${L("Медиана за последние 6 мес.")} ${fm(t.recent.median)} — ${L("почти как полгода назад")} (${fm(t.prev.median)}).`
+          : `${L("Медиана за последние 6 мес.")} ${fm(t.recent.median)}, ${L("полгода назад")} — ${fm(t.prev.median)}: ${t.pct > 0 ? "+" : "−"}${Math.abs(t.pct)}%.`;
+        const qs = (t.quarters || []);
+        const qmax = Math.max(1, ...qs.map(q => q.median)), qmin = Math.min(...qs.map(q => q.median)) * 0.8;   // шкала от 80% минимума — разница между кварталами видна
+        const bars = qs.length > 1 ? `<div class="lsSparkV1">${qs.map(q => `<span title="${escapeHtml(fm(q.median))} · ${q.n} ${escapeHtml(L("продаж"))}"><i style="height:${Math.max(14, Math.round((q.median - qmin) / Math.max(1, qmax - qmin) * 100))}%"></i><b>${escapeHtml((ca ? "C$" : "$") + (q.median >= 1000 ? String(Math.round(q.median / 100) / 10).replace(/\.0$/, "") + "k" : q.median))}</b><em>${escapeHtml(new Date(q.from).toLocaleDateString(lang, {month:"short", year:"2-digit"}))}</em></span>`).join("")}</div>` : "";
+        tr = `<div class="lsInsV1 isTrV1 is-${t.dir}"><small>${escapeHtml(L("Динамика цен"))}</small><b>${t.dir === "down" ? "↓" : t.dir === "up" ? "↑" : "→"} ${escapeHtml(word)}</b>
+          <p>${escapeHtml(sentence)}${t.basis === "gen" ? ` ${escapeHtml(L("Считано по всему кузову: своих продаж мало."))}` : ""}</p>${bars}</div>`;
+      }
+      if(md || tr) insights = `<div class="lsInsGridV1">${md}${tr}</div>`;
+    }
     // По годам
     const ymax = Math.max(1, ...(st.years || []).map(y => y.median));
     const years = (st.years || []).length > 1 ? `<div class="lsBoxV1"><h3>${L("По годам выпуска")}</h3>${st.years.slice(0, 6).map(y => `<div class="lsYearV1${Number(lot.year) === y.year ? " isCurV1" : ""}"><span>${y.year}</span><span class="lsYBarV1"><i style="width:${Math.max(6, Math.round(y.median / ymax * 100))}%"></i></span><b>${escapeHtml(fm(y.median))}</b><em>${y.n} ${escapeHtml(L("продаж"))}</em></div>`).join("")}</div>` : "";
@@ -4555,6 +4654,7 @@ function alertable(lot){
       <p class="lsSubV1">${escapeHtml(L("Факты: за сколько реально продавались такие машины раньше. Ожидаемую цену именно этого лота показывает «Ориентир ставки»."))}</p>
       <div class="lsKpiV1">${tiles}</div>
       ${scopeNote}
+      ${insights}
       <div class="lsRefV1" id="lsRefV1" hidden></div>
       ${vs}
       <div class="lsBodyV1">${recent}${years}</div>
@@ -5349,6 +5449,11 @@ function alertable(lot){
           <h2>${L("Похожие текущие аукционы")}</h2>
           <div class="simGridV1" id="similarActiveLots"></div>
         </section>
+        <section class="simSecV1 recoSecV1" id="recoLotSection" hidden>
+          <h2>${L("Подобрано по вашим просмотрам")}</h2>
+          <p class="recoSubV1" id="recoLotSub"></p>
+          <div class="simGridV1" id="recoLotItems"></div>
+        </section>
         <section class="simSecV1" id="similarArchivedSection" hidden>
           <h2>${L("Похожие архивные аукционы")}</h2>
           <div class="simGridV1" id="similarArchivedLots"></div>
@@ -5396,6 +5501,8 @@ function alertable(lot){
     updateLotCalculator();
     loadSimilarActive(lot);
     loadSimilarArchived(lot);
+    viewedRemember(lot);
+    loadRecoLot(lot);
     loadStats(lot);   // оценка лота под ценой (#lotMarketLineV1)
     loadLotStats(lot);   // статистика продаж похожих машин — внизу страницы на всю ширину (#lotStatsV1)
     checkTgAdmin();   // кнопка «В Telegram» — только для админа
