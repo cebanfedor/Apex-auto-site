@@ -3384,7 +3384,7 @@ async function refreshCountSnapshot(budget = 50000){
 // врёт в разы (timed и «без резерва» показывали одно и то же «2491»), а count=exact в одном запросе с выборкой держал ответ.
 // Поэтому считаем ОТДЕЛЬНЫМ параллельным запросом: точно (3.5с), не успели — оценка планировщика; результат кэшируем на 5 минут.
 const filteredCountCache = new Map();
-async function countRows(url, key, params){
+async function countRows(url, key, params, exactMs = 2500){
   const ck = params.toString();
   const c = filteredCountCache.get(ck);
   if(c && Date.now() - c.at < 5 * 60e3) return c.n;
@@ -3397,7 +3397,7 @@ async function countRows(url, key, params){
     }finally{ clearTimeout(t); }
   };
   let n = 0, exact = true;
-  try{ n = await one("exact", 2500); }
+  try{ n = await one("exact", exactMs); }
   catch(e){ exact = false; try{ n = await one("planned", 2500); }catch(e2){ n = 0; } }
   if(n > 0){
     filteredCountCache.set(ck, {n, at:exact ? Date.now() : Date.now() - 4 * 60e3});   // оценку держим ~1 мин, точный — 5
@@ -4030,6 +4030,15 @@ async function searchFromDb(query){
     broadCountP = countRows(url, key, pc);
   }
 
+  // 15.12.2026: марка/модель/фильтры («узкий» поиск) раньше считали точное число прямо в основном запросе (count=exact) — на холодном кэше
+  // у BMW/Honda это 6–7 с. Теперь: страница читается без счёта, датированные считаются параллельно (кэш 5 мин, точный ≤1.5 с, иначе оценка планировщика),
+  // хвост без даты добавляется как раньше. Счёт не меньше уже виденных строк.
+  let parCountP = null;
+  if(hasNarrowFilter && datedOnly && !tailSpec && !dateCap){
+    const pc = new URLSearchParams(p); pc.delete("order"); pc.set("select", "id"); pc.set("and", `(${ands.join(",")})`);
+    parCountP = countRows(url, key, pc, 1500);
+  }
+
   const controller = new AbortController();
   // 8с: с индексами обычный запрос ~0.1–1.5с; но редкий тяжёлый (дефолтная
   // выдача без фильтра) может дойти до 5с — лучше отдать полные данные из базы
@@ -4048,7 +4057,7 @@ async function searchFromDb(query){
         // 23.09.2026 01:00: count=estimated у PostgREST = СНАЧАЛА точный count по всей выборке (600k строк → 5–15с!),
         // и только потом решение «взять оценку». Сам range-запрос без count — 165мс. Поэтому: без фильтров — только
         // оценка планировщика (planned, ~200мс), с маркой/моделью/поиском — точный count (выборка маленькая).
-        prefer:hasNarrowFilter ? "count=exact" : hasBroadFilter ? "count=none" : "count=planned",
+        prefer:parCountP ? "count=none" : hasNarrowFilter ? "count=exact" : hasBroadFilter ? "count=none" : "count=planned",
         range:`${offset}-${offset + perPage - 1}`,
         "range-unit":"items"
       },
@@ -4068,6 +4077,12 @@ async function searchFromDb(query){
   let rows = response.status === 416 ? [] : await response.json();
   let total = response.status === 416 ? total416 : (Number((response.headers.get("content-range") || "*/0").split("/").pop()) || rows.length);
   let totalIsFull = false;
+  if(parCountP){
+    const n = await parCountP.catch(() => 0);
+    const floor = offset + rows.length;
+    total = Math.max(n, floor);
+    if(rows.length >= perPage && total <= floor) total = floor + 1;   // страница полная, а счёт не больше увиденного — дальше точно что-то есть
+  }
   if(broadCountP){
     const n = await broadCountP.catch(() => 0);
     // 28.10.2026 (Федор, Канада+2018+Water/Flood: сайт показал «2 лота найдено», хотя сама же
