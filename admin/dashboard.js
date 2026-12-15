@@ -182,7 +182,11 @@
       let what;
       if(r.ev){ what = evLabel(r.ev); }
       else { const c = carTitle(r.path); what = typeof c === "string" ? "смотрит " + (c === "/" ? "главную" : c) : `смотрит ${c.tag} · ${c.title}`; }
-      return `<li><time>${ago(r.ts)}</time><span title="${e(r.ch || "")}">${(DEV[r.dev] || ["•"])[0]} ${flag(r.ctry)}</span><div>${e(what)}</div></li>`;
+      // Страница, которую смотрит человек, — ссылкой (откроется в новой вкладке)
+      const pth = String(r.path || "");
+      const href = /^\/[^\/\\]/.test(pth) || pth === "/" ? pth : "";
+      const txt = href ? `<a class="dhFeedLink" href="${e(href)}" target="_blank" rel="noopener" title="${e(href)}">${e(what)}</a>` : e(what);
+      return `<li><time>${ago(r.ts)}</time><span title="${e(r.ch || "")}">${(DEV[r.dev] || ["•"])[0]} ${flag(r.ctry)}</span><div>${txt}</div></li>`;
     }).join("")}</ul>`;
   }
 

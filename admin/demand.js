@@ -27,7 +27,7 @@
     const zeros = searches.filter(s => s.zero > 0 && s.zero >= s.searches / 2);
     const srows = searches.map(s => `<tr><td>${e(s.label)}</td><td>${num(s.searches)}</td><td>${num(s.visitors)}</td><td>${s.found != null ? num(s.found) : "—"}</td><td>${s.zero ? `<b style="color:#b0000e">${num(s.zero)}</b>` : ""}</td></tr>`);
     const lrows = lots.map(l => `<tr><td><a href="${e(l.path)}" target="_blank" rel="noopener">${e(lotTitle(l.path))}</a></td><td>${num(l.views)}</td><td>${num(l.visitors)}</td><td>${l.favs || ""}</td><td>${l.calcs || ""}</td><td>${l.alerts || ""}</td><td>${l.contacts ? `<b>${l.contacts}</b>` : ""}</td></tr>`);
-    const frows = feed.map(f => `<tr><td style="white-space:nowrap">${e(time(f.ts))}</td><td>${DEV[f.dev] || ""} ${e(f.ctry || "")} <small class="muted">${e(f.v || "")}</small></td><td>${e(evName(f.ev))}</td><td>${f.label ? e(f.label) + (f.found != null ? ` <small class="muted">(нашлось ${num(f.found)})</small>` : "") : e(pathTitle(f.path || ""))}</td></tr>`);
+    const frows = feed.map(f => `<tr><td style="white-space:nowrap">${e(time(f.ts))}</td><td>${DEV[f.dev] || ""} ${e(f.ctry || "")} <small class="muted">${e(f.v || "")}</small></td><td>${e(evName(f.ev))}</td><td>${f.label ? e(f.label) + (f.found != null ? ` <small class="muted">(нашлось ${num(f.found)})</small>` : "") : (/^\/[^\/\\]/.test(f.path || "") ? `<a href="${e(f.path)}" target="_blank" rel="noopener">${e(pathTitle(f.path))}</a>` : e(pathTitle(f.path || "")))}</td></tr>`);
     return `
       <div class="anGridV1"><article><span>Разных поисков</span><b>${num(searches.length)}</b><small>в топе за период</small></article>
         <article><span>Не нашли</span><b>${num(zeros.length)}</b><small>запросов, где чаще «ничего»</small></article>
