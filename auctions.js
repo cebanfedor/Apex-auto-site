@@ -5194,7 +5194,8 @@ function alertable(lot){
         ${(() => {
           // 15.12.2026 (Федор: «на подобных машинах всегда показывай сверху блок: показать прошлые торги»): у машины есть прошлые торги по VIN —
           // сразу под заголовком компактная плашка с итогом и кнопкой, по нажатию раскрывается вся история (дата, лот-ссылка, статус, цена).
-          if(!histCount) return "";
+          // Только машины, которые меняли номер лота (как перекупские): многократные заходы под ТЕМ ЖЕ номером — не показываем (Федор 15.12.2026).
+          if(!pastHistory.some(h => h.lot && String(h.lot) !== curLotNo)) return "";
           const isCad = !!findCanadaLocation(lot), fm = isCad ? moneyCad : money;
           const lastSold = [...pastSold].sort((a, b) => Date.parse(b.date) - Date.parse(a.date))[0];
           const bits = [`${histCount} ${recordsWord(histCount)}`];
