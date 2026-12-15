@@ -4945,6 +4945,14 @@ async function acquireSyncLock(){
   await syncSetState(st);
   return true;
 }
+// 15.12.2026: пропущенный запуск крона (замок занят синком / БД недоступна / нагрузка API) раньше не оставлял следа —
+// сторож видел только «давно не запускался». Теперь причина лежит в alert_meta k=cron_skip:<имя> (читает server/syncwatch.js).
+function noteCronSkip(name, why){
+  try{
+    syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"},
+      body:JSON.stringify({k:"cron_skip:" + name, v:{at:new Date().toISOString(), why:String(why).slice(0, 40)}, updated_at:new Date().toISOString()})}).catch(() => {});
+  }catch(_){}
+}
 // info — короткий итог для диагностики (?action=dbstatus → sync.v.last_<name>).
 async function releaseSyncLock(name, info){
   // 30.09.2026 (аудит кода): ошибка глоталась молча — а это именно момент, когда БД, скорее всего,
@@ -7615,9 +7623,9 @@ const handlerInner = async function handler(request, response){
   // Стоимость ≈ 16 запросов на круг (Copart ≈12k + IAAI ≈4k проданных, по 1000 на страницу) — копейки против лимита.
   if(action === "syncsold"){
     response.setHeader("cache-control", "no-store");
-    if(!sbUp()){ response.statusCode = 200; response.end(JSON.stringify({ok:false, skipped:"db down"})); return; }
-    if(apiLoadLevel() >= 3){ response.statusCode = 200; response.end(JSON.stringify({ok:true, skipped:"load"})); return; }
-    if(!(await acquireSyncLock())){ response.statusCode = 200; response.end(JSON.stringify({ok:false, skipped:"sync running"})); return; }
+    if(!sbUp()){ noteCronSkip("sold", "db down"); response.statusCode = 200; response.end(JSON.stringify({ok:false, skipped:"db down"})); return; }
+    if(apiLoadLevel() >= 3){ noteCronSkip("sold", "load L3"); response.statusCode = 200; response.end(JSON.stringify({ok:true, skipped:"load"})); return; }
+    if(!(await acquireSyncLock())){ noteCronSkip("sold", "sync running"); response.statusCode = 200; response.end(JSON.stringify({ok:false, skipped:"sync running"})); return; }
     const started = Date.now(); let soldInfo = null;
     try{
       const curRow = await syncSbFetch(`/alert_meta?k=eq.sold_sweep&select=v`).catch(() => []);
@@ -7643,7 +7651,7 @@ const handlerInner = async function handler(request, response){
   if(action === "syncclosed"){
     response.setHeader("cache-control", "no-store");
     if(!sbUp()){ response.statusCode = 200; response.end(JSON.stringify({ok:false, skipped:"db down"})); return; }
-    if(!(await acquireSyncLock())){ response.statusCode = 200; response.end(JSON.stringify({ok:false, skipped:"sync running"})); return; }
+    if(!(await acquireSyncLock())){ noteCronSkip("closed", "sync running"); response.statusCode = 200; response.end(JSON.stringify({ok:false, skipped:"sync running"})); return; }
     const started = Date.now(); let n = 0, closedInfo = null;
     try{
       // Окно 30 мин при запуске каждые 10 мин (было 90: каждый закрытый лот переписывался ~9 раз подряд).

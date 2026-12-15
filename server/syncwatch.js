@@ -22,13 +22,20 @@ function hhmm(ts){ return new Date(ts + 2 * 3600e3).toISOString().slice(11, 16);
 function ageMin(at, now){ const t = Date.parse(at || ""); return Number.isFinite(t) ? Math.round((now - t) / 60e3) : null; }
 
 // snap: {main: v api_sync_state, sold: v sold_sweep, a429: v api_429}. Возвращает {key: подробность}.
+function skipNote(snap, key, now){
+  const k = snap && snap.skips && snap.skips[key];
+  if(!k || !k.at) return "";
+  const a = ageMin(k.at, now);
+  return a != null && a <= 60 ? ` · последняя попытка ${a} мин назад пропущена: ${String(k.why || "?").slice(0, 30)}` : "";
+}
+
 function evaluate(snap, now){
   const out = {}, main = (snap && snap.main) || {};
   const marks = {sync: main.last_run && main.last_run.at, closed: main.last_closed && main.last_closed.at, settle: main.last_settle && main.last_settle.at, sold: snap && snap.sold && snap.sold.at};
   for(const k of Object.keys(LIMITS)){
     const a = ageMin(marks[k], now);
     if(a == null){ if(k === "sync" || k === "closed") out[k] = "меток запуска нет"; continue; }   // у settle/sold метки может ещё не быть — не шумим
-    if(a > LIMITS[k]) out[k] = `последний запуск ${a >= 120 ? Math.round(a / 60) + " ч" : a + " мин"} назад` + (k === "sync" && main.last_run && main.last_run.ok === false ? ` (стадия: ${String(main.last_run.stage || main.last_run.failedAt || "?").slice(0, 40)})` : "");
+    if(a > LIMITS[k]) out[k] = `последний запуск ${a >= 120 ? Math.round(a / 60) + " ч" : a + " мин"} назад` + skipNote(snap, k, now) + (k === "sync" && main.last_run && main.last_run.ok === false ? ` (стадия: ${String(main.last_run.stage || main.last_run.failedAt || "?").slice(0, 40)})` : "");
   }
   const b = snap && snap.a429;
   if(b){
@@ -70,7 +77,10 @@ async function snapshot(sb){
     sb(`/alert_meta?k=eq.sold_sweep&select=v&limit=1`).then(r => r && r[0] && r[0].v).catch(() => null),
     sb(`/alert_meta?k=eq.api_429&select=v&limit=1`).then(r => r && r[0] && r[0].v).catch(() => null)
   ]);
-  return {main, sold: soldRow, a429: a429Row};
+  const skipRows = await sb(`/alert_meta?k=in.(cron_skip:sold,cron_skip:closed)&select=k,v`).catch(() => []);
+  const skips = {};
+  for(const r of skipRows || []) skips[String(r.k).split(":")[1]] = r.v;
+  return {main, sold: soldRow, a429: a429Row, skips};
 }
 
 // Один проход: прочитать метки → решить → (при необходимости) написать менеджеру и запомнить состояние.

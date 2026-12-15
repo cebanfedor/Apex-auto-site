@@ -75,3 +75,11 @@ test("syncwatch.run: пишет менеджеру и запоминает со�
     assert.strictEqual(out2.watch, "no_state"); assert.strictEqual(sent, 1);
   }finally{ cl.notifyManager = orig; }
 });
+
+test("syncwatch: причина пропуска попадает в текст проблемы", () => {
+  const s = healthy(); s.sold = {at: ago(200)}; s.skips = {sold: {at: ago(7), why: "sync running"}};
+  const p = w.evaluate(s, NOW);
+  assert.match(p.sold, /пропущена: sync running/);
+  s.skips.sold.at = ago(300);   // старая запись — не показываем
+  assert.doesNotMatch(w.evaluate(s, NOW).sold, /пропущена/);
+});
