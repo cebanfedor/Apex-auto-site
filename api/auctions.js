@@ -3694,7 +3694,9 @@ async function searchFromDb(query){
     // …и только для сортировок ПО ДАТЕ: при «Год»/«Пробег»/«Buy Now» порядок задаёт другое поле,
     // range-scan по дате не нужен — сортируем весь каталог, включая лоты без даты.
     const dateSorted = /^(|soon|smart|date_asc|date_desc)$/.test(query.get("sort") || "");
-    if(!dateSorted || query.get("make") || query.get("model") || query.get("name") || query.get("vin")){
+    // 15.12.2026: марка/модель по id (без текстового поиска) идут тем же путём «датированные range-scan'ом + хвост без даты»: у Toyota 4.7k
+    // устаревших строк (дата прошла, archived=false) индекс по (make_id, sale_date) читал с самых старых — 2.6 с против 0.16 с с нижней границей даты.
+    if(!dateSorted || query.get("name") || query.get("vin")){
       ands.push(datedOrNull());
     }else{
       ands.push(datedLive());
@@ -3721,7 +3723,9 @@ async function searchFromDb(query){
     // …и только для сортировок ПО ДАТЕ: при «Год»/«Пробег»/«Buy Now» порядок задаёт другое поле,
     // range-scan по дате не нужен — сортируем весь каталог, включая лоты без даты.
     const dateSorted = /^(|soon|smart|date_asc|date_desc)$/.test(query.get("sort") || "");
-    if(!dateSorted || query.get("make") || query.get("model") || query.get("name") || query.get("vin")){
+    // 15.12.2026: марка/модель по id (без текстового поиска) идут тем же путём «датированные range-scan'ом + хвост без даты»: у Toyota 4.7k
+    // устаревших строк (дата прошла, archived=false) индекс по (make_id, sale_date) читал с самых старых — 2.6 с против 0.16 с с нижней границей даты.
+    if(!dateSorted || query.get("name") || query.get("vin")){
       ands.push(datedOrNull());
     }else{
       ands.push(datedLive());
