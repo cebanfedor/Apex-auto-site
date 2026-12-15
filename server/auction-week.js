@@ -17,10 +17,12 @@ async function fetchStats(sb, days){
   }
 }
 
+// Сравнение с прошлой неделей показываем, только если оно правдоподобно: архив за прошлую неделю бывает неполным
+// (15.12.2026: «+255%» из-за дыры в данных) — лучше промолчать, чем опубликовать выдуманный рост.
 function pct(a, b){
   if(!b) return "";
   const p = Math.round((a - b) / b * 100);
-  return p === 0 ? "" : ` (${p > 0 ? "▲" : "▼"}${Math.abs(p)}% к прошлой неделе)`;
+  return (p === 0 || Math.abs(p) > 60) ? "" : ` (${p > 0 ? "▲" : "▼"}${Math.abs(p)}% к прошлой неделе)`;
 }
 const AUC = {copart:"Copart", iaai:"IAAI"};
 function carName(t){ return cl.esc(String(t || "").replace(/\s+/g, " ").trim()); }
@@ -35,7 +37,7 @@ function buildText(s, opts){
   L.push(`Продано легковых (2015+): <b>${fmt(s.sold)}</b>${pct(n0(s.sold), n0(s.sold_prev))}`);
   L.push(`Медианная цена продажи: <b>${usd(s.median)}</b>${s.median_prev ? pct(n0(s.median), n0(s.median_prev)) : ""}`);
   const au = (s.by_auction || []).filter(a => AUC[a.auction]).sort((a, b) => n0(b.n) - n0(a.n));
-  if(au.length) L.push(au.map(a => `${AUC[a.auction]} — ${fmt(a.n)} лотов, медиана ${usd(a.med)}`).join(" · "));
+  if(au.length) L.push(au.map(a => `${AUC[a.auction]} — ${fmt(a.n)} лотов, медиана ${usd(a.median)}`).join(" · "));
   const br = s.brackets || {}, tot = n0(s.sold);
   const share = v => Math.round(n0(v) / tot * 100) + "%";
   L.push("", "💵 <b>За сколько уходят</b>",

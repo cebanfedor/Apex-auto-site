@@ -12,7 +12,7 @@ test("auction-week: текст итогов — цифры, дельты, экр
   const t = aw.buildText(S, {channel:true});
   assert.match(t, /Продано легковых \(2015\+\): <b>12 000<\/b> \(▲20%/);
   assert.match(t, /\$7 200<\/b> \(▼4%/);
-  assert.match(t, /Copart — 7 000 лотов/);              // площадки по убыванию
+  assert.match(t, /Copart — 7 000 лотов, медиана \$8 000/);   // площадки по убыванию, медиана по площадке
   assert.ok(t.indexOf("Copart") < t.indexOf("IAAI"));
   assert.match(t, /1\. Toyota Camry — 300 шт\./);
   assert.ok(!/null/.test(t));                           // модель без названия пропущена
@@ -20,6 +20,11 @@ test("auction-week: текст итогов — цифры, дельты, экр
   assert.match(t, /удар спереди — 35%/);
   assert.match(t, /apexauto\.md\/auctions/);            // в канальной версии — ссылка на сайт
   assert.ok(!aw.buildText(S).includes("apexauto.md/auctions"));
+});
+
+test("auction-week: неправдоподобный скачок к прошлой неделе не показываем", () => {
+  const t = aw.buildText({...S, sold:58000, sold_prev:16000}, {});
+  assert.match(t, /Продано легковых \(2015\+\): <b>58 000<\/b>\n/);
 });
 
 test("auction-week: пустая неделя → пустой текст", () => {
