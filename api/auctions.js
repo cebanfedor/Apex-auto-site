@@ -4084,7 +4084,7 @@ async function searchFromDb(query){
     }
   }
   const lazyMode = !!lazyKey && !exactWanted;
-  let totalApprox = false;
+  let totalApprox = false, tailFailed = false;
 
   const controller = new AbortController();
   // 8с: с индексами обычный запрос ~0.1–1.5с; но редкий тяжёлый (дефолтная
@@ -4128,10 +4128,10 @@ async function searchFromDb(query){
     const floor = offset + rows.length;
     if(lazyHit != null){ total = Math.max(lazyHit, floor); totalIsFull = true; }
     else{
-      const pr = await lazyProbeP;
+      const pr = await Promise.race([lazyProbeP, new Promise(r => setTimeout(() => r(null), 1200))]);   // дольше не ждём: страница важнее числа
       if(pr && pr.len <= 1000){ total = Math.max(pr.len, floor); }                       // датированных мало — число точное, хвост без даты добавится ниже
       else if(pr){ total = Math.max(1000, floor); totalIsFull = true; totalApprox = true; }   // нашлась 1001-я строка: «1000+» — правда
-      else{ total = floor + (rows.length >= perPage ? 1 : 0); totalApprox = rows.length >= perPage; totalIsFull = totalApprox; }   // не успели: честно «не меньше N»
+      else{ total = floor + (rows.length >= perPage ? 1 : 0); totalApprox = rows.length >= perPage ? "pending" : false; totalIsFull = !!totalApprox; }   // «pending» — число неизвестно, клиент покажет «…» и запросит точное   // не успели: честно «не меньше N»
     }
   }
   if(broadCountP){
@@ -4182,6 +4182,7 @@ async function searchFromDb(query){
             signal:ctrl2.signal
           });
         }finally{ clearTimeout(t2); }
+        if(!(r2 && (r2.ok || r2.status === 416))) tailFailed = true;
         if(r2 && (r2.ok || r2.status === 416)){
           const undated = Number((r2.headers.get("content-range") || "*/0").split("/").pop()) || 0;
           if(r2.ok && need > 0){ const extra = await r2.json(); rows = rows.concat(extra.slice(0, need)); }
@@ -4193,9 +4194,10 @@ async function searchFromDb(query){
       // С маркой/моделью/поиском счётчик хвоста входит в total страницы (у BMW 3 — сотни лотов без даты), поэтому там ждём.
       if(need === 0 && (!hasNarrowFilter || (lazyMode && totalIsFull))){ runTail().catch(() => {}); if(!totalIsFull && tc) total += tc.n; throw null; }
       await runTail();
-    }catch(e){ /* без хвоста — отдаём датированные (null = взяли счётчик из кэша) */ }
+    }catch(e){ if(e) tailFailed = true; /* без хвоста — отдаём датированные (null = взяли счётчик из кэша) */ }
   }
   T.tail = Date.now() - T.t0;
+  if(lazyMode && lazyHit == null && !totalApprox && tailFailed) totalApprox = "pending";   // число датированных точное, а счёт без даты не успел — не выдаём заниженное за настоящее
   // Вкладка без фильтров: единый счётчик, не зависящий от сортировки (см. tabTotal).
   // vehicleType — тоже «без фильтров»: список «Автомобили» берёт то же число, что витрина (533k), а не оценку своего запроса (511k).
   const FILTER_FREE = new Set(["tab", "auction", "sort", "page", "per_page", "limit", "lang", "_", "fresh", "action", "exactCount", "vehicleType"]);
@@ -4217,13 +4219,13 @@ async function searchFromDb(query){
     if(t != null && t > 0){ total = Math.max(t, offset + rows.length); totalIsFull = true; }
   }
   // Копии продаж перевыставленных под тем же номером лотов — понижаем и убираем из выдачи (архив, поиск по VIN).
-  if(lazyKey && (exactWanted || (lazyMode && lazyHit == null && !totalApprox))) writeCountCache(lazyKey, total);   // точное (старым путём или малая выборка) — в кэш
+  if(lazyKey && !tailFailed && (exactWanted || (lazyMode && lazyHit == null && !totalApprox))) writeCountCache(lazyKey, total);   // точное (старым путём или малая выборка) — в кэш
   try{ const before = rows.length; rows = await demoteRelistedCopies(rows); total = Math.max(0, total - (before - rows.length)); }catch(_){}
   return {
     _db:true,
     items:rows.filter(r => r.payload && !(_vtRare && (/^copart-99\d{7}$/.test(String(r.id || "")) || (tab !== "archived" && Number(r.payload.statusId) === 6)))).map(r => { const l = sanitizeStoredLot(r.payload); l.title = powertrain.cleanTitle(l.title); if(r.fuel_x){ l.fuelKind = r.fuel_x; l.fuelSrc = r.fuel_src || 0; } if(r.deal_mask){ l.deal = {mask:r.deal_mask, pct:r.deal_pct || 0, lo:r.deal_lo || 0, hi:r.deal_hi || 0}; } if(r.vin_trim !== undefined && r.vin_trim !== null){ l.title = powertrain.fullTitle(l.title, {trim:r.vin_trim, kind:l.fuelKind === 3 && l.fuelSrc !== 4 ? 3 : l.fuelKind}); } return l; }),
     total,
-    ...(totalApprox ? {totalApprox:true} : {}),
+    ...(totalApprox ? {totalApprox} : {}),
     page,
     perPage,
     _source:"db"

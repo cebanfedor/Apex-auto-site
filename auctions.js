@@ -3179,7 +3179,7 @@ function alertable(lot){
     const on = [...document.querySelectorAll('input[name="saleStatus"]:checked')].map(x => x.value).join(",") === "timed";
     btn.classList.toggle("active", on); btn.setAttribute("aria-pressed", on ? "true" : "false");
   }
-  const totalText = () => (state.total || 0).toLocaleString("ru-RU") + (state.totalApprox ? "+" : "");
+  const totalText = () => state.totalApprox === "pending" ? "…" : (state.total || 0).toLocaleString("ru-RU") + (state.totalApprox ? "+" : "");
   // 15.12.2026: сервер отдал «1000+» (первая страница пришла без долгого точного счёта) — фоном просим настоящее число и подменяем его на месте
   async function refineTotal(reqId){
     try{
@@ -3187,12 +3187,12 @@ function alertable(lot){
       const r = await api(`/api/auctions?action=search&${q}`);
       if(reqId !== state.loadSeq || !state.totalApprox) return;
       const n = Number(r && r.total) || 0;
-      if(!n) return;
-      state.total = Math.max(n, state.total || 0); state.totalApprox = !!(r && r.totalApprox);
+      if(!n){ if(state.totalApprox === "pending"){ state.totalApprox = true; $("#auctionResultCount").textContent = totalText(); setResultNum(totalText()); } return; }
+      state.total = Math.max(n, state.total || 0); state.totalApprox = (r && r.totalApprox) || false;
       $("#auctionResultCount").textContent = totalText();
       setResultNum(totalText());
       try{ renderPagination(); }catch(e){}
-    }catch(e){}
+    }catch(e){ if(reqId === state.loadSeq && state.totalApprox === "pending"){ state.totalApprox = true; try{ $("#auctionResultCount").textContent = totalText(); setResultNum(totalText()); }catch(_){} } }
   }
   async function loadLots({_retry = false, append = false} = {}){
     updateCatalogH1();
@@ -3236,7 +3236,7 @@ function alertable(lot){
       if(reqId !== state.loadSeq) return;
       state.hasMore = Boolean(payload.hasMore);
       state.total = payload.total || 0;
-      state.totalApprox = !!payload.totalApprox;   // «1000+»: настоящее число подтянется фоном (refineTotal)
+      state.totalApprox = payload.totalApprox || false;   // «1000+»: настоящее число подтянется фоном (refineTotal)
       if(append){
         const prevCount = state.items.length;
         state.items = [...state.items, ...nextItems];
