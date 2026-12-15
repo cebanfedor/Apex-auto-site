@@ -153,7 +153,7 @@ async function adminChat(sb){
     return adminCache.chat;
   }catch(_){ return adminCache.chat; }
 }
-const MGR_DEFAULT = {online: true, hot: true, react: true, msg: true, lotday: true, weekly: true, bargain: true};
+const MGR_DEFAULT = {online: true, hot: true, react: true, msg: true, lotday: true, weekly: true, bargain: true, watch: true};
 async function mgrPrefs(sb){
   try{
     const r = await sb(`/alert_meta?k=eq.mgr_prefs&select=v&limit=1`);

@@ -1023,6 +1023,8 @@ function create(deps){
     if(left5 > 4000) await processLotOfDay(Math.min(left5 - 1500, 5000), out).catch(e => { out.lotdayErr = String(e.message || e).slice(0, 120); });
     const left6 = 58000 - (Date.now() - started);
     if(left6 > 5000) await require("./site-stats").processWeeklyDigest(sb, out).catch(e => { out.weeklyErr = String(e.message || e).slice(0, 120); });
+    // 15.12.2026: сторож синка — метки кронов и лимит провайдера, при поломке одно сообщение менеджеру
+    try{ await require("./syncwatch").run(sb, out); }catch(e){ out.watchErr = String(e.message || e).slice(0, 120); }
     out.ms = Date.now() - started;
     return out;
   }
