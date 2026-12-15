@@ -44,3 +44,16 @@ test("auction-week: страны покупателей — доля извес�
   assert.ok(!aw.buildText({...S, buyers:{copart_sold:100, known:10, top:[]}}, {}).includes("🌍"));   // слишком мало данных — не показываем
   assert.ok(!aw.buildText(S, {}).includes("🌍"));
 });
+
+test("auction-week: страны читаются из суточного снимка alert_meta; старый/пустой снимок — блок пропущен, итоги целы", async () => {
+  const calls = [];
+  const mk = row => async (p, o) => { calls.push(p); if(p.startsWith("/rpc/auction_week_stats")) return S; if(p.startsWith("/alert_meta")) return row; };
+  const snap = {copart_sold:10000, known:2500, top:[{cc:"US", n:1500}, {cc:"GE", n:300}]};
+  const fresh = await aw.build(mk([{v:snap, updated_at:new Date().toISOString()}]), 7, {});
+  assert.match(fresh.text, /Грузия — 12%/);
+  const old = await aw.build(mk([{v:snap, updated_at:new Date(Date.now() - 5 * 864e5).toISOString()}]), 7, {});
+  assert.ok(!old.text.includes("🌍") && old.text.includes("Продано легковых"));
+  const none = await aw.build(mk([]), 7, {});
+  assert.ok(!none.text.includes("🌍"));
+  assert.ok(!calls.some(c => c.startsWith("/rpc/auction_week_buyers")));    // тяжёлую функцию с сайта не вызываем
+});

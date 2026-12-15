@@ -82,10 +82,17 @@ function buildText(s, opts){
   return L.join("\n");
 }
 
-// Страна покупателя: фид отдаёт её не по каждому лоту (Copart ~20–30%, IAAI — нет), функция в базе может быть ещё не создана — тогда блок просто пропускаем.
+// Страна покупателя: фид отдаёт её не по каждому лоту (Copart ~16–30%, IAAI — нет). Считать её на лету нельзя — функция читает payload и работает ~55 с
+// (дольше лимита Vercel), поэтому её раз в сутки считает pg_cron (refresh_auction_week_buyers) и кладёт снимок за 7 дней в alert_meta; здесь только читаем.
+// Нет снимка или он старше 3 суток — блок пропускаем, остальные итоги это не ломает.
 async function fetchBuyers(sb, days){
-  try{ return await sb("/rpc/auction_week_buyers", {method:"POST", body:JSON.stringify({days:Math.min(Math.max(Math.round(days) || 7, 1), 31)})}); }
-  catch(_){ return null; }
+  if(Math.round(days) !== 7) return null;
+  try{
+    const r = await sb("/alert_meta?k=eq.auction_week_buyers&select=v,updated_at&limit=1");
+    const row = r && r[0];
+    if(!row || !row.v || Date.now() - Date.parse(row.updated_at) > 3 * 864e5) return null;
+    return row.v;
+  }catch(_){ return null; }
 }
 async function build(sb, days, opts){
   const [s, b] = await Promise.all([fetchStats(sb, days), fetchBuyers(sb, days)]);
