@@ -6803,8 +6803,11 @@ async function runTimedSync(budgetMs = 45000){
   const today = new Date().toISOString().slice(0, 10);
   const meta = await syncSbFetch(`/alert_meta?k=eq.timed_cursor&select=v`).catch(() => null);
   let cur = (Array.isArray(meta) && meta[0] && meta[0].v) || {};
-  if(cur.date !== today) cur = {date:today, page:1};       // новый день — новая пачка Timed, обход заново
-  if(cur.done){ out.alreadyDone = true; return out; }       // сегодняшний обход уже завершён — следующий тик в это же окно не тратит квоту зря
+  // 16.12.2026 (Федор: «у IAAI 10 513 Timed, у нас 8 692»): раньше проход шёл ОДИН раз в сутки (done на весь день), и всё, что IAAI
+  // добавлял в Timed после утра, появлялось только на следующий день. Теперь отдельный проход в КАЖДОЕ окно расписания (05/09/15/16 UTC).
+  const hourKey = new Date().getUTCHours();
+  if(cur.date !== today || cur.hour !== hourKey) cur = {date:today, hour:hourKey, page:1};   // новый день или новое окно — обход заново
+  if(cur.done){ out.alreadyDone = true; return out; }       // обход этого окна уже завершён — следующий тик в то же окно не тратит квоту зря
   let page = cur.page || 1;
   const deadline = t0 + budgetMs;
   const saveCursor = async v => { try{ await syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify({k:"timed_cursor", v, updated_at:new Date().toISOString()})}); }catch(_){} };
@@ -6817,12 +6820,12 @@ async function runTimedSync(budgetMs = 45000){
     if(got && !syncImportPage.lastComplete) break;   // реально не успели дописать страницу — продолжим с неё же в следующем тике окна
     if(got < SYNC_PER_PAGE){
       out.doneToday = true;
-      await saveCursor({date:today, page:1, done:true});
+      await saveCursor({date:today, hour:hourKey, page:1, done:true});
       return out;
     }
     page++;
   }
-  await saveCursor({date:today, page});
+  await saveCursor({date:today, hour:hourKey, page});
   out.cursorPage = page;
   out.ms = Date.now() - t0;
   return out;
