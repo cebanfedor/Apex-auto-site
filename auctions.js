@@ -6554,6 +6554,8 @@ function alertable(lot){
     }
     // Разбор строки → {items:[{type,label,apply}], leftover:[слова]} (без побочных эффектов)
     function smartParse(raw){
+      // 17.12.2026: русские марки/модели и «кириллические» коды (х5, а4, камри, ленд крузер) → английские названия лотов (search-ru.js)
+      try{ if(window.ApexSearchRu) raw = window.ApexSearchRu.norm(raw) || raw; }catch(e){}
       const pre = smartPre(raw);
       const items = [...pre.items], leftover = [];
       const tokens = String(pre.text || "").split(/[\s,;]+/).filter(Boolean);
@@ -6678,6 +6680,24 @@ function alertable(lot){
           }
         }
       }
+      // Марки в запросе нет («camry», «x5», «model y») — ищем модель среди моделей популярных марок (по индексам), а не поиском по названию на 700k лотов
+      if(!ms.makes.length && left.length && !items.some(it => it.type === "gen")){
+        try{
+          const TOP = ["toyota","honda","ford","chevrolet","nissan","bmw","mercedesbenz","hyundai","kia","jeep","tesla","audi","lexus","volkswagen","mazda","subaru","dodge","landrover","volvo","gmc"];
+          const tops = TOP.map(n => manufacturers.find(m => sN(m.name) === n)).filter(Boolean);
+          await Promise.all(tops.map(m => ensureModels(String(m.id))));
+          let best = null;
+          for(let len = Math.min(3, left.length); len >= 1 && !best; len--){
+            for(let k = 0; k + len <= left.length; k++){
+              const nm = sN(left.slice(k, k + len).join(" "));
+              if(nm.length < 2) continue;
+              tops.forEach(mk => { const md = (modelsCache[String(mk.id)] || []).find(x => sN(x.name) === nm); if(md && (!best || (md.qty || 0) > (best.md.qty || 0))) best = {mk, md, k, len}; });
+              if(best) break;
+            }
+          }
+          if(best){ smAddMake(best.mk); ms.models.push({id:best.md.id, name:best.md.name, makeId:String(best.mk.id)}); left.splice(best.k, best.len); }
+        }catch(e){}
+      }
       syncHidden(); renderMakes(); renderModels();
       if(smPendingGen && ms.models.length === 1 && String(ms.models[0].id) === String(smPendingGen.m)){
         const g = smPendingGen; smPendingGen = null;
@@ -6773,7 +6793,7 @@ function alertable(lot){
         if(gn && genInput && !genInput.value){ const g = generations.find(x => String(x.id) === String(gn)); if(g) genInput.value = g.name; }
       }
     }
-    api(`/api/auctions?action=manufacturers`).then(r => { manufacturers = r.items || []; Promise.resolve(hydrateNamesFromIds()).then(() => renderActiveFilters()).catch(() => {}); }).catch(() => { manufacturers = []; renderMakes(); });
+    msApi.ready = api(`/api/auctions?action=manufacturers`).then(r => { manufacturers = r.items || []; Promise.resolve(hydrateNamesFromIds()).then(() => renderActiveFilters()).catch(() => {}); }).catch(() => { manufacturers = []; renderMakes(); });
 
     // Damage, state: mutable arrays — filled from API on load
     let damages = [];
@@ -7445,6 +7465,19 @@ function alertable(lot){
         const snap = readBackSnap();
         if(sessionStorage.getItem(BACK_FLAG) && snap && snap.href === location.pathname + location.search) pendingScrollRestore = snap.y;
         sessionStorage.removeItem(BACK_FLAG);
+      }catch(e){}
+      // 17.12.2026: ссылка с текстом (/auctions?q=тойота+камри — из поиска в шапке): марка, модель, год → фильтры (по индексам),
+      // иначе весь запрос уходит поиском по названию на 700k лотов и упирается в таймаут («catalog busy»). Остаток слов — в строку поиска.
+      try{
+        const sp = String($("#auctionSmartSearch")?.value || "").trim();
+        const ps = parseSmartSearch(sp);
+        if(sp && !ps.vin && !ps.lot && msApi.applySmart && msApi.hasSmartItems){
+          const wait = ms => new Promise(r => setTimeout(r, ms));
+          await Promise.race([Promise.resolve(msApi.ready), wait(3500)]);
+          await Promise.race([msApi.applySmart(sp), wait(5000)]);
+          const f0 = $("#auctionFiltersForm");   // q/name из адреса — это тот же текст: фильтры уже применены, в поиск по названию он не нужен
+          if(f0){ ["q", "name"].forEach(k => { if(f0.elements[k] && f0.elements[k].type !== "radio") try{ f0.elements[k].value = ""; }catch(e){} }); }
+        }
       }catch(e){}
       loadLots();
     }

@@ -111,6 +111,7 @@
   function catResolve(q, src){
     var C = CATS[src] || CATS.kr;
     q = q.trim();
+    if(window.ApexSearchRu && !VIN_RE.test(q) && !/^\d{6,10}$/.test(q)) q = window.ApexSearchRu.norm(q) || q;
     var miss = {url:C.base, found:false, count:0};
     if(!q) return Promise.resolve({url:C.base, found:true, count:null});
     var byCar = function(d){ return d && d.car && d.car.id ? {url:C.base + "/" + encodeURIComponent(d.car.id), found:true, count:1} : miss; };
@@ -140,13 +141,23 @@
       });
     });
   }
-  // Аукционы ищут по названию лота на английском: русскую марку меняем на латинскую
-  // («хендай соната» → «hyundai»; остальные русские слова поиск по названию не найдёт — убираем)
-  function enQuery(q){
+  // Аукционы ищут по названию лота на английском: русский запрос переводим словарём search-ru.js
+  // («тойота камри» → «toyota camry», «х5» → «x5», «ленд крузер» → «land cruiser»). Без словаря (ещё не догрузился) — как раньше: русская марка → латинская.
+  function enQuery(q, drop){
+    if(window.ApexSearchRu) return window.ApexSearchRu.norm(q, {drop: !!drop});
     var words = q.trim().split(/\s+/), alias = KR_ALIASES[words[0].toLowerCase()];
     if(!alias) return q.trim();
     var rest = words.slice(1).filter(function(x){ return !/[а-яё]/i.test(x); });
     return (alias + " " + rest.join(" ")).trim();
+  }
+  var ruP = null;
+  function loadRu(){
+    if(window.ApexSearchRu) return Promise.resolve();
+    if(ruP) return ruP;
+    return (ruP = new Promise(function(res){
+      var sc = document.createElement("script"); sc.src = "/search-ru.js?v=1"; sc.async = true; sc.onload = sc.onerror = function(){ res(); }; document.head.appendChild(sc);
+      setTimeout(res, 2500);
+    }));
   }
   function auctionsTarget(q, region){
     var p = new URLSearchParams();
@@ -162,13 +173,80 @@
   // ---------- «Везде» и «Канада»: список площадок под строкой поиска ----------
   // Везде: аукционы США и Канады (Copart · IAAI) + Канада (OpenLane) + Корея (Encar). Канада: OpenLane + Copart/IAAI Канада.
   // Номер лота / VIN: если в каталогах нет — сразу на аукционы. Текст — список строк с числом найденного.
+  // Счёт на аукционах: марку и модель находим по справочнику (быстро, по индексам базы), а не поиском по тексту названия —
+  // тот на 700k лотов упирался в таймаут («catalog busy»). Текст названия — только запасной путь.
+  var SN = function(x){ return String(x || "").toLowerCase().replace(/series|серия/g, "series").replace(/(\d)er\b/g, "$1series").replace(/[^a-z0-9]/g, ""); };
+  var MAKE_ALIAS = {vw:"volkswagen", chevy:"chevrolet", merc:"mercedesbenz", mercedes:"mercedesbenz", benz:"mercedesbenz", bimmer:"bmw", landrover:"landrover", rangerover:"landrover"};
+  var TOP_MAKES = ["toyota","honda","ford","chevrolet","nissan","bmw","mercedesbenz","hyundai","kia","jeep","tesla","audi","lexus","volkswagen","mazda","subaru","dodge","landrover","volvo","gmc"];
+  var mfrP = null, modelsP = {};
+  function mfrList(){
+    if(mfrP) return mfrP;
+    try{ var c = JSON.parse(sessionStorage.getItem("apexMfrV2") || "null"); if(c && c.t > Date.now() - 6 * 36e5 && c.l && c.l.length){ mfrP = Promise.resolve(c.l); return mfrP; } }catch(e){}
+    mfrP = getJson("/api/auctions?action=manufacturers").then(function(d){
+      var l = ((d && d.items) || []).map(function(x){ return {id:x.id, name:x.name, qty:x.qty}; });
+      if(l.length) try{ sessionStorage.setItem("apexMfrV2", JSON.stringify({t:Date.now(), l:l})); }catch(e){}
+      else mfrP = null;
+      return l;
+    });
+    return mfrP;
+  }
+  function modelList(id){
+    if(modelsP[id]) return modelsP[id];
+    return (modelsP[id] = getJson("/api/auctions?action=models&manufacturer_id=" + id).then(function(d){ var l = (d && d.items) || []; if(!l.length) delete modelsP[id]; return l; }));
+  }
+  // Самое длинное совпадение слов запроса со списком имён: {item, from, len}
+  function matchWords(toks, items){
+    var best = null;
+    for(var i = 0; i < toks.length; i++) for(var len = Math.min(3, toks.length - i); len >= 1; len--){
+      var key = SN(toks.slice(i, i + len).join(" ")), al = MAKE_ALIAS[key] || key;
+      if(!key) continue;
+      var hit = null;
+      for(var k = 0; k < items.length && !hit; k++) if(SN(items[k].name) === al) hit = items[k];
+      if(hit && (!best || len > best.len)) best = {item:hit, from:i, len:len};
+    }
+    return best;
+  }
+  function countBy(o, region){
+    var p = new URLSearchParams({action:"search", per_page:"1", tab:"all", auction:"all", exactCount:"1"});
+    Object.keys(o).forEach(function(k){ if(o[k] !== undefined && o[k] !== "") p.set(k, o[k]); });
+    if(region === "ca") p.set("country", "CA");
+    return getJson("/api/auctions?" + p.toString()).then(function(d){ return d && d.ok !== false && typeof d.total === "number" ? d.total : null; });
+  }
   function aucCount(q, region){
-    var p = new URLSearchParams({action:"search", per_page:"1", tab:"all", auction:"all"});
     if(VIN_RE.test(q)) return Promise.resolve(null);
     if(/^\d{6,10}$/.test(q)) return Promise.resolve(null);
-    p.set("name", enQuery(q));
-    if(region === "ca") p.set("country", "CA");
-    return getJson("/api/auctions?" + p.toString()).then(function(d){ return d && typeof d.total === "number" ? d.total : null; });
+    var toks = enQuery(q, true).split(/\s+/).filter(Boolean), yf = "", yt = "";
+    toks = toks.filter(function(t){
+      var m = /^((?:19|20)\d\d)(?:[-–]((?:19|20)\d\d))?$/.exec(t);
+      if(!m) return true;
+      if(m[2]){ yf = m[1]; yt = m[2]; } else { yf = yf || m[1]; yt = m[1]; }
+      return false;
+    });
+    var years = {yearFrom:yf, yearTo:yt};
+    if(!toks.length && !yf) return Promise.resolve(null);
+    var done = function(make, model, rest){ return countBy({make:make ? make.id : "", model:model ? model.id : "", name:rest.join(" "), yearFrom:years.yearFrom, yearTo:years.yearTo}, region); };
+    return mfrList().then(function(makes){
+      var mk = matchWords(toks, makes);
+      if(!mk && /\brange\b/.test(toks.join(" ")) && toks.indexOf("rover") >= 0){ var lr = makes.filter(function(x){ return SN(x.name) === "landrover"; })[0]; if(lr) mk = {item:lr, from:toks.indexOf("range"), len:1}; }
+      if(mk){
+        var rest = toks.slice(0, mk.from).concat(toks.slice(mk.from + mk.len));
+        if(!rest.length) return done(mk.item, null, []);
+        return modelList(mk.item.id).then(function(models){
+          var md = matchWords(rest, models);
+          if(!md) return done(mk.item, null, rest);
+          return done(mk.item, md.item, rest.slice(0, md.from).concat(rest.slice(md.from + md.len)));
+        });
+      }
+      // Марки в запросе нет («camry», «x5», «model y») — ищем модель среди моделей популярных марок
+      if(!toks.length) return done(null, null, []);
+      var tops = TOP_MAKES.map(function(k){ return makes.filter(function(x){ return SN(x.name) === k; })[0]; }).filter(Boolean);
+      return Promise.all(tops.map(function(m){ return modelList(m.id).then(function(models){ var md = matchWords(toks, models); return md ? {make:m, md:md} : null; }); })).then(function(hits){
+        hits = hits.filter(Boolean).sort(function(a, b){ return b.md.len - a.md.len || (b.md.item.qty || 0) - (a.md.item.qty || 0); });
+        if(!hits.length) return done(null, null, toks);
+        var h = hits[0], r = toks.slice(0, h.md.from).concat(toks.slice(h.md.from + h.md.len));
+        return done(h.make, h.md.item, r);
+      });
+    });
   }
   function closeRes(){ document.querySelectorAll(".hdrResV1").forEach(function(el){ el.remove(); }); document.querySelectorAll(".hdrSearchV1.isBusyV1").forEach(function(f){ f.classList.remove("isBusyV1"); }); }
   document.addEventListener("click", function(e){ if(!e.target.closest(".hdrSearchV1")) closeRes(); });
@@ -180,6 +258,7 @@
   function within(pr, ms){ return Promise.race([pr, new Promise(function(r){ setTimeout(function(){ r(undefined); }, ms); })]); }
   function searchMulti(form, q, region){
     q = q.trim();
+    if(!window.ApexSearchRu && /[а-яё]/i.test(q)){ loadRu().then(function(){ searchMulti(form, q, region); }); return; }
     if(!q){ location.href = region === "ca" ? "/canada" : auctionsTarget("", "all"); return; }
     var isVin = VIN_RE.test(q), isNum = /^\d{6,10}$/.test(q);
     var aucUrl = auctionsTarget(q, region);
@@ -249,7 +328,8 @@
       if(sel) sel.value = defaultRegion();
       // На телефоне поле узкое — короткая подсказка, чтобы не обрезалась
       if(inp && isMobile()){ var ph = {ru:"Марка, модель или VIN", ro:"Marcă, model sau VIN", en:"Make, model or VIN"}; inp.placeholder = ph[LANG()] || ph.ru; }
-      if(inp) inp.addEventListener("input", closeRes);
+      if(inp){ inp.addEventListener("input", closeRes); inp.addEventListener("focus", loadRu, {once:true}); }
+      setTimeout(loadRu, 1500);
       form.addEventListener("keydown", function(e){
         if(e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
         var rows = [].slice.call(form.querySelectorAll(".hdrResRowV1"));

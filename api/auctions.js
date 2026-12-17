@@ -4208,7 +4208,7 @@ async function searchFromDb(query){
       // Страница уже полная (need === 0): хвост нужен только ради счётчика — считаем в фоне, ответ не ждёт (кэш на 6ч).
       const runTail = async () => {
         const ctrl2 = new AbortController();
-        const t2 = setTimeout(() => ctrl2.abort(), 3000);
+        const t2 = setTimeout(() => ctrl2.abort(), exactWanted ? 7000 : 3000);   // точный счёт для кнопки «Показать N» ждём дольше: иначе недатированные теряются и число занижено (173 → 20)
         let r2;
         try{
           r2 = await fetch(`${url}/rest/v1/api_lots?${p2}`, {
@@ -4232,7 +4232,8 @@ async function searchFromDb(query){
     }catch(e){ if(e) tailFailed = true; /* без хвоста — отдаём датированные (null = взяли счётчик из кэша) */ }
   }
   T.tail = Date.now() - T.t0;
-  if(lazyMode && lazyHit == null && !totalApprox && tailFailed) totalApprox = "pending";   // число датированных точное, а счёт без даты не успел — не выдаём заниженное за настоящее
+  if(lazyMode && lazyHit == null && !totalApprox && tailFailed) totalApprox = "pending";
+  else if(exactWanted && tailFailed && !totalApprox) totalApprox = true;   // точный счёт без хвоста «без даты» — это нижняя граница («N+»), а не итог   // число датированных точное, а счёт без даты не успел — не выдаём заниженное за настоящее
   // Вкладка без фильтров: единый счётчик, не зависящий от сортировки (см. tabTotal).
   // vehicleType — тоже «без фильтров»: список «Автомобили» берёт то же число, что витрина (533k), а не оценку своего запроса (511k).
   const FILTER_FREE = new Set(["tab", "auction", "sort", "page", "per_page", "limit", "lang", "_", "fresh", "action", "exactCount", "vehicleType"]);

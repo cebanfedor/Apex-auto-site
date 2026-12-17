@@ -201,7 +201,7 @@
           const r2 = await fetch("/api/auctions?" + p.toString()).then(x => x.json()).catch(() => null);
           if(my !== countToken) return;
           const n2 = r2 && r2.ok ? Number(r2.total) || 0 : 0;
-          countEl.textContent = n2 > 0 ? fmtLots(n2) : "—";
+          countEl.textContent = n2 > 0 ? (r2.totalApprox === true ? n2.toLocaleString("ru-RU") + "+ " + fmtLots(n2).replace(/^[\d\s\u00a0]+/, "") : fmtLots(n2)) : "—";
           return;
         }
         countEl.textContent = r && r.ok ? fmtLots(Number(r.total) || 0) : "—";
