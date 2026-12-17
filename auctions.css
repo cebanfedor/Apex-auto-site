@@ -2739,3 +2739,13 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 @media (min-width:1000px) {
   .lotSeoV1 { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); }
 }
+
+/* 17.12.2026 (Федор: «блок "Похожие проданные" — во всю ширину на ПК»): миниатюры тянутся на всю ширину блока (без пустой колонки справа и без полосы прокрутки, когда помещаются),
+   «По годам выпуска» уходит под них строкой из нескольких колонок. */
+@media (min-width:761px) {
+  .lsBodyV1 { grid-template-columns:minmax(0,1fr); gap:14px; }
+  .lsCardV1 { flex:1 1 150px; max-width:260px; }
+  .lsBodyV1 > .lsBoxV1 { padding:12px 16px; }
+  .lsBodyV1 > .lsBoxV1 { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:4px 28px; }
+  .lsBodyV1 > .lsBoxV1 > h3 { grid-column:1 / -1; }
+}
