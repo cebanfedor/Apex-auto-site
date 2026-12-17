@@ -193,6 +193,17 @@
       try{
         const r = await fetch("/api/auctions?" + p.toString()).then(x => x.json());
         if(my !== countToken) return;
+        // 17.12.2026: с фильтром по марке/модели сервер сначала отдаёт предварительное число (totalApprox:"pending" — «2» вместо 173).
+        // Показываем «…» и фоном просим точное (exactCount=1), как это делает каталог (refineTotal).
+        if(r && r.ok && r.totalApprox){
+          countEl.textContent = "…";
+          p.set("exactCount", "1");
+          const r2 = await fetch("/api/auctions?" + p.toString()).then(x => x.json()).catch(() => null);
+          if(my !== countToken) return;
+          const n2 = r2 && r2.ok ? Number(r2.total) || 0 : 0;
+          countEl.textContent = n2 > 0 ? fmtLots(n2) : "—";
+          return;
+        }
         countEl.textContent = r && r.ok ? fmtLots(Number(r.total) || 0) : "—";
         // первый расчёт — без фильтров: запоминаем, чтобы при следующем заходе число было на кнопке сразу, а не «…»
         if(firstCount){ firstCount = false; try{ if(r && r.ok && Number(r.total) > 0) localStorage.setItem("apexHeroCountV1", String(Number(r.total))); }catch(e){} }
