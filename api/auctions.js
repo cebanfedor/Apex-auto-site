@@ -3399,10 +3399,13 @@ async function refreshCountSnapshot(budget = 50000){
 // врёт в разы (timed и «без резерва» показывали одно и то же «2491»), а count=exact в одном запросе с выборкой держал ответ.
 // Поэтому считаем ОТДЕЛЬНЫМ параллельным запросом: точно (3.5с), не успели — оценка планировщика; результат кэшируем на 5 минут.
 const filteredCountCache = new Map();
-async function countRows(url, key, params){
+// 17.12.2026 (Федор: «что у нас с Канадой?!» — каталог писал «31 лот» при реальных 2556): точный count на широком фильтре (страна/штат/…)
+// не успевал за 2.5с, и в ответ уходила ОЦЕНКА планировщика, которая на редких комбинациях занижена в разы (31, 570 вместо 2556).
+// Теперь возвращаем {n, exact}: оценка — это «число неизвестно» (клиент покажет «…» и попросит точное, exactCount=1, где ждём до 8с).
+async function countRowsX(url, key, params, exactMs = 2500){
   const ck = params.toString();
   const c = filteredCountCache.get(ck);
-  if(c && Date.now() - c.at < 5 * 60e3) return c.n;
+  if(c && Date.now() - c.at < 5 * 60e3) return {n:c.n, exact:true};
   const one = async (mode, ms) => {
     const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), ms);
     try{
@@ -3412,14 +3415,15 @@ async function countRows(url, key, params){
     }finally{ clearTimeout(t); }
   };
   let n = 0, exact = true;
-  try{ n = await one("exact", 2500); }
+  try{ n = await one("exact", exactMs); }
   catch(e){ exact = false; try{ n = await one("planned", 2500); }catch(e2){ n = 0; } }
   if(n > 0){
     filteredCountCache.set(ck, {n, at:exact ? Date.now() : Date.now() - 4 * 60e3});   // оценку держим ~1 мин, точный — 5
     if(filteredCountCache.size > 300) filteredCountCache.delete(filteredCountCache.keys().next().value);
   }
-  return n;
+  return {n, exact};
 }
+async function countRows(url, key, params){ return (await countRowsX(url, key, params)).n; }
 
 // ---- Счёт «узкого» поиска (марка/модель/фильтры) — 15.12.2026 ----
 // Точный count по марке на холодном кэше = 6–7 с. Поэтому: (1) готовое число из кэша (память + alert_meta `cnt:*`, 15 мин) — мгновенно;
@@ -4098,14 +4102,14 @@ async function searchFromDb(query){
   // выборка идёт с count=none.
   const vtNonCar = (() => { const v = String(query.get("vehicleType") || "").replace(/[^0-9]/g, ""); return !!v && v !== "1"; })();
   const hasBroadFilter = !hasNarrowFilter && ([...query.keys()].some(k => !NON_FILTER_KEYS.has(k)) || vtNonCar);
-  let broadCountP = null;
+  let broadCountP = null, broadApprox = false;
   if(hasBroadFilter){
     // Счёт НЕ зависит от сортировки: убираем предикаты сортировки (годные значения, потолок даты) и возвращаем полный
     // предикат вкладки вместо «только датированные». Иначе total менялся при смене сортировки (167 → 277 у Timed).
     const cAnds = ands.filter(x => !(tailSpec && x === tailSpec.ok) && !(dateCap && x === `sale_date.lte.${dateCap}`))
       .map(x => (datedOnlyFull && x === datedOnlyFull[0]) ? datedOnlyFull[1] : x);
     const pc = new URLSearchParams(p); pc.delete("order"); pc.set("select", "id"); pc.set("and", `(${cAnds.join(",")})`);
-    broadCountP = countRows(url, key, pc);
+    broadCountP = countRowsX(url, key, pc, query.get("exactCount") === "1" ? 9000 : 2500);
   }
 
   // Ленивый счёт (см. выше): только узкий поиск с выборкой «датированные + хвост без даты» и без сортировок с хвостом по другой колонке
@@ -4170,7 +4174,9 @@ async function searchFromDb(query){
     }
   }
   if(broadCountP){
-    const n = await broadCountP.catch(() => 0);
+    const bc = await broadCountP.catch(() => ({n:0, exact:false}));
+    const n = bc.n;
+    if(!bc.exact) broadApprox = true;
     // 28.10.2026 (Федор, Канада+2018+Water/Flood: сайт показал «2 лота найдено», хотя сама же
     // страница вернула 50 реальных строк) — countRows() на «широких» фильтрах иногда ошибается
     // (планировщик Postgres недооценивает редкие комбинации колонок/ilike, тот же класс бага, что
@@ -4232,6 +4238,7 @@ async function searchFromDb(query){
     }catch(e){ if(e) tailFailed = true; /* без хвоста — отдаём датированные (null = взяли счётчик из кэша) */ }
   }
   T.tail = Date.now() - T.t0;
+  if(broadApprox && !totalApprox) totalApprox = exactWanted ? true : "pending";   // широкий фильтр: точный счёт не успел — оценка планировщика не итог
   if(lazyMode && lazyHit == null && !totalApprox && tailFailed) totalApprox = "pending";
   else if(exactWanted && tailFailed && !totalApprox) totalApprox = true;   // точный счёт без хвоста «без даты» — это нижняя граница («N+»), а не итог   // число датированных точное, а счёт без даты не успел — не выдаём заниженное за настоящее
   // Вкладка без фильтров: единый счётчик, не зависящий от сортировки (см. tabTotal).
