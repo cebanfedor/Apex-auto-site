@@ -3399,6 +3399,27 @@ async function refreshCountSnapshot(budget = 50000){
 // врёт в разы (timed и «без резерва» показывали одно и то же «2491»), а count=exact в одном запросе с выборкой держал ответ.
 // Поэтому считаем ОТДЕЛЬНЫМ параллельным запросом: точно (3.5с), не успели — оценка планировщика; результат кэшируем на 5 минут.
 const filteredCountCache = new Map();
+// Живые (archived=false) лоты с датой торгов старше 48 ч → в архив (archived=true; статус и цены не трогаем: в «Архив» попадают только
+// status_id=6 + final_bid>0, так что непроданные там не появятся, но из «живых» уходят). Timed (live_until в будущем) не трогаем.
+// Идём сутками назад от (сейчас−48ч) по индексу (archived, sale_date); курсор — alert_meta k=stale_sweep; дошли до 150 суток — с начала.
+async function archiveStaleLots(budgetMs){
+  const t0 = Date.now(), info = {moved:0, day:0};
+  const curRow = await syncSbFetch(`/alert_meta?k=eq.stale_sweep&select=v`).catch(() => []);
+  let day = Math.max(0, Number(curRow && curRow[0] && curRow[0].v && curRow[0].v.day) || 0);
+  const base = Date.now() - 48 * 3600e3, nowIso = new Date().toISOString();
+  while(Date.now() - t0 < budgetMs){
+    const d1 = new Date(base - day * 86400e3), d0 = new Date(d1.getTime() - 86400e3);
+    const rows = await syncSbFetch(`/api_lots?archived=eq.false&sale_date=gte.${d0.toISOString()}&sale_date=lt.${d1.toISOString()}&or=(live_until.is.null,live_until.lt.${nowIso})&select=id&limit=500`);
+    if(!rows || !rows.length){ day = day >= 150 ? 0 : day + 1; if(day === 0) break; continue; }
+    const ids = rows.map(r => `"${String(r.id).replace(/[^a-z0-9_-]/gi, "")}"`).join(",");
+    await syncSbFetch(`/api_lots?id=in.(${ids})`, {method:"PATCH", headers:{prefer:"return=minimal"}, body:JSON.stringify({archived:true})});
+    info.moved += rows.length;
+  }
+  info.day = day;
+  await syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify({k:"stale_sweep", v:{day, moved:info.moved, at:new Date().toISOString()}, updated_at:new Date().toISOString()})}).catch(() => {});
+  return info;
+}
+
 // 17.12.2026 (Федор: «что у нас с Канадой?!» — каталог писал «31 лот» при реальных 2556): точный count на широком фильтре (страна/штат/…)
 // не успевал за 2.5с, и в ответ уходила ОЦЕНКА планировщика, которая на редких комбинациях занижена в разы (31, 570 вместо 2556).
 // Теперь возвращаем {n, exact}: оценка — это «число неизвестно» (клиент покажет «…» и попросит точное, exactCount=1, где ждём до 8с).
@@ -7730,9 +7751,13 @@ const handlerInner = async function handler(request, response){
         for(const k of Object.keys(seen)) if(nowMs - (Number(seen[k][1]) || 0) > 5 * 3600e3) delete seen[k];
         await syncSbFetch(`/alert_meta?on_conflict=k`, {method:"POST", headers:{prefer:"resolution=merge-duplicates,return=minimal"}, body:JSON.stringify({k:"settle_seen", v:seen, updated_at:new Date().toISOString()})});
       }catch(_){}
+      // 17.12.2026 (Федор: «лоты с прошедшей датой нельзя показывать, на аукционе их нет; прошлые должны уходить в архив»):
+      // в базе копились «живые» лоты с давно прошедшей датой (IAAI Канады ≈10k: фид не присылает им исход, а перевыставленным не обновляет дату).
+      // Каталог их и так не показывает (фильтр по дате), но они раздувают частичные индексы «живых» и висят на странице лота как будущие торги.
+      const staleInfo = await archiveStaleLots(8000).catch(e => ({error:String(e.message || e).slice(0, 80)}));
       const repair = await repairLostSales(Math.max(5000, 42000 - (Date.now() - started))).catch(e => ({error:String(e.message || e).slice(0, 80)}));
-      response.statusCode = 200; response.end(JSON.stringify({ok:true, candidates:(rows || []).length, checked, closed, repair, ms:Date.now() - started}));
-      settleInfo = {candidates:(rows || []).length, checked, closed, repair, ms:Date.now() - started};
+      response.statusCode = 200; response.end(JSON.stringify({ok:true, candidates:(rows || []).length, checked, closed, stale:staleInfo, repair, ms:Date.now() - started}));
+      settleInfo = {candidates:(rows || []).length, checked, closed, stale:staleInfo, repair, ms:Date.now() - started};
     }catch(e){ response.statusCode = 200; response.end(JSON.stringify({ok:false, error:String(e.message || e).slice(0, 200)})); settleInfo = {error:String(e.message || e).slice(0, 120)}; }
     finally{ await releaseSyncLock("settle", settleInfo); }
     return;
