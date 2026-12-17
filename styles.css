@@ -2909,3 +2909,17 @@ body .guideMain { padding-bottom: 40px; }
   .calcStickyV1 b { font-size: 18px; letter-spacing: -.01em; }
   .calcStickyV1 i { margin-left: auto; white-space: nowrap; font-style: normal; font-size: 12.5px; font-weight: 700; color: #ff8a93; }
 }
+
+/* 17.12.2026 (Федор: «калькулятор сильно расширили этими кнопками — бардак»): блок «Нужен точный расчёт?» стоял внутри тёмной карточки итога и делал её на ~165px длиннее формы
+   (в форме внизу — пустота). Теперь это тонкая полоса под обоими блоками: форма и итог одной высоты, кнопки связи не пропали. */
+.layout > .calcAskWideV1 { grid-column:1 / -1; display:flex; align-items:center; gap:10px 18px; margin:0; padding:12px 16px; border:1px solid var(--line,#e3e7ee); border-radius:14px; background:#f7f8fb; }
+.layout > .calcAskWideV1 p { flex:1 1 0; min-width:0; margin:0; opacity:1; font-size:13px; line-height:1.4; color:var(--muted,#667080); }
+.layout > .calcAskWideV1 p b { display:inline; margin:0 6px 0 0; font-size:14px; color:var(--ink,#10141b); }
+.layout > .calcAskWideV1 p span { display:inline; }
+.layout > .calcAskWideV1 .calcAskRowV1 { display:flex; gap:8px; flex:0 0 auto; }
+.layout > .calcAskWideV1 .calcAskBtnV1 { min-height:40px; padding:0 18px; font-size:13.5px; border-radius:11px; white-space:nowrap; }
+@media (max-width:640px) {
+  .layout > .calcAskWideV1 { flex-direction:column; align-items:stretch; padding:12px 14px; }
+  .layout > .calcAskWideV1 p b { display:block; margin:0 0 2px; }
+  .layout > .calcAskWideV1 .calcAskRowV1 { display:grid; grid-template-columns:1.4fr 1fr; }
+}
