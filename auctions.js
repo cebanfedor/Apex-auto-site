@@ -4635,7 +4635,7 @@ function alertable(lot){
         tr = `<div class="lsInsV1 isTrV1 is-${t.dir}"><small>${escapeHtml(L("Динамика цен"))}</small><b>${t.dir === "down" ? "↓" : t.dir === "up" ? "↑" : "→"} ${escapeHtml(word)}</b>
           <p>${escapeHtml(sentence)}${t.basis === "gen" ? ` ${escapeHtml(L("Считано по всему кузову: своих продаж мало."))}` : ""}</p>${bars}</div>`;
       }
-      if(md || tr) insights = `<div class="lsInsGridV1">${md}${tr}</div>`;
+      if(md || tr) insights = `<div class="lsInsGridV1${md && tr ? "" : " isOneV1"}">${md}${tr}</div>`;
     }
     // По годам
     const ymax = Math.max(1, ...(st.years || []).map(y => y.median));
@@ -4656,9 +4656,8 @@ function alertable(lot){
       <p class="lsSubV1">${escapeHtml(L("Факты: за сколько реально продавались такие машины раньше. Ожидаемую цену именно этого лота показывает «Ориентир ставки»."))}</p>
       <div class="lsKpiV1">${tiles}</div>
       ${scopeNote}
+      <div class="lsThisV1"><div class="lsRefV1" id="lsRefV1" hidden></div>${vs}</div>
       ${insights}
-      <div class="lsRefV1" id="lsRefV1" hidden></div>
-      ${vs}
       <div class="lsBodyV1">${recent}${years}</div>
       <p class="lsLinksV1" id="lsLinksV1" data-model="${escapeHtml(String(lot.modelId || ""))}" data-make="${escapeHtml(String(lot.makeId || ""))}" data-name="${escapeHtml([lot.make, displayModel(lot.model)].filter(Boolean).join(" "))}"></p>
       <p class="lsNoteV1">${escapeHtml(L("Цена молотка на аукционах Copart и IAAI — без аукционных сборов, доставки и растаможки. Лоты на утиль, сгоревшие и затопленные в выборку не входят."))}${escapeHtml(fuelNote)}${period}</p>`;

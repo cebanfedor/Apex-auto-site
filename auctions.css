@@ -2692,3 +2692,37 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 .showcaseSecV1.recoSecV1 .recoSubV1 { margin:-4px 0 12px; }
 .lsSparkV1 { height:110px; }
 .lsSparkV1 span b { font-size:11px; font-weight:700; color:var(--aInk2); }
+
+/* 17.12.2026 (Федор: «сделай порядок в этом блоке — на ПК и на телефоне»): «Статистика продаж похожих машин» читается сверху вниз:
+   1) рынок (3 цифры) → 2) этот лот против рынка (ориентир, резерв, ставка + вывод в одной рамке) → 3) что выйдет в Молдове (под ключ) и динамика →
+   4) похожие проданные + по годам → 5) ссылки и пояснение. Раньше «под ключ» стояло половиной ширины, а ориентир и вывод — двумя разными блоками. */
+.lotStatsV1 .lsScopeV1 { margin:8px 2px 0; }
+.lsThisV1 { margin-top:12px; border:1px solid #f6d4d1; border-radius:12px; background:#fff6f5; overflow:hidden; }
+.lsThisV1:empty, .lsThisV1:not(:has(.lsRefV1:not([hidden]), .lsVsV1)) { display:none; }
+.lsThisV1 .lsRefV1 { margin:0; border:0; border-radius:0; background:transparent; padding:11px 16px; }
+.lsThisV1 .lsVsV1 { margin:0; border-radius:0; background:transparent; padding:9px 16px; font-size:13.5px; }
+.lsThisV1 .lsRefV1:not([hidden]) + .lsVsV1 { border-top:1px solid #f6d4d1; }
+.lsThisV1 > .lsVsV1:first-child { background:#f4f7fb; }
+.lsInsGridV1 { margin:12px 0 0; align-items:stretch; }
+.lsInsV1 { gap:4px; padding:14px 18px; }
+.lsInsV1 > b { font-size:24px; }
+.lsInsV1 p { font-size:12.5px; }
+@media (min-width:761px) {
+  .lsInsGridV1.isOneV1 { grid-template-columns:minmax(0,1fr); }
+  .lsInsGridV1.isOneV1 .lsInsV1.isMdV1 { display:grid; grid-template-columns:minmax(220px,auto) minmax(0,1fr); grid-template-areas:"s s" "b p" "r p"; column-gap:28px; row-gap:2px; align-items:center; }
+  .lsInsGridV1.isOneV1 .lsInsV1.isMdV1 > small { grid-area:s; }
+  .lsInsGridV1.isOneV1 .lsInsV1.isMdV1 > b { grid-area:b; }
+  .lsInsGridV1.isOneV1 .lsInsV1.isMdV1 > .lsInsRangeV1 { grid-area:r; }
+  .lsInsGridV1.isOneV1 .lsInsV1.isMdV1 > p { grid-area:p; font-size:13.5px; }
+}
+.lsBodyV1 { margin-top:14px; }
+@media (max-width:640px) {
+  .lotStatsV1 .lsThisV1 { margin-top:10px; }
+  .lotStatsV1 .lsThisV1 .lsRefV1 { display:none !important; }
+  .lotStatsV1 .lsThisV1 > .lsVsV1 { border-top:0; }
+  .lotStatsV1 .lsInsGridV1 { margin-top:10px; gap:10px; }
+  .lotStatsV1 .lsInsV1 { padding:12px 14px; }
+  .lotStatsV1 .lsInsV1 > b { font-size:22px; }
+  .lotStatsV1 .lsInsV1 p { font-size:12.5px; }
+  .lotStatsV1 .lsSparkV1 { height:84px; }
+}
