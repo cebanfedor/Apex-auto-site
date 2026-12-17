@@ -1682,6 +1682,8 @@ function alertable(lot){
   function isSameLotEntry(e, lot){
     if(!e) return false;
     if(e.lot && String(e.lot) === String(lot.lot) && String(e.auction || lot.auction || "").toLowerCase() === String(lot.auction || "").toLowerCase()) return true;
+    // 17.12.2026 (Федор, IAAI 46423084): запись БЕЗ номера лота на той же площадке — доказать, что это другой аукцион/лот, нельзя; «продан на другом аукционе» не утверждаем.
+    if(!e.lot && String(e.auction || lot.auction || "").toLowerCase() === String(lot.auction || "").toLowerCase()) return true;
     // 06.12.2026 (Федор, IAAI 46567929, Timed: «продан на другом аукционе 05.12 · $7 000», а это ЭТОТ ЖЕ лот — его собственная продажа):
     // раунд Timed закрывается за сутки до даты продажи лота, а номер лота в записи истории мог не совпасть (внутренний/внешний номер IAAI,
     // пусто в запасной копии). Запись «продан» с той же ценой, что и продажа этого лота, в пределах 3 суток от его торгов — это он сам.
@@ -5236,7 +5238,7 @@ function alertable(lot){
     const histStr = histCount === 0
       ? (lot.vinChecked === false ? L("История по VIN временно недоступна") : lotSaleState(lot).isSold ? L("Единственная продажа") : L("Ранее не продавалась"))
       : pastSold.length ? `${histCount} ${recordsWord(histCount)} • ${L(soldEarlier.length ? "Был продан ранее!" : "Продан снова позже!")}${soldTotal >= 2 ? ` • ${L("Продаж по VIN")}: ${soldTotal}` : ""}${sellerIsInsurance(lot) ? "" : ` • ${L("Перекуп")}`}`
-      : `${L("Выставлялась ранее")}: ${histCount} ${recordsWord(histCount)}, ${L("не продана")}`;
+      : `${L("Выставлялась ранее")}: ${histCount} ${recordsWord(histCount)}${pastHistory.some(h => /sold/i.test(String(h.status || "")) && !/not/i.test(String(h.status || ""))) ? "" : `, ${L("не продана")}`}`;   // 17.12.2026: раунд этого же лота помечен «продан» — не пишем «не продана» рядом с ним
     // Перекуп (те же правила, что метка в карточке): была продажа ИЛИ менялся номер лота — и продавец не
     // страховая. Просто много повторов ТОГО ЖЕ номера (не продан) — не перекуп, машину не покупают
     // (Федор 29.09.2026). Блок «Apex рекомендует» такому лоту не показываем.

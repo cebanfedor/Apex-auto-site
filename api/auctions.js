@@ -2091,7 +2091,9 @@ async function attachVinHistory(lot){
     attachVinHistory.lastRaw = lotsArr.slice(0, 6).map(l => ({lot:l?.lot, sale_date:l?.sale_date, status:safeName(l?.status), final_bid:l?.final_bid, bid:l?.bid, timed:l?.is_timed_auction,
       prices:(Array.isArray(l?.prices) ? l.prices : []).slice(0, 8).map(p => ({sale_date:p?.sale_date, status:safeName(p?.status), bid:p?.bid, buy_now:p?.buy_now_price}))}));
     for(const l of lotsArr){
-      const lotNo = String(l?.lot || l?.lot_number || l?.external_id || "").replace(/~.*/, "");
+      // 17.12.2026 (Федор, IAAI 46423084: «продан на другом аукционе», а это его же раунд): запись без номера лота не отличить от чужой — для текущего захода (orderLots ставит его первым)
+      // подставляем номер самого лота, иначе клиент принимал её за продажу «на другом аукционе».
+      const lotNo = String(l?.lot || l?.lot_number || l?.external_id || (l === lotsArr[0] ? lot.lot : "") || "").replace(/~.*/, "");
       const dom = normalizeAuction(l?.domain || payload?.domain || lot.auction);
       const st = safeName(l?.status).toLowerCase();
       const sid = Number(enumIdOf(l?.status));
