@@ -2726,3 +2726,16 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
   .lotStatsV1 .lsInsV1 p { font-size:12.5px; }
   .lotStatsV1 .lsSparkV1 { height:84px; }
 }
+
+/* 17.12.2026 (Федор: «здесь тоже кривой блок»): SEO-блок внизу страницы лота («сколько стоит привезти», «цены на модель», «частые вопросы») —
+   на ПК две колонки (таблица расчёта слева, цены модели справа), вопросы на всю ширину; раньше таблица 560px висела слева с пустотой справа. */
+.lotSeoV1 { display:grid; grid-template-columns:minmax(0,1fr); gap:0 36px; align-items:start; }
+.lotSeoV1 .vhColV1 { min-width:0; }
+.lotSeoV1 .vhH2V1 { margin:18px 0 8px; font-size:18px; line-height:1.3; }
+.lotSeoV1 .vhColV1 > p { margin:0 0 10px; font-size:14px; line-height:1.55; color:var(--aInk2); }
+.lotSeoV1 table.vhFactsTblV1 { max-width:none; margin:8px 0 12px; }
+.lotSeoV1 .vhFaqColV1 { grid-column:1 / -1; }
+.lotSeoV1 .vhFaqV1 { margin:8px 0 0; }
+@media (min-width:1000px) {
+  .lotSeoV1 { grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); }
+}

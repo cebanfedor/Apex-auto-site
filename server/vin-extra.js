@@ -55,6 +55,12 @@ async function turnkey(lot){
   }catch(e){ return null; }
 }
 
+// Название модели как на сайте: «3er» → «3 Series», «C-klasse» → «C-Class» (справочник провайдера отдаёт немецкие названия)
+function dispModel(m, modelId, make){
+  try{ const mm = require("./model-index").MODELS.find(x => x.modelId === Number(modelId)); if(mm && mm.name){ const mk = String(make || "").trim(); return mk && mm.name.toLowerCase().startsWith(mk.toLowerCase() + " ") ? mm.name.slice(mk.length + 1) : mm.name; } }catch(_){}
+  return String(m || "").replace(/\s*\(.*$/, "").replace(/^(\d)er$/i, "$1 Series").replace(/-klasse$/i, "-Class").trim();
+}
+
 // ---- 3) рынок и 4) похожие ----
 async function market(req, lot){
   if(!lot || !lot.makeId || !lot.modelId || isCanada(lot)) return null;
@@ -151,9 +157,9 @@ function render(data, lot, ctx){
       row(L3("Брокер и утильсбор", "Broker și taxa de reciclare", "Broker and recycling fee"), tk.broker),
       row(L3("Услуги Apex Auto (покупка, организация)", "Servicii Apex Auto (cumpărare, organizare)", "Apex Auto service fee (purchase and handling)"), tk.company)
     ].join("");
-    parts.push(`${H2(L3(`Сколько ${name} стоит привезти в Молдову`, `Cât costă să aduci ${name} în Moldova`, `What ${name} costs delivered to Moldova`))}
+    parts.push(`<div class="vhColV1">${H2(L3(`Сколько ${name} стоит привезти в Молдову`, `Cât costă să aduci ${name} în Moldova`, `What ${name} costs delivered to Moldova`))}
       <p data-no-i18n="true">${esc(L3(`Ориентировочный расчёт «под ключ» в Кишинёве по ${tk.sold ? "цене продажи" : "текущей ставке"} ${n$(tk.price)} (курс ${tk.usdMdl.toFixed(2)} лея за $, правила растаможки ${tk.rules}). Точную сумму посчитаем по вашему лоту.`, `Calcul orientativ la cheie în Chișinău la ${tk.sold ? "prețul de vânzare" : "oferta curentă"} de ${n$(tk.price)} (curs ${tk.usdMdl.toFixed(2)} lei/$, reguli vamale ${tk.rules}). Calculăm suma exactă pentru lotul dumneavoastră.`, `Estimated turnkey cost in Chisinau at the ${tk.sold ? "sold price" : "current bid"} of ${n$(tk.price)} (rate ${tk.usdMdl.toFixed(2)} MDL per $, customs rules ${tk.rules}). We calculate the exact amount for your lot.`))}</p>
-      <table class="vhFactsTblV1"><tbody>${rowsHtml}<tr><th scope="row"><strong>${esc(L3("Итого под ключ", "Total la cheie", "Turnkey total"))}</strong></th><td data-no-i18n="true"><strong>≈ ${esc(n$(tk.total))}</strong></td></tr></tbody></table>`);
+      <table class="vhFactsTblV1"><tbody>${rowsHtml}<tr><th scope="row"><strong>${esc(L3("Итого под ключ", "Total la cheie", "Turnkey total"))}</strong></th><td data-no-i18n="true"><strong>≈ ${esc(n$(tk.total))}</strong></td></tr></tbody></table></div>`);
     faq.push([L3(`Сколько стоит ${name} под ключ в Молдове?`, `Cât costă ${name} la cheie în Moldova?`, `How much is ${name} turnkey in Moldova?`),
       L3(`Ориентировочно ${n$(tk.total)} при ${tk.sold ? "цене продажи" : "ставке"} ${n$(tk.price)}: это сбор аукциона, доставка, море, страховка, таможня и услуги. Точный расчёт зависит от курса и правил растаможки.`, `Aproximativ ${n$(tk.total)} la ${tk.sold ? "prețul de vânzare" : "oferta"} de ${n$(tk.price)}: taxa licitației, transport, mare, asigurare, vamă și servicii. Suma exactă depinde de curs și regulile vamale.`, `Roughly ${n$(tk.total)} at a ${tk.sold ? "sold price" : "bid"} of ${n$(tk.price)}: auction fee, shipping, sea freight, insurance, customs and services. The exact amount depends on the exchange rate and customs rules.`)]);
   }
@@ -165,16 +171,22 @@ function render(data, lot, ctx){
     const base = yearRow || mk;
     const lotPrice = isSold ? num(lot.finalBid) : 0;
     const diff = lotPrice && base.median ? Math.round((lotPrice / base.median - 1) * 100) : null;
-    const model = [lot.make, lot.model].filter(Boolean).join(" ");
-    const lines = [
-      L3(`По нашим данным аукционов США (${mk.n} проданных ${model}, цена молотка без сборов) типичная цена продажи — ${n$(mk.p25)}–${n$(mk.p75)}, медиана ${n$(mk.median)}.`, `Conform datelor noastre din licitațiile din SUA (${mk.n} ${model} vândute, preț de adjudecare fără taxe), prețul tipic de vânzare este ${n$(mk.p25)}–${n$(mk.p75)}, mediana ${n$(mk.median)}.`, `Based on our US auction data (${mk.n} sold ${model}, hammer price excluding fees), the typical sale price is ${n$(mk.p25)}–${n$(mk.p75)}, median ${n$(mk.median)}.`)
-    ];
-    if(yearRow) lines.push(L3(`Для ${lot.year} года выпуска — медиана ${n$(yearRow.median)} (${yearRow.n} продаж).`, `Pentru anul ${lot.year}: mediana ${n$(yearRow.median)} (${yearRow.n} vânzări).`, `For model year ${lot.year}: median ${n$(yearRow.median)} (${yearRow.n} sales).`));
+    const model = [lot.make, dispModel(lot.model, mk.modelId, lot.make)].filter(Boolean).join(" ");
+    // 17.12.2026 (Федор: «кривой блок»): для машины 2023 года «типичная цена $800–$4 000» по ВСЕМ годам модели сбивала с толку — ведём с года выпуска лота, общие цифры — второй фразой.
+    const hasY = yearRow && yearRow.n >= 5 && yearRow.p25 && yearRow.p75;
+    const lines = [];
+    if(hasY){
+      lines.push(L3(`По нашим данным аукционов США (цена молотка без сборов) ${model} ${lot.year} года выпуска: ${yearRow.n} проданных, типичная цена ${n$(yearRow.p25)}–${n$(yearRow.p75)}, медиана ${n$(yearRow.median)}.`, `Conform datelor noastre din licitațiile din SUA (preț de adjudecare fără taxe), ${model} anul ${lot.year}: ${yearRow.n} vândute, prețul tipic ${n$(yearRow.p25)}–${n$(yearRow.p75)}, mediana ${n$(yearRow.median)}.`, `Based on our US auction data (hammer price excluding fees), ${model} model year ${lot.year}: ${yearRow.n} sold, typical price ${n$(yearRow.p25)}–${n$(yearRow.p75)}, median ${n$(yearRow.median)}.`));
+      if(mk.median && mk.median < yearRow.median * 0.8) lines.push(L3(`По всем годам выпуска (${mk.n} продаж) медиана ниже — ${n$(mk.median)}: в выборке много старых машин.`, `Pentru toți anii de fabricație (${mk.n} vânzări) mediana este mai mică — ${n$(mk.median)}: sunt multe mașini vechi.`, `Across all model years (${mk.n} sales) the median is lower — ${n$(mk.median)}, as the sample includes many older cars.`));
+    }else{
+      lines.push(L3(`По нашим данным аукционов США (${mk.n} проданных ${model}, цена молотка без сборов) типичная цена продажи — ${n$(mk.p25)}–${n$(mk.p75)}, медиана ${n$(mk.median)}.`, `Conform datelor noastre din licitațiile din SUA (${mk.n} ${model} vândute, preț de adjudecare fără taxe), prețul tipic de vânzare este ${n$(mk.p25)}–${n$(mk.p75)}, mediana ${n$(mk.median)}.`, `Based on our US auction data (${mk.n} sold ${model}, hammer price excluding fees), the typical sale price is ${n$(mk.p25)}–${n$(mk.p75)}, median ${n$(mk.median)}.`));
+      if(yearRow) lines.push(L3(`Для ${lot.year} года выпуска — медиана ${n$(yearRow.median)} (${yearRow.n} продаж).`, `Pentru anul ${lot.year}: mediana ${n$(yearRow.median)} (${yearRow.n} vânzări).`, `For model year ${lot.year}: median ${n$(yearRow.median)} (${yearRow.n} sales).`));
+    }
     if(diff != null && Math.abs(diff) >= 3) lines.push(diff < 0 ? L3(`Этот лот продан на ${Math.abs(diff)}% ниже медианы.`, `Acest lot s-a vândut cu ${Math.abs(diff)}% sub mediană.`, `This lot sold ${Math.abs(diff)}% below the median.`) : L3(`Этот лот продан на ${diff}% выше медианы.`, `Acest lot s-a vândut cu ${diff}% peste mediană.`, `This lot sold ${diff}% above the median.`));
     const {MODELS} = require("./model-index");
     const mm = MODELS.find(x => x.modelId === Number(mk.modelId));
     const link = mm ? `<p><a href="/models/${escA(mm.slug)}${lang === "ru" ? "" : `?lang=${lang}`}">${esc(L3(`Все цены продаж ${mm.name} →`, `Toate prețurile de vânzare ${mm.name} →`, `All ${mm.name} sale prices →`))}</a></p>` : "";
-    parts.push(`${H2(L3(`Цены на ${model} на аукционах`, `Prețuri ${model} la licitații`, `${model} auction prices`))}<p data-no-i18n="true">${esc(lines.join(" "))}</p>${link}`);
+    parts.push(`<div class="vhColV1">${H2(L3(`Цены на ${model} на аукционах`, `Prețuri ${model} la licitații`, `${model} auction prices`))}<p data-no-i18n="true">${esc(lines.join(" "))}</p>${link}</div>`);
     faq.push([L3(`Сколько обычно стоит ${model} на аукционе?`, `Cât costă de obicei ${model} la licitație?`, `How much does a ${model} usually cost at auction?`), lines.slice(0, 2).join(" ")]);
   }
 

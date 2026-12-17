@@ -195,7 +195,7 @@ module.exports = async function(req, res){
       const vx = require("../server/vin-extra");
       const extra = await Promise.race([vx.gather(req, lot, vinOk, {noSimilar:true}), new Promise(resolve => setTimeout(() => resolve(null), 3500))]);
       if(extra && (extra.turnkey || extra.market)){
-        const name = plainTitle || ogTitle;
+        const name = /^\d{4}\s/.test(String(lot.title || "")) ? String(lot.title) : (plainTitle || ogTitle);   // «2023 BMW 330e», а не «2023 BMW 3er»
         const f1 = ogLot.facts(lot, lang);
         const lean = {...lot, primaryDamage:"", secondaryDamage:"", damage:"", document:"", condition:"", keys:"", airbags:"", repairCost:0, estimatedRetailValue:0};   // блок «Состояние» не нужен — он на странице
         const ex = vx.render({turnkey:extra.turnkey, market:extra.market, similar:[]}, lean, {lang, L3, name, vin:vinOk, isSold:!!f1.sold});
@@ -207,7 +207,7 @@ module.exports = async function(req, res){
         ex.faq.forEach(q => faq.push(q));
         faq.push([L3("Можно ли привезти эту машину в Молдову?", "Se poate aduce această mașină în Moldova?", "Can this car be shipped to Moldova?"),
           L3("Да. Apex Auto покупает автомобили на Copart и IAAI, организует доставку в порт, морем в Европу и в Кишинёв и растаможку. Расчёт под ключ — на странице лота.", "Da. Apex Auto cumpără mașini la Copart și IAAI, organizează transportul până în port, pe mare în Europa și la Chișinău, plus vămuirea. Calculul la cheie este pe pagina lotului.", "Yes. Apex Auto buys cars at Copart and IAAI and arranges delivery to the port, sea freight to Europe, delivery to Chișinău and customs clearance. The turnkey estimate is on this lot page.")]);
-        const faqHtml = `<h2 class="vhH2V1">${escapeHtml(L3("Частые вопросы", "Întrebări frecvente", "FAQ"))}</h2><div class="vhFaqV1">${faq.map(q => `<details><summary>${escapeHtml(q[0])}</summary><p>${escapeHtml(q[1])}</p></details>`).join("")}</div>`;
+        const faqHtml = `<div class="vhColV1 vhFaqColV1"><h2 class="vhH2V1">${escapeHtml(L3("Частые вопросы", "Întrebări frecvente", "FAQ"))}</h2><div class="vhFaqV1">${faq.map(q => `<details><summary>${escapeHtml(q[0])}</summary><p>${escapeHtml(q[1])}</p></details>`).join("")}</div></div>`;
         const seo = `<section class="lotSeoV1" data-no-i18n="true">${ex.html}${faqHtml}</section>`;
         html = html.replace(/(<section id="auctionDetail"[^>]*>[\s\S]*?<\/section>)/, m => m + seo);   // функция, не строка: в тексте есть «$1,900» — иначе подстановка группы
         const faqLd = JSON.stringify({"@context":"https://schema.org", "@type":"FAQPage", mainEntity:faq.map(q => ({"@type":"Question", name:q[0], acceptedAnswer:{"@type":"Answer", text:q[1]}}))}).replace(/</g, "\\u003c");
