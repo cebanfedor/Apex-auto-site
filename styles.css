@@ -2923,3 +2923,8 @@ body .guideMain { padding-bottom: 40px; }
   .layout > .calcAskWideV1 p b { display:block; margin:0 0 2px; }
   .layout > .calcAskWideV1 .calcAskRowV1 { display:grid; grid-template-columns:1.4fr 1fr; }
 }
+
+/* 17.12.2026 (Федор): «Обновляется ежедневно · live» — в строке заголовка «Курсы валют», а не отдельной строкой под полями */
+.calcAdvV1 > summary .rateHintInlineV1 { width:auto; margin:0 0 0 4px; font-size:11.5px; font-weight:500; color:var(--muted,#667080); white-space:nowrap; }
+.calcAdvV1 > summary .rateHintInlineV1 #mdlRateSourceV404 { color:#15803d; font-weight:600; }
+@media (max-width:380px) { .calcAdvV1 > summary .rateHintInlineV1 { white-space:normal; } }
