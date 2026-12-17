@@ -45,3 +45,29 @@ test("только timed_sale_date, основной даты нет → бер�
   const l = normalizeLot(mk({timed_sale_date: t}));
   assert.strictEqual(Date.parse(l.auctionDate), Date.parse(t));
 });
+
+// 17.12.2026 (Федор, IAAI 46423084): Timed закрылся, ставка перебила резерв → продан на Timed; будущая дата основного аукциона — просто «базовая».
+test("Timed закончился, ставка ≥ резерва, основной в будущем → продан на Timed (дата Timed, финал = ставка)", () => {
+  const main = new Date(Math.ceil((Date.now() + 150 * H) / 900e3) * 900e3).toISOString();
+  const t = iso(-3 * H);
+  const l = normalizeLot(mk({sale_date: main, timed_sale_date: t, bid: 16900, seller_reserve: {price: 15800, updated_at: iso(-80 * H)}}));
+  assert.strictEqual(l.statusId, 6);
+  assert.strictEqual(l.soldOnTimed, true);
+  assert.strictEqual(l.finalBid, 16900);
+  assert.strictEqual(Date.parse(l.auctionDate), Date.parse(t));
+  assert.match(l.saleStatus, /Timed/);
+});
+
+test("Timed закончился, ставка НИЖЕ резерва, основной в будущем → лот идёт на основной аукцион (не продан)", () => {
+  const main = new Date(Math.ceil((Date.now() + 150 * H) / 900e3) * 900e3).toISOString();
+  const l = normalizeLot(mk({sale_date: main, timed_sale_date: iso(-3 * H), bid: 12000, seller_reserve: {price: 15800}}));
+  assert.notStrictEqual(l.statusId, 6);
+  assert.strictEqual(Date.parse(l.auctionDate), Date.parse(main));
+});
+
+test("Timed закончился, резерва в фиде нет → не утверждаем продажу, дата основного", () => {
+  const main = new Date(Math.ceil((Date.now() + 150 * H) / 900e3) * 900e3).toISOString();
+  const l = normalizeLot(mk({sale_date: main, timed_sale_date: iso(-3 * H), bid: 16900}));
+  assert.notStrictEqual(l.statusId, 6);
+  assert.strictEqual(Date.parse(l.auctionDate), Date.parse(main));
+});

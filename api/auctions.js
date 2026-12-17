@@ -854,7 +854,18 @@ function normalizeLot(source, fallbackAuction = "copart"){
       if(Number.isFinite(mTs)){
         if(soldLike && tTs <= now) eff = tTs;
         else if(tTs > now) eff = mTs > now ? Math.min(tTs, mTs) : tTs;
-        else eff = mTs > now ? mTs : Math.max(tTs, mTs);
+        else{
+          // 17.12.2026 (Федор: «если на Timed ставка перебила резерв — машина продана, новых торгов уже не будет; дата основного аукциона показана просто базово»,
+          // IAAI 46423084: Timed закрылся 17.12 со ставкой $16 900 > резерв $15 800, а в sale_date остался слот основного аукциона 24.12). Timed закончился и ставка
+          // достигла резерва → продан на Timed (дата = окончание Timed), будущую дату основного аукциона игнорируем. Резерв не набран — лот уходит на основной аукцион.
+          const rr = lot?.seller_reserve != null ? lot.seller_reserve : item?.seller_reserve;
+          const resv = rr && typeof rr === "object" ? Number(rr.price) || 0 : Number(rr) || 0;
+          const bidNow = safeNumber(lot?.bid || lot?.current_bid || item?.current_bid || item?.bid);
+          const acvN = safeNumber(lot?.actual_cash_value || lot?.pre_accident_price || item?.acv);
+          const resvOk = resv > 0 && resv <= 300000 && !(acvN > 0 && resv > Math.max(acvN * 3, 15000));   // мусорный резерв (см. saleStatusInfo) не считаем
+          const metOnTimed = resvOk && bidNow > 0 && bidNow >= resv - reserveSlack(resv);
+          eff = mTs > now ? (metOnTimed ? tTs : mTs) : Math.max(tTs, mTs);
+        }
       }
       const effIso = new Date(eff).toISOString();
       lot = {...lot, sale_date:effIso, _timedActive:eff === tTs};
@@ -2147,7 +2158,9 @@ async function attachVinHistory(lot){
         // пред-ставки текущих торгов (тот же день) — не история
         const cur = String(pd).slice(0, 10) === curDay;
         const bnRound = /sold/.test(pst) && !/not/.test(pst) && new Date(pd).getUTCSeconds() !== 0 && safeNumber(l?.buy_now) > 0 && pb > 0 && Math.abs(pb - safeNumber(l?.buy_now)) <= safeNumber(l?.buy_now) * 0.01;
-        entries.push({bid:pb, buyNow:0, date:new Date(pd).toISOString(), status:pst, lot:lotNo, auction:dom, current:cur, timed:bnRound ? false : ptimed, ...(bnRound ? {bn:true} : {})});
+        // 17.12.2026: лот продан на Timed — промежуточные раунды ЭТОГО ЖЕ лота (15.12 $15 900 → закрытие 17.12 $16 900) не история, а ход этих же торгов.
+        const interimTimed = !!lot.soldOnTimed && lotNo === String(lot.lot || "") && Math.abs(Date.parse(pd) - Date.parse(lot.auctionDate || "")) < 14 * 864e5;
+        entries.push({bid:pb, buyNow:0, date:new Date(pd).toISOString(), status:pst, lot:lotNo, auction:dom, current:cur || interimTimed, timed:bnRound ? false : ptimed, ...(bnRound ? {bn:true} : {})});
       }
     }
     // Чужая продажа под переиспользованным номером лота (см. staleSale в normalizeLot): раунд этого же номера с той же датой — не наш.
@@ -7894,7 +7907,7 @@ const handlerInner = async function handler(request, response){
   // lotQualityScore / окна выборки доходят до людей с опозданием. Поднимать при
   // изменении этой логики.
   const SEARCH_CACHE_VER = "46";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
-  const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g63" : "";   // g63: тип торгов on_approval → подпись «На утверждении»; g62: bidUpdatedAt у лота; g61: Timed — финал не поднимается до резерва в пределах допуска $50–200; g60: прошлая продажа без цены — цена из закрывающего раунда, история по VIN у лота из базы; g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
+  const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g64" : "";   // g64: Timed закрыт со ставкой ≥ резерва при будущей дате основного аукциона → продан на Timed; g63: тип торгов on_approval → подпись «На утверждении»; g62: bidUpdatedAt у лота; g61: Timed — финал не поднимается до резерва в пределах допуска $50–200; g60: прошлая продажа без цены — цена из закрывающего раунда, история по VIN у лота из базы; g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
   const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + GEN_CACHE_SALT;
   if(freshMode && Date.now() - (freshStamp.get(key) || 0) < FRESH_MIN_MS) freshMode = false;
   const cached = getCached(key);
