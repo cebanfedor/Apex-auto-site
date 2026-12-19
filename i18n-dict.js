@@ -3995,7 +3995,12 @@ window.__APEX_DICT = (function(){
       "Динамика цен":"Dinamica prețurilor",
       "Считано по всему кузову: своих продаж мало.":"Calculat pentru toată generația: vânzări puține pentru această versiune.",
       "Подобрано по вашим просмотрам":"Selectate după ce ați vizualizat",
-      "На основе ваших просмотров":"Pe baza vizualizărilor dvs."
+      "На основе ваших просмотров":"Pe baza vizualizărilor dvs.",
+      "Сделать ставку":"Fă o ofertă",
+      "Максимальная ставка":"Oferta maximă",
+      "СТАВКА":"OFERTĂ",
+      "Поставим от вашего имени. Оплата лота — только после выигрыша.":"Licităm în numele tău. Plata lotului — doar după câștig.",
+      "Ставка передана менеджеру. Мы свяжемся с вами.":"Oferta a fost transmisă managerului. Te vom contacta."
     },
     en:{
       "Личный кабинет — избранное, мои машины, уведомления | Apex Auto":"My account — favourites, my cars, alerts | Apex Auto",
@@ -8005,7 +8010,12 @@ window.__APEX_DICT = (function(){
       "Динамика цен":"Price trend",
       "Считано по всему кузову: своих продаж мало.":"Calculated for the whole generation: too few sales of this exact version.",
       "Подобрано по вашим просмотрам":"Picked from what you viewed",
-      "На основе ваших просмотров":"Based on your views"
+      "На основе ваших просмотров":"Based on your views",
+      "Сделать ставку":"Place a bid",
+      "Максимальная ставка":"Maximum bid",
+      "СТАВКА":"BID",
+      "Поставим от вашего имени. Оплата лота — только после выигрыша.":"We bid on your behalf. You pay for the lot only after you win.",
+      "Ставка передана менеджеру. Мы свяжемся с вами.":"Your bid has been passed to the manager. We will contact you."
     }
   };
 

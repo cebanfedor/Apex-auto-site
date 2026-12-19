@@ -3558,7 +3558,7 @@ function alertable(lot){
       </div>` : ""}
       ${countdown ? `<div class="calcCountdownV1">${dbIco("clock")}<span>${L("Осталось")} <b id="lotCalcCountdown">${countdown}</b> ${L("до начала торгов")}</span></div>` : ""}
       ${buyNowPrice ? `<button class="calcBuyNowV1" type="button" data-lead="${escapeHtml(lot.id)}"><span>${L("Купить сейчас")}</span><b>${fmtBid(buyNowPrice)}</b></button>` : ""}
-      ${!isSold ? `<button class="dbBtnPrimary calcTopCtaV1" type="button" data-lead="${escapeHtml(lot.id)}">${L("Оставить заявку")}</button>` : ""}
+      ${!isSold ? `<button class="dbBtnPrimary calcTopCtaV1" type="button" data-lead="${escapeHtml(lot.id)}" data-bid="1">${L("Сделать ставку")}</button>` : ""}
       ${(() => { const t = Number(lot.sellerReserve) > 0 ? "" : lot.saleStatus; return t && !isSold ? `<div class="calcSaleV2 ${saleClass(t)}">${escapeHtml(t)}</div>` : ""; })()}
       ${(() => {
         if(isSold) return "";
@@ -3662,7 +3662,7 @@ function alertable(lot){
       </details>
       ${(() => { const dw = deliveryWindow(lot); return `<div class="calcEtaV1">${dbIco("calendar")}<span class="calcEtaLinesV1"><span>${L("Доставка")} <b>${dw.days}</b> ${L("дней")}</span><span>${L("Выдача в Кишинёве:")} <b>${dw.label}</b></span></span></div>`; })()}
       <div class="calcCtasV2">
-        <button class="dbBtnPrimary" type="button" data-lead="${escapeHtml(lot.id)}">${L("Оставить заявку")}</button>
+        <button class="dbBtnPrimary" type="button" data-lead="${escapeHtml(lot.id)}" data-bid="1">${L("Сделать ставку")}</button>
         <button class="dbBtnGhost" type="button" data-copy-calc>${L("Скопировать расчёт")}</button>
       </div>
       <div class="calcMsgRowV1">
@@ -5468,7 +5468,7 @@ function alertable(lot){
         </button>
         <a class="lotStickyIcoV1 lotStickyCallV1" href="tel:+37368832032" aria-label="${L("Позвонить")}"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></a>
         <a class="lotStickyIcoV1 lotStickyTgV1" data-lot-msg="tg" href="https://t.me/${TG_USER}" target="_blank" rel="noopener" aria-label="Telegram">${TG_ICO}</a>
-        <button type="button" class="dbBtnPrimary lotStickyBtnV1" data-lead="${escapeHtml(lot.id)}">${s || exportBan(lot) ? L("Подобрать похожую") : L("Оставить заявку")}</button>
+        <button type="button" class="dbBtnPrimary lotStickyBtnV1" data-lead="${escapeHtml(lot.id)}"${s || exportBan(lot) ? "" : ' data-bid="1"'}>${s || exportBan(lot) ? L("Подобрать похожую") : L("Сделать ставку")}</button>
       </div>`; })()}
     `;
     state.selectedLot = lot;
@@ -6092,8 +6092,39 @@ function alertable(lot){
     if(form && form.requestSubmit) form.requestSubmit(); else loadLots();
   }
 
-  function openLead(lot){
-    track("lead_open");
+  // 18.12.2026 (Федор: «Оставить заявку» → «Сделать ставку»): кнопки с data-bid открывают окно в режиме ставки —
+  // поле «Максимальная ставка» (подставляется из калькулятора лота) и пояснение «оплата лота только после выигрыша».
+  // Остальные кнопки («Подобрать похожую», «Купить сейчас», «Узнать стоимость») — прежняя форма заявки.
+  function setLeadMode(lot, bidMode){
+    const form = $("#auctionLeadForm");
+    const wrap = document.getElementById("leadBidWrapV1");
+    const kicker = form.querySelector(".auctionsKickerV1");
+    const h2 = form.querySelector("h2");
+    const submit = form.querySelector('button[type="submit"]');
+    form.dataset.mode = bidMode ? "bid" : "lead";
+    if(wrap) wrap.hidden = !bidMode;
+    const bidInput = document.getElementById("leadBidInput");
+    if(bidInput){
+      bidInput.required = !!bidMode;
+      if(bidMode){
+        const calc = document.getElementById("lotBidInput");
+        const isCa = !!(calc && /CAD/i.test(calc.placeholder || ""));
+        const fromCalc = calc ? Number(calc.value) : 0;
+        const cur = Number(lot.currentBid) || Number(lot.finalBid) || 0;
+        bidInput.value = fromCalc > 0 ? Math.round(fromCalc) : (cur > 0 ? Math.round(cur) : "");
+        const lbl = document.getElementById("leadBidLabelV1");
+        if(lbl) lbl.textContent = L("Максимальная ставка") + (isCa ? ", CAD" : ", $");
+        const note = document.getElementById("leadBidNoteV1");
+        if(note) note.textContent = L("Поставим от вашего имени. Оплата лота — только после выигрыша.");
+      } else bidInput.value = "";
+    }
+    if(kicker) kicker.textContent = bidMode ? L("СТАВКА") : L("ЗАЯВКА");
+    if(h2) h2.textContent = bidMode ? L("Ваша ставка") : L("Получить расчет по лоту");
+    if(submit) submit.textContent = bidMode ? L("Сделать ставку") : L("Отправить заявку");
+  }
+
+  function openLead(lot, opts){
+    track(opts && opts.bid ? "bid_open" : "lead_open");
     state.selectedLot = lot;
     const modal = $("#leadModal");
     const form = $("#auctionLeadForm");
@@ -6107,6 +6138,7 @@ function alertable(lot){
       titleEl.textContent = t || "";
       titleEl.hidden = !t;
     }
+    setLeadMode(lot, !!(opts && opts.bid));
     const status = $("#leadFormStatus");
     status.textContent = "";
     status.className = "";
@@ -6126,6 +6158,15 @@ function alertable(lot){
     const btn = form.querySelector('button[type="submit"]');
     const data = Object.fromEntries(new FormData(form).entries());
     data.page = location.href;   // Федор 07.10.2026: видеть, с какой страницы пришла заявка
+    // Режим ставки: сумма уходит менеджеру первой строкой комментария (бэкенд принимает только comment).
+    const bidMode = form.dataset.mode === "bid";
+    const bidVal = Number(data.bid) || 0;
+    delete data.bid;
+    if(bidMode && bidVal > 0){
+      const cur = /CAD/i.test((document.getElementById("leadBidLabelV1") || {}).textContent || "") ? "CAD " : "$";
+      data.comment = "СТАВКА: макс. " + cur + Math.round(bidVal).toLocaleString("en-US") + (data.comment ? "\n" + data.comment : "");
+      data.source = "Ставка";
+    }
     const status = $("#leadFormStatus");
     status.className = "";
     status.textContent = L("Отправляем заявку...");
@@ -6133,7 +6174,7 @@ function alertable(lot){
     try{
       await api("/api/auctions?action=lead", {method:"POST", body:data});
       status.className = "leadOkV1";
-      status.textContent = L("Заявка отправлена. Мы свяжемся с вами.");
+      status.textContent = bidMode ? L("Ставка передана менеджеру. Мы свяжемся с вами.") : L("Заявка отправлена. Мы свяжемся с вами.");
       form.name.value = "";
       form.phone.value = "";
       form.comment.value = "";
@@ -7305,7 +7346,7 @@ function alertable(lot){
       const leadButton = event.target.closest("[data-lead]");
       if(leadButton){
         const lot = state.items.find(item => item.id === leadButton.dataset.lead) || state.selectedLot;
-        if(lot) openLead(lot);
+        if(lot) openLead(lot, {bid: leadButton.hasAttribute("data-bid")});
       }
       const bidMode = event.target.closest("[data-bid-mode]");
       if(bidMode && state.selectedLot){

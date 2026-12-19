@@ -567,6 +567,11 @@
       <span class="auctionsKickerV1">ЗАЯВКА</span>
       <h2>Получить расчет по лоту</h2>
       <p id="leadCarTitle" class="leadCarV1" data-no-i18n="true" hidden></p>
+      <div id="leadBidWrapV1" class="leadBidWrapV1" hidden>
+        <label for="leadBidInput" id="leadBidLabelV1" data-no-i18n="true">Максимальная ставка, $</label>
+        <input id="leadBidInput" name="bid" type="number" inputmode="numeric" min="1" step="100" autocomplete="off">
+        <small id="leadBidNoteV1" class="leadBidNoteV1" data-no-i18n="true">Поставим от вашего имени. Оплата лота — только после выигрыша.</small>
+      </div>
       <input name="hp_website" tabindex="-1" aria-hidden="true" autocomplete="off" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;" value="">
       <input name="name" placeholder="Имя (необязательно)" autocomplete="name">
       <input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Телефон" required>
@@ -588,7 +593,7 @@
   <!-- i18n перед auctions.js: auctions.js рендерит лот сразу при загрузке
        (defer, DOM уже готов), и ему нужен window.i18nT/APEX_LANG заранее,
        иначе детали лота рендерятся по-русски до перевода. -->
-  <script src="/i18n.js?v=multilang-v688" defer></script>
+  <script src="/i18n.js?v=multilang-v689" defer></script>
   <script src="/cab-sync.js?v=v4" defer></script>
   <script src="/damage-art.js?v=v2" defer></script>
 <script src="/search-ru.js?v=1" defer></script>
