@@ -16,7 +16,7 @@
     DE:"north", NL:"north", BE:"north", AT:"north", CH:"north", FR:"north", CZ:"north", SK:"north", HU:"north"
   };
   var PORT_NAME = {
-    poti:{ru:"Поти (Грузия)", ro:"Poti (Georgia)", en:"Poti (Georgia)"},
+    poti:{ru:"Поти, Грузия", ro:"Poti, Georgia", en:"Poti, Georgia"},
     klaipeda:{ru:"Клайпеда", ro:"Klaipeda", en:"Klaipeda"},
     north:{ru:"Бремерхафен или Роттердам", ro:"Bremerhaven sau Rotterdam", en:"Bremerhaven or Rotterdam"}
   };

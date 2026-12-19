@@ -310,7 +310,7 @@ module.exports = async function(req, res){
     .replace(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${escAttr(description)}">`)
     .replace(/<meta name="twitter:image"[^>]*>/, `<meta name="twitter:image" content="${escAttr(ogImage)}">`)
     .replace(`<section id="vinDetailV1" class="vinDetailV1"></section>`, `<section id="vinDetailV1" class="vinDetailV1">${bodyHtml}</section>`)
-    .replace("</head>", `${ld ? `<script type="application/ld+json">${safeJson(ld)}</script>\n` : ""}<script type="application/ld+json">${safeJson(faqLd)}</script>\n<script type="application/ld+json">${safeJson(crumbLd)}</script>\n<script src="/vin-abroad.js?v=v1" defer></script>\n<script type="application/json" id="ssrVinV1">${safeJson({vin, hasLot:!!lot})}</script>\n</head>`);
+    .replace("</head>", `${ld ? `<script type="application/ld+json">${safeJson(ld)}</script>\n` : ""}<script type="application/ld+json">${safeJson(faqLd)}</script>\n<script type="application/ld+json">${safeJson(crumbLd)}</script>\n<script src="/vin-abroad.js?v=v2" defer></script>\n<script type="application/json" id="ssrVinV1">${safeJson({vin, hasLot:!!lot})}</script>\n</head>`);
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, s-maxage=1800, max-age=120, stale-while-revalidate=86400");
