@@ -457,8 +457,68 @@
     };
   }
 
+  // ---- Доставка НЕ в Молдову: до порта назначения (19.12.2026, Федор: «в калькулятор — доставка в Молдову, далее Европа и порты Бремерхафен, Роттердам, Клайпеда, Поти…») ----
+  // КАРКАС: цен моря до портов назначения пока нет — их даёт Федор. Пока цены нет (DEST_SEA[port][usPort] не число > 0), расчёт показывает
+  // всё, что известно (лот + сбор + суша США + страховка + комиссия), а море — «по запросу» (computePort.sea = null, totalUsd = null).
+  // Как добавить цену: DEST_SEA.poti = {nj:2900, savannah:2900, houston:3100, la:3600} — цена моря за седан от порта США; надбавки за тип и топливо
+  // (кроссовер +100, внедорожник +300, минивен +400, пикап/бус +500, гибрид/электро +100) берутся те же, что в seaShippingFor.
+  // Порты: group — «eu» Европа, «cau» Кавказ, «me» Ближний Восток, «af» Африка. Растаможки Молдовы, акцизов, брокера и «оплаты в MDL» здесь нет.
+  const DEST_PORTS = [
+    {key:"klaipeda", label:"Клайпеда", country:"Литва",           group:"eu"},
+    {key:"bremerhaven", label:"Бремерхафен", country:"Германия",  group:"eu"},
+    {key:"rotterdam", label:"Роттердам", country:"Нидерланды",    group:"eu"},
+    {key:"antwerp", label:"Антверпен", country:"Бельгия",         group:"eu"},
+    {key:"gdynia", label:"Гдыня", country:"Польша",               group:"eu"},
+    {key:"constanta", label:"Констанца", country:"Румыния",       group:"eu"},
+    {key:"poti", label:"Поти", country:"Грузия",                  group:"cau"},
+    {key:"aqaba", label:"Акаба", country:"Иордания",              group:"me"},
+    {key:"jebelali", label:"Джебель-Али", country:"ОАЭ",          group:"me"},
+    {key:"tema", label:"Тема", country:"Гана",                    group:"af"},
+    {key:"lagos", label:"Лагос (Апапа)", country:"Нигерия",        group:"af"}
+  ];
+  const DEST_SEA = {};   // ← сюда цены Федора: DEST_SEA.poti = {nj:…, savannah:…, houston:…, la:…}; пока пусто → «по запросу»
+  function destPortInfo(key){ for(let i=0;i<DEST_PORTS.length;i++) if(DEST_PORTS[i].key===key) return DEST_PORTS[i]; return null; }
+  /** Море до порта назначения; null — цены ещё нет (показываем «по запросу»). */
+  function destSeaFor(dest, type, fuel, usPort){
+    const table = DEST_SEA[dest];
+    const base = table && Number(table[usPort || "nj"]);
+    if(!(base > 0)) return null;
+    if(type==="moto"||type==="atv"||type==="jetski"||type==="boat"||type==="vanLarge") return null;   // нестандартный груз — всегда по запросу
+    let price = base;
+    if(type==="crossover") price += 100;
+    else if(type==="suv"||type==="suvLarge") price += 300;
+    else if(type==="minivan") price += 400;
+    else if(type==="pickup"||type==="pickupLarge"||type==="pickupOversized") price += 500;
+    if(["hybrid","phev","electric"].includes(fuel)) price += 100;
+    return price;
+  }
+  /** Расчёт «до порта назначения»: лот + сбор + суша США + море + экспорт-док. + страховка + комиссия. Без таможни Молдовы. */
+  function computePort(input){
+    input = input || {};
+    const lot = Number(input.lotPrice || 0);
+    const auction = String(input.auction || "copart").toLowerCase();
+    const type = input.vehicleType || "sedan";
+    const fuel = input.fuel || "gasoline";
+    const loc = input.location || null;
+    const usPort = (loc && loc.autoPort) || input.port || "nj";
+    const afd = auctionFeeFor(lot, auction);
+    const auctionFee = afd.total;
+    const land = landShippingFor(loc, type, input.offsite);
+    const sea = destSeaFor(input.dest, type, fuel, usPort);
+    const exportDocs = input.exportDocs ? EXPORT_DOCS_FEE : 0;
+    const insuranceOn = input.insurance === undefined ? true : !!input.insurance;
+    const insurance = insuranceOn ? insuranceFor(lot, auctionFee) : 0;
+    const company = companyFeeFor(lot, auctionFee) + Number(input.marginUsd || 0);
+    const known = lot + auctionFee + land + exportDocs + insurance + company;
+    return {
+      lot, auctionFee, auctionDetail:afd.detail, land, sea, exportDocs, insurance, company,
+      knownUsd:known, totalUsd: sea == null ? null : known + sea,
+      dest:destPortInfo(input.dest), usPort
+    };
+  }
+
   return {
     compute, auctionFeeFor, companyFeeFor, insuranceFor, paymentFeeFor, customsMdl, computeCanada, findCanadaLocation, nearestCanadaLocation, canadaPoint,
-    landShippingFor, seaShippingFor, bodyClassForModel, isMinivan, powerSportKind, waterKind, isPluginHybrid, SEA, EV_BANDS, defaultCurbKg, CUSTOMS_YEAR, setCustomsRules, getCustomsRules, VERSION: "core-v25"
+    landShippingFor, seaShippingFor, computePort, destSeaFor, destPortInfo, DEST_PORTS, DEST_SEA, bodyClassForModel, isMinivan, powerSportKind, waterKind, isPluginHybrid, SEA, EV_BANDS, defaultCurbKg, CUSTOMS_YEAR, setCustomsRules, getCustomsRules, VERSION: "core-v26"
   };
 });

@@ -1226,11 +1226,85 @@ function applyLotParamImport(){
   setTimeout(applyAuctionImport, 180);
 }
 
+// ── Доставка до порта назначения (19.12.2026, Федор: «в калькуляторе — Молдова, далее Европа и порты Бремерхафен, Роттердам, Клайпеда, Поти…») ──
+// Каркас: цены моря до портов — в ApexCalc.DEST_SEA (пока пусто → «по запросу»). Считаем: лот + сбор аукциона + суша США + море + страховка + комиссия;
+// без растаможки Молдовы, акцизов, брокера и «оплаты в MDL».
+function destKey(){ return (typeof calcMode !== "undefined" && calcMode === "canada") || !$("destination") ? "md" : ($("destination").value || "md"); }
+function setDestMode(on){
+  const f = $("calcForm"); if(f) f.classList.toggle("destPortV1", !!on);
+  const rc = document.querySelector(".resultCard"); if(rc) rc.classList.toggle("destPortV1", !!on);
+  if($("destHintV1")) $("destHintV1").hidden = !on;
+}
+function initDestination(){
+  const sel = $("destination"); if(!sel || sel.dataset.ready || !window.ApexCalc || !ApexCalc.DEST_PORTS) return;
+  sel.dataset.ready = "1";
+  const GROUPS = {eu:"Европа, до порта", cau:"Кавказ, до порта", me:"Ближний Восток, до порта", af:"Африка, до порта"};
+  Object.keys(GROUPS).forEach(g => {
+    const ports = ApexCalc.DEST_PORTS.filter(p => p.group === g); if(!ports.length) return;
+    const og = document.createElement("optgroup"); og.label = GROUPS[g];
+    ports.forEach(p => { const o = document.createElement("option"); o.value = p.key; o.textContent = p.label + " (" + p.country + ")"; og.appendChild(o); });
+    sel.appendChild(og);
+  });
+  sel.addEventListener("change", () => { markCalcTouchedV1(); calculate(); });
+  refreshGlassSelect(sel);
+}
+function calculatePort(dest){
+  const info = ApexCalc.destPortInfo(dest) || {label:"порт", country:""};
+  const r = ApexCalc.computePort({
+    lotPrice:num("lotPrice"), auction:$("auction").value, vehicleType:$("vehicleType")?.value || "sedan", fuel:$("fuel")?.value || "gasoline",
+    location:selectedLocation, offsite:!!$("offsite")?.checked, exportDocs:!!$("exportDocs")?.checked, insurance:$("insurance").checked, dest
+  });
+  $("auctionFeeView").value = Math.round(r.auctionFee).toString();
+  const lot = r.lot;
+  const seaKnown = r.sea != null;
+  const totalUsd = seaKnown ? r.totalUsd : r.knownUsd;
+  const totalMdl = usdToMdl(totalUsd);
+  const route = selectedLocation ? `${selectedLocation.displayName} → ${L_(info.label)}` : "Локация не выбрана";
+  const portState = selectedLocation ? (SEA[selectedLocation.autoPort]?.label?.split(", ")[1] || "") : "";
+  const landName = portState ? `Доставка по США (${portState})` : "Доставка по США";
+  const seaName = `Доставка до порта ${info.label}`;
+  const greenFuel = ["hybrid","phev","electric"].includes($("fuel")?.value || "gasoline");
+  const offsiteBadge = $("offsite")?.checked ? ` <span class="rowBadgeV374" data-type="offsite">Offsite</span>` : "";
+  const dangerBadge = greenFuel ? ` <span class="rowBadgeV374" data-type="danger">Опасный груз</span>` : "";
+  const exportDocsBadge = r.exportDocs ? ` <span class="rowBadgeV374" data-type="docs">✓ 30–45 дней</span>` : "";
+  const noLotPrice = !(Number($("lotPrice")?.value) > 0);
+
+  $("total").textContent = noLotPrice ? (window.APEX_LANG === "ro" ? "Introduceți prețul lotului" : window.APEX_LANG === "en" ? "Enter the lot price" : "Введите стоимость лота")
+    : (seaKnown ? displayUsd(totalUsd) : displayUsd(totalUsd) + " + " + (typeof window.i18nT === "function" ? window.i18nT("море") : "море"));
+  $("subTotal").textContent = noLotPrice ? "" : (seaKnown ? `${moneyUsd(totalUsd)} / ${moneyMdl(totalMdl)} / ${moneyEur(mdlToEur(totalMdl))}`
+    : (typeof window.i18nT === "function" ? window.i18nT("Цену морской доставки до порта назначения назовём по запросу") : "Цену морской доставки до порта назначения назовём по запросу"));
+  $("chosenRoute").textContent = route;
+  if($("auctionBadge")) $("auctionBadge").textContent = $("auction").value.toUpperCase();
+  if($("insuranceWarning")) $("insuranceWarning").classList.toggle("hidden", $("insurance").checked);
+
+  const payNowRows = [["Стоимость лота", lot, "", "usd"], ["Аукционный сбор", r.auctionFee, r.auctionDetail, "usd"]];
+  const payLaterRows = [[landName, r.land, "", "usd", offsiteBadge]];
+  if(seaKnown) payLaterRows.push([seaName, r.sea, "", "usd", dangerBadge]);
+  payLaterRows.push(["Экспортные документы", r.exportDocs, "", "usd", exportDocsBadge], ["Страховка", r.insurance, "", "usd"], ["Комиссия", r.company, "", "usd"]);
+  const seaAskRow = seaKnown ? "" : `<div class="row rowAskV1"><span>${escapeHtml(L_(seaName))}${dangerBadge}</span><b>${escapeHtml(L_("по запросу"))}</b></div>`;
+  const rows = [...payNowRows, ...payLaterRows];
+  const laterSum = Math.max(0, totalUsd - usdRowsSum(payNowRows));
+  $("breakdown").innerHTML =
+    calcSectionHeader("Оплата после покупки лота", usdRowsSum(payNowRows)) + payNowRows.map(x => row(...x)).join("") +
+    calcSectionHeader("Оплата до порта назначения", laterSum) + payLaterRows.slice(0, 1).map(x => row(...x)).join("") + seaAskRow + payLaterRows.slice(1).map(x => row(...x)).join("") +
+    (seaKnown ? "" : `<div class="destAskV1"><span><b>${escapeHtml(L_("Цену морской доставки до порта назначения назовём по запросу"))}</b><br>${escapeHtml(L_("Напишите — посчитаем с учётом вашего авто и порта."))}</span><a id="destAskBtnV1" href="https://t.me/fedukusa" target="_blank" rel="noopener">${escapeHtml(L_("Узнать цену доставки"))} ${escapeHtml(L_(info.label))}</a></div>`);
+  ["smartLotAdvice","bidAdvisorResult"].forEach(id => { const el = $(id); if(el){ el.hidden = true; el.innerHTML = ""; } });
+  lastCalc = { route, totalUsd, totalMdl, rows, lot, auction: $("auction").value, importedLot: lastImportedLot, destPort: info.label, destNote: seaKnown ? "" : `${info.label}: цена моря по запросу` };
+  updateShare();
+  const ask = $("destAskBtnV1");
+  if(ask){ ask.href = `https://t.me/fedukusa?text=${encodeURIComponent((window.APEX_LANG === "en" ? "Hello! I need delivery to the port: " : window.APEX_LANG === "ro" ? "Bună ziua! Am nevoie de livrare până în port: " : "Здравствуйте! Нужна доставка до порта: ") + info.label + " (" + info.country + ")\n\n" + textCalc())}`; }
+}
+function L_(t){ return typeof window.i18nT === "function" ? window.i18nT(t) : t; }
+
 function calculate(){
   syncEvEngine();
-  if(typeof calcMode !== "undefined" && calcMode === "canada") { calculateCanada(); return; }
+  if(typeof calcMode !== "undefined" && calcMode === "canada") { setDestMode(false); calculateCanada(); return; }
   if(!$("calcForm")) return;
   updateLocation();
+  // 19.12.2026: «Куда доставить» — не Молдова → расчёт до порта назначения (каркас, цены моря добавит Федор)
+  const destSel = destKey();
+  setDestMode(destSel !== "md");
+  if(destSel !== "md"){ calculatePort(destSel); return; }
 
   const lot = num("lotPrice");
   const afd = calculateAuctionFee();
@@ -1338,7 +1412,8 @@ function textCalc(){
     "Экспортные документы":    ro ? "Acte de export"        : en ? "Export documents"     : "Экспортные документы",
     "Таможенные платежи":      ro ? "Taxe vamale"           : en ? "Customs fees"         : "Таможенные платежи",
   };
-  const header   = ro ? "APEX AUTO | Calcul la cheie"    : en ? "APEX AUTO | All-in Calculation" : "APEX AUTO | Расчет под ключ";
+  const header   = lastCalc.destPort ? (ro ? "APEX AUTO | Calcul până în port" : en ? "APEX AUTO | Delivery to port" : "APEX AUTO | Расчет до порта")
+                 : ro ? "APEX AUTO | Calcul la cheie"    : en ? "APEX AUTO | All-in Calculation" : "APEX AUTO | Расчет под ключ";
   const aLbl     = ro ? "Licitație"   : en ? "Auction"    : "Аукцион";
   const locLbl   = ro ? "Locație"     : en ? "Location"   : "Локация";
   const linkLbl  = ro ? "Link lot"    : en ? "Lot link"   : "Ссылка на лот";
@@ -1359,6 +1434,7 @@ function textCalc(){
     `${locLbl}: ${lastCalc.route}`,
     ...lotLines, "",
     ...lines, "",
+    ...(lastCalc.destNote ? [`• ${lastCalc.destNote}`] : []),
     `${totalLbl}: ${moneyUsd(lastCalc.totalUsd)}`,
     `${moneyMdl(lastCalc.totalMdl)} | ${moneyEur(mdlToEur(lastCalc.totalMdl))}`,
     "", noteLbl
@@ -1396,7 +1472,7 @@ function syncCalcSticky(){
       }
     }
     const lng = window.APEX_LANG || "ru";
-    calcStickyEl.innerHTML = `<span>${lng === "ro" ? "Total la cheie" : lng === "en" ? "Total turnkey" : "Итого под ключ"}</span><b>${moneyUsd(lastCalc.totalUsd)}</b><i>${lng === "ro" ? "la calcul ↓" : lng === "en" ? "see breakdown ↓" : "к расчёту ↓"}</i>`;
+    calcStickyEl.innerHTML = `<span>${lastCalc.destPort ? (lng === "ro" ? "Total până în port" : lng === "en" ? "Total to port" : "Итого до порта") : (lng === "ro" ? "Total la cheie" : lng === "en" ? "Total turnkey" : "Итого под ключ")}</span><b>${moneyUsd(lastCalc.totalUsd)}${lastCalc.destNote ? "+" : ""}</b><i>${lng === "ro" ? "la calcul ↓" : lng === "en" ? "see breakdown ↓" : "к расчёту ↓"}</i>`;
   }catch(e){}
 }
 async function copyCalc(){
@@ -1413,6 +1489,7 @@ function downloadPng(){alert("PNG добавим следующим этапом
 document.addEventListener("DOMContentLoaded",()=>{
   if(!$("calcForm")) return;
   initYears();initLiters();initLocations();refreshGlassSelects();calculate();fetchMdlRates();
+  initDestination();
   $("calcForm").addEventListener("submit",e=>{e.preventDefault();calculate()});
   // Prevent mouse wheel from changing number inputs while they're focused
   $("calcForm").addEventListener("wheel",()=>{if(document.activeElement?.type==="number")document.activeElement.blur();},{passive:true});
