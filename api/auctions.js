@@ -7001,6 +7001,15 @@ const handlerInner = async function handler(request, response){
   require("../server/watercraft").normalizeQuery(query);   // vehicleType=70/71 (лодки/гидроциклы) → тип 7 + wc
   const action = query.get("action") || "search";
 
+  // 19.12.2026 (Федор: «блок на вин страницах» для посетителей не из Молдовы): страна по заголовку Vercel — без БД, cookie и записи IP.
+  // Страница /vin/<VIN> лежит в CDN-кэше, поэтому страну отдаём отдельным лёгким запросом (no-store), а не вшиваем в HTML.
+  if(action === "geo"){
+    const c = String(request.headers["x-vercel-ip-country"] || "").trim().toUpperCase();
+    response.setHeader("Cache-Control", "no-store");
+    sendJson(response, 200, {ok:true, country:/^[A-Z]{2}$/.test(c) ? c : ""});
+    return;
+  }
+
   // ── Гейт диагностик (аудит 30.09.2026): read-only служебные экшены раскрывали
   // внутренние данные и ПРОИЗВОДНЫЕ закрытой таблицы Федора (actualToGuideRatio/impliedK,
   // строки guide_miss), а также давали произвольный read-запрос к БД (explain) и жгли
