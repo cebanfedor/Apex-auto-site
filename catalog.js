@@ -1036,7 +1036,7 @@
   function favHeartHtml(car){
     var on = !!(window.apexCatFav && window.apexCatFav.has(FAVSRC, car.id));
     return '<button type="button" class="vcardFavV1' + (on ? " is-on" : "") + '" data-fav="' + esc(car.id) + '" aria-pressed="' + (on ? "true" : "false") + '" aria-label="' + esc(T(on ? "Убрать из избранного" : "Добавить в избранное")) + '">'
-      + '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C1 8.6 2.7 5 6.2 5c2 0 3.3 1.1 3.8 2 .5-.9 1.8-2 3.8-2 3.5 0 5.2 3.6 3.8 6.8C19.5 16.4 12 21 12 21z"/></svg></button>';
+      + '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></button>';
   }
   function cardHtml(car, idx){
     var listing = pickListing(car);
