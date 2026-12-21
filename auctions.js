@@ -3199,6 +3199,18 @@ function alertable(lot){
       try{ renderPagination(); }catch(e){}
     }catch(e){ if(reqId === state.loadSeq && state.totalApprox === "pending"){ state.totalApprox = true; try{ $("#auctionResultCount").textContent = totalText(); setResultNum(totalText()); }catch(_){} } }
   }
+  // 22.12.2026 (Федор: «при любом выборе в фильтре сразу настраивалось, без «Применить/Показать»): любое изменение фильтра
+  // (галочки, марка/модель, ползунки, годы/пробег/цена, даты, повреждения, штат, поколение, поиск) применяется само, с короткой паузой.
+  // На телефоне фильтры живут в шторке — при авто-применении шторку НЕ закрываем (закрывает только кнопка «Показать»).
+  let autoApplyTimer = null;
+  function autoApplyFilters(delay){
+    clearTimeout(autoApplyTimer);
+    autoApplyTimer = setTimeout(() => {
+      state.page = 1; state.displayPage = 1; exitDiscovery();
+      state.keepDrawer = true;
+      $("#auctionFiltersForm").requestSubmit();
+    }, delay == null ? 400 : delay);
+  }
   async function loadLots({_retry = false, append = false} = {}){
     updateCatalogH1();
     if(state.tab === "favorites"){ renderFavorites(); return; }
@@ -6318,7 +6330,7 @@ function alertable(lot){
     const makeList = document.getElementById("makeListV1"), modelList = document.getElementById("modelListV1");
     const modelsCache = {};
     let applyTimer = null;
-    const queueApply = () => { if(window.matchMedia("(max-width:1100px)").matches) return; clearTimeout(applyTimer); applyTimer = setTimeout(() => { state.page = 1; state.displayPage = 1; exitDiscovery(); $("#auctionFiltersForm").requestSubmit(); }, 350); };
+    const queueApply = () => autoApplyFilters(350);
     const syncHidden = () => { if(makeId) makeId.value = ms.makes.map(m => m.id).join(","); if(modelId) modelId.value = ms.models.map(m => m.id).join(","); };
     async function ensureModels(mid){
       if(!modelsCache[mid]){
@@ -6818,7 +6830,7 @@ function alertable(lot){
     })();
 
     // Generation → generation_id (depends on the selected model)
-    setupCombo("filterGenV2", "genMenuV2", () => generations, (opt) => { if(genId) genId.value = opt.id != null ? opt.id : ""; });
+    setupCombo("filterGenV2", "genMenuV2", () => generations, (opt) => { if(genId) genId.value = opt.id != null ? opt.id : ""; autoApplyFilters(350); });
     genInput?.addEventListener("input", () => { if(genId) genId.value = ""; });
 
     // Каталог открыт по ссылке (?make=16&model=93&generation=…): в форме стоят только id, а поля
@@ -6847,11 +6859,12 @@ function alertable(lot){
       const input = document.getElementById("filterDamageV2");
       if(input) input.value = "";
       setDamageList([...damageList(), opt.name]);
+      autoApplyFilters(450);
     });
     document.getElementById("damageChipsV1")?.addEventListener("click", e => {
       const b = e.target.closest(".dmgChipV1");
       if(!b) return;
-      const l = damageList(); l.splice(Number(b.dataset.i), 1); setDamageList(l);
+      const l = damageList(); l.splice(Number(b.dataset.i), 1); setDamageList(l); autoApplyFilters(450);
     });
 
 
@@ -6859,6 +6872,7 @@ function alertable(lot){
     const stateId = document.getElementById("filterStateIdV2");
     setupCombo("filterStateV2", "stateMenuV2", () => states, (opt) => {
       if(stateId) stateId.value = opt.code || String(opt.id || "");
+      autoApplyFilters(350);
     });
     document.getElementById("filterStateV2")?.addEventListener("input", () => { if(stateId) stateId.value = ""; });
 
@@ -7065,7 +7079,8 @@ function alertable(lot){
     $("#auctionFiltersForm").addEventListener("submit", event => {
       event.preventDefault();
       exitDiscovery(); state.page = 1; state.displayPage = 1;
-      document.body.classList.remove("filtersOpenV1");
+      if(!state.keepDrawer) document.body.classList.remove("filtersOpenV1");
+      state.keepDrawer = false;
       // Timed-очередь живёт часами — сортируем по времени окончания,
       // как IAAI («Auction Date: Soonest First»), если стоит дефолтный сорт
       // Правило Федора (22.09.2026): «Рекомендованные» — только для витрины без фильтров.
@@ -7081,14 +7096,23 @@ function alertable(lot){
       }
       loadLots();
     });
-    document.querySelector('#auctionFiltersForm [name="budget"]')?.addEventListener("change", () => { state.page = 1; state.displayPage = 1; $("#auctionFiltersForm").requestSubmit(); });
-    document.getElementById("smartSelV1")?.addEventListener("change", () => { $("#auctionFiltersForm").requestSubmit(); });
-    // Галочки фильтров (топливо, кузов, привод…) на десктопе применяются сразу; на телефоне — кнопкой «Показать» (панель-шторка).
-    let optTimer = null;
-    $("#auctionFiltersForm").addEventListener("change", e => {
-      if(!e.target.closest(".optV2") || e.target.name === "smart" || window.matchMedia("(max-width:1100px)").matches) return;
-      clearTimeout(optTimer);
-      optTimer = setTimeout(() => { state.page = 1; state.displayPage = 1; exitDiscovery(); $("#auctionFiltersForm").requestSubmit(); }, 450);
+    document.querySelector('#auctionFiltersForm [name="budget"]')?.addEventListener("change", () => autoApplyFilters(150));
+    document.getElementById("smartSelV1")?.addEventListener("change", () => autoApplyFilters(150));
+    // Все контролы фильтра применяются сразу (десктоп и шторка телефона): галочки, числа (год/пробег/объём/цена), ползунки, даты, строка поиска.
+    // Числа и текст — с паузой, чтобы не искать по «2» на пути к «2021»; ползунок — когда отпустили.
+    const filtersForm = $("#auctionFiltersForm");
+    filtersForm.addEventListener("change", e => {
+      const t = e.target;
+      if(t.name === "smart" || t.id === "smartSelV1" || t.name === "budget") return;   // у них свои обработчики выше
+      if(t.closest(".optV2")){ autoApplyFilters(450); return; }
+      if(t.matches('input[type="range"]')){ autoApplyFilters(300); return; }
+      if(t.matches('input[type="number"], input[type="date"]')){ autoApplyFilters(200); return; }
+    });
+    filtersForm.addEventListener("input", e => {
+      const t = e.target;
+      if(t.matches('input[type="number"]') && t.name !== "budget") autoApplyFilters(1000);
+      else if(t.name === "q") autoApplyFilters(900);
+      else if((t.id === "filterStateV2" || t.id === "filterGenV2") && t.value === "") autoApplyFilters(500);   // стёрли штат/поколение — снять фильтр
     });
     document.getElementById("activeFiltersV1")?.addEventListener("click", e => {
       const chip = e.target.closest(".afChipV1");
@@ -7343,7 +7367,7 @@ function alertable(lot){
         if(form.auctionDateFrom) form.auctionDateFrom.value = fmt(from);
         if(form.auctionDateTo) form.auctionDateTo.value = fmt(to);
         dq.closest(".dateQuickV2").querySelectorAll("button").forEach(b => b.classList.toggle("active", b === dq));
-        if(/^(yesterday|past)/.test(kind) && form.requestSubmit) form.requestSubmit();   // периоды архива применяются сразу
+        autoApplyFilters(200);   // с 22.12.2026 все быстрые даты применяются сразу
       }
       const leadButton = event.target.closest("[data-lead]");
       if(leadButton){
