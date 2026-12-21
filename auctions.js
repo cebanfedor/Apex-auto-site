@@ -3202,12 +3202,21 @@ function alertable(lot){
   // 22.12.2026 (Федор: «при любом выборе в фильтре сразу настраивалось, без «Применить/Показать»): любое изменение фильтра
   // (галочки, марка/модель, ползунки, годы/пробег/цена, даты, повреждения, штат, поколение, поиск) применяется само, с короткой паузой.
   // На телефоне фильтры живут в шторке — при авто-применении шторку НЕ закрываем (закрывает только кнопка «Показать»).
+  // Мгновенный отклик на действие пользователя (сортировка/фильтр): витрину сразу меняем на скелетоны, а готовый список — приглушаем,
+  // не дожидаясь 450 мс дебаунса и ответа сервера (иначе клик по сортировке выглядит так, будто «ничего не произошло»).
+  function instantListFeedback(){
+    const box = document.getElementById("auctionCards");
+    if(!box || state.tab === "favorites") return;
+    if(box.querySelector("[data-sc-slot]")) box.innerHTML = skeletonCards(6);
+    else box.classList.add("lotsRefreshingV1");
+  }
   let autoApplyTimer = null;
   function autoApplyFilters(delay){
     clearTimeout(autoApplyTimer);
     autoApplyTimer = setTimeout(() => {
       state.page = 1; state.displayPage = 1; exitDiscovery();
       state.keepDrawer = true;
+      instantListFeedback();
       $("#auctionFiltersForm").requestSubmit();
     }, delay == null ? 400 : delay);
   }
@@ -6962,7 +6971,7 @@ function alertable(lot){
         opt.classList.add("sortOptActiveV1");
         lbl.textContent = opt.textContent.trim();
         inp.value = val;
-        if(!silent){ exitDiscovery(); state.page = 1; state.displayPage = 1; loadLots(); }
+        if(!silent){ exitDiscovery(); state.page = 1; state.displayPage = 1; instantListFeedback(); loadLots(); }
       }
       const urlSort = new URLSearchParams(location.search).get("sort");
       if(urlSort) setSort(urlSort, true);
