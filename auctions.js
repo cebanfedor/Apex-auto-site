@@ -1629,7 +1629,7 @@ function alertable(lot){
 
   // «Текущий заход» (не история): запись того же дня/в будущем или собственная продажа этого же лота.
   // Ранние заходы ТОГО ЖЕ номера лота — это история (перекуп выставляет один номер десятки раз).
-  // Запрет экспорта (Федор 25.09.2026): 1) штат Гавайи (HI) — вывоз с острова в Молдову невозможен; 2) ЭЛЕКТРОМОБИЛЬ с повреждением/документом Water/Flood.
+  // Запрет экспорта (Федор 25.09.2026): 1) штат Гавайи (HI) — вывоз с острова в Молдову невозможен; 2) с 21.12.2026 — топляки (Water/Flood) откуда угодно и гибриды (HEV/mild/PHEV) со Storm Damage из США.
   // Водный транспорт (гидроциклы Copart — vehicle_type 11, IAAI watercraft — 12): расчёт «под ключ» для него не делаем (правил растаможки/доставки нет) — только заявка менеджеру
   function isWatercraft(lot){
     if(!lot) return false;
@@ -1641,18 +1641,20 @@ function alertable(lot){
     const loc = String(lot.location || "");
     if(/\(HI\)\s*$/i.test(loc) || /,\s*HI\b/i.test(loc) || /\b(hawaii|honolulu|kapolei|kahului|hilo|wailuku|lihue)\b/i.test(loc))
       return {kind:"hi", short:"Гавайи (HI)", long:"Штат Гавайи: вывоз автомобилей с островов невозможен, отправить такую машину в Молдову нельзя."};
+    // 21.12.2026 (Федор): 1) ТОПЛЯКИ не торгуем вообще, откуда бы машина ни была (США, Канада) — любой лот с Water/Flood;
+    // 2) гибрид / мягкий гибрид (mild) / plug-in гибрид — «опасный груз»: с повреждением Storm Damage вывоз из США запрещён.
+    // (Электромобиль после затопления раньше был отдельным правилом — теперь входит в «топляки».)
+    const dmgTxt = `${lot.damage || ""} ${lot.primaryDamage || ""} ${lot.secondaryDamage || ""} ${lot.document || ""}`;
+    if(/water|flood|затоп|утоп/i.test(dmgTxt))
+      return {kind:"flood", short:"затопленный автомобиль", long:"Автомобили после затопления (Water/Flood, «топляки») мы не выкупаем и не возим — ни из США, ни из Канады."};
     // 02.10.2026 (Федор: «почему решил что гибрид/plug-in нельзя экспортировать с Канады?!», Hyundai Tucson PHEV
-    // IAAI 12688403): сырой lot.fuel фида путает plug-in гибриды с электро (та же путаница, что и везде у fuel_id —
-    // см. «Тип силовой установки по VIN» в заметках) — у этого VIN fuel:"electric", а реальный тип по vPIC
-    // (lot.fuelKind, достовернее) — 5 (plug-in гибрид), есть обычный бензиновый двигатель 1.6 Turbo. Запрет
-    // экспорта должен бить ТОЛЬКО по настоящим BEV. Доверяем fuelKind, когда он определён; сырой текст — только
-    // как запасной вариант для лотов, где VIN ещё не разобран (fuelKind пуст).
-    const fuelKind = Number(lot.fuelKind);
-    const isElectric = Number.isFinite(fuelKind) && fuelKind > 0
-      ? fuelKind === 2
-      : (() => { const fuel = String(lot.fuel || ""); return /electric|электро/i.test(fuel) && !/hybrid|гибрид/i.test(fuel); })();
-    if(isElectric && /water|flood|затоп|утоп/i.test(`${lot.damage || ""} ${lot.primaryDamage || ""} ${lot.secondaryDamage || ""} ${lot.document || ""}`))
-      return {kind:"evwater", short:"электромобиль после затопления", long:"Электромобиль с повреждением водой (Water/Flood): такие автомобили запрещены к экспорту."};
+    // IAAI 12688403): сырой lot.fuel фида путает plug-in гибриды с электро — тип берём по VIN (lot.fuelKind, 3 гибрид ·
+    // 5 plug-in · fuelSrc 4 = mild-hybrid), сырой текст — только когда VIN ещё не разобран.
+    const fk = Number(lot.fuelKind);
+    const isHybridish = (fk === 3 || fk === 5 || Number(lot.fuelSrc) === 4)
+      || (!(fk > 0) && /hybrid|гибрид|phev|plug/i.test(`${lot.fuel || ""} ${lot.title || ""}`));
+    if(isHybridish && /storm|шторм/i.test(dmgTxt) && !findCanadaLocation(lot))
+      return {kind:"hybridstorm", short:"гибрид после шторма", long:"Гибрид (в т.ч. мягкий и plug-in) с повреждением Storm Damage относится к опасным грузам: вывоз из США запрещён."};
     return null;
   }
   const exportBanCard = lot => { const b = exportBan(lot); return b ? `<div class="dbExportBanV1">${dbIco(toneIcon("warn"))}<span>${L("Экспорт запрещён")} · ${L(b.short)}</span></div>` : ""; };
@@ -1862,7 +1864,7 @@ function alertable(lot){
             <ul class="dbSpecs">
               ${dbSpec("engine", escapeHtml(engineLine))}
               ${isWatercraft(lot) && !Number(lot.odometer) ? "" : dbSpec("odo", dbOdo(lot.odometerText))}
-              ${(() => { const eb = exportBan(lot), tag = `<em class="dbExpTagV1">${L("Экспорт запрещён")}</em>`; return `${dbSpec("damage", escapeHtml(ruDamage(lot.damage)) + (eb && eb.kind === "evwater" ? tag : ""))}
+              ${(() => { const eb = exportBan(lot), tag = `<em class="dbExpTagV1">${L("Экспорт запрещён")}</em>`; return `${dbSpec("damage", escapeHtml(ruDamage(lot.damage)) + (eb && eb.kind !== "hi" ? tag : ""))}
               ${dbSpec("doc", escapeHtml(docShort(lot.document)))}
               ${dbSpec("pin", escapeHtml(lotLocationText(lot)) + (eb && eb.kind === "hi" ? tag : ""))}`; })()}
             </ul>

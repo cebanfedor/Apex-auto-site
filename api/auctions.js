@@ -3947,7 +3947,7 @@ async function searchFromDb(query){
       else ands.push(legacyExpr.startsWith("or(") || legacyExpr.startsWith("and(") ? legacyExpr : `or(${legacyExpr})`);
     }
   }
-  // Без лотов, запрещённых к экспорту: Гавайи и электромобили после затопления (те же правила, что exportBan на клиенте)
+  // Без лотов, запрещённых к экспорту: Гавайи, топляки и гибриды со Storm Damage (те же правила, что exportBan на клиенте)
   if(query.get("noBan") === "1"){
     // 30.09.2026 (аудит кода): клиентский exportBan() ловит Гавайи ЕЩЁ и по названию города в строке
     // локации (Honolulu/Kapolei/Kahului/Hilo/Wailuku/Lihue — тот же regex, что в auctions.js), а этот
@@ -3956,15 +3956,13 @@ async function searchFromDb(query){
     // клиент на странице лота тут же помечает как запрещённый. location — только в payload (не флэт-колонка).
     ands.push("or(state_code.neq.hi,state_code.is.null)");
     for(const city of ["Hawaii", "Honolulu", "Kapolei", "Kahului", "Hilo", "Wailuku", "Lihue"]) ands.push(`payload->>location.not.ilike.*${city}*`);
-    // 02.10.2026 (Федор: «почему решил что гибрид/plug-in нельзя экспортировать?!», Hyundai Tucson PHEV
-    // IAAI 12688403): сырой fuel_id фида путает plug-in гибриды с электро (fuel_id=2 у лота, который по VIN —
-    // настоящий plug-in с бензиновым двигателем) — та же путаница, что чинили для fuel_x везде в проекте.
-    // «Электро» для бана должен определяться по fuel_x (vPIC), когда он уже проставлен; fuel_id — только
-    // запасной вариант для лотов, где fuel_x ещё null (зеркалит fuelKind-приоритет клиентского exportBan).
-    const notElectricExpr = fxOk
-      ? "or(fuel_x.neq.2,and(fuel_x.is.null,or(fuel_id.neq.2,fuel_id.is.null)))"
-      : "or(fuel_id.neq.2,fuel_id.is.null)";
-    ands.push(`or(${notElectricExpr},and(or(damage.is.null,damage.not.ilike.*water*),or(damage.is.null,damage.not.ilike.*flood*),or(document.is.null,document.not.ilike.*flood*)))`);
+    // 21.12.2026 (Федор): топляки не торгуем вообще (любая страна) + гибрид/мягкий гибрид/plug-in со Storm Damage — запрет вывоза из США.
+    // Зеркалит exportBan() на клиенте: тип по fuel_x (vPIC; 3 гибрид · 5 plug-in · fuel_src 4 = mild), пока null — fuel_id фида.
+    ands.push("or(damage.is.null,damage.not.ilike.*water*)", "or(damage.is.null,damage.not.ilike.*flood*)", "or(document.is.null,document.not.ilike.*flood*)");
+    const notHybridExpr = fxOk
+      ? "or(and(fuel_x.in.(1,2,4),or(fuel_src.is.null,fuel_src.neq.4)),and(fuel_x.is.null,or(fuel_id.is.null,fuel_id.neq.3)))"
+      : "or(fuel_id.is.null,fuel_id.neq.3)";
+    ands.push(`or(country.eq.ca,damage.is.null,damage.not.ilike.*storm*,${notHybridExpr})`);
   }
   // Статус лота (мультивыбор): 10 скоро торги · 3 в продаже · 4 на одобрении · 6 продан · 8 не продан
   const stIds = String(query.get("lotStatus") || "").replace(/[^0-9,]/g, "").split(",").filter(x => x && x !== "8");
