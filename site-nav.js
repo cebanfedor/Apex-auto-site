@@ -391,3 +391,21 @@
     }
   }catch(_){}
 })();
+
+/* 22.12.2026: CSP сайта запрещает inline-обработчики (onerror="this.remove()" у фото лотов, флагов и миниатюр не срабатывал —
+   вместо скрытия битой картинки показывался «сломанный» значок). Перехватываем error-события картинок на захвате и повторяем то, что
+   делал атрибут: this.remove() / parentNode.remove() / display:none. Атрибуты в разметке не трогаем. */
+(function(){
+  "use strict";
+  function fix(img){
+    var h = img.getAttribute && img.getAttribute("onerror");
+    if(!h) return;
+    if(/parentNode\.remove/.test(h)){ if(img.parentNode) img.parentNode.remove(); }
+    else if(/this\.remove/.test(h)) img.remove();
+    else if(/display/.test(h)) img.style.display = "none";
+  }
+  document.addEventListener("error", function(e){ var t = e.target; if(t && t.tagName === "IMG") fix(t); }, true);
+  document.addEventListener("DOMContentLoaded", function(){
+    var list = document.images; for(var i = 0; i < list.length; i++){ var im = list[i]; if(im.complete && im.naturalWidth === 0 && im.getAttribute("onerror")) fix(im); }
+  });
+})();

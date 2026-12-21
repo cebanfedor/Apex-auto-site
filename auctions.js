@@ -1307,9 +1307,9 @@ function alertable(lot){
 
   const DB_ICONS = {
     // молоток (ставка) и ценник (выкуп) — для бейджей цен как у DreamBid
-    gavel:'<path d="M14 4l6 6"/><path d="M10 8l6 6"/><path d="M3 21l8-8"/><path d="M12 6l-4 4 6 6 4-4z"/>',
+    gavel:'<path d="M12.6 3.9l7.5 7.5-3.6 3.6-7.5-7.5z"/><path d="M13.7 12.2L4.8 21.1"/><path d="M3.5 21.5h8"/>',
     tag:'<path d="M20.6 13.4L13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
-    engine:'<path d="M5 9h2l2-2h3v2h3l2 2h2v4h-2v2h-5l-2 2H9v-4H5z"/>',
+    engine:'<path d="M6.5 9h3l1-2h4l1 2h2.5v9h-11.5z"/><path d="M6.5 12H4v4h2.5M18 12h2.5v4H18M11 5.5h3"/>',
     odo:'<circle cx="12" cy="13" r="7"/><path d="M12 13l3.5-2.5M12 4v1M5 13H4M20 13h-1"/>',
     damage:'<path d="M14.5 5.6a3.4 3.4 0 0 0-.7 3.8L5 18l1 1 8.6-8.6a3.4 3.4 0 0 0 3.8-.7 3.4 3.4 0 0 0 .8-3.6l-2 2-1.8-1.8 2-2a3.4 3.4 0 0 0-1.7.5z"/>',
     doc:'<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',
@@ -1322,7 +1322,7 @@ function alertable(lot){
     q:'<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.6a2.4 2.4 0 1 1 3.3 2.2c-.8.4-1 .9-1 1.6M12 16v.5"/>',
     bell:'<path d="M6 9a6 6 0 1 1 12 0c0 5 2 6.5 2 7.5H4c0-1 2-2.5 2-7.5z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
     bellOff:'<path d="M6 9a6 6 0 0 1 9.4-4.9M18 9c0 5 2 6.5 2 7.5H7M10 20a2 2 0 0 0 4 0"/><path d="M4 4l16 16"/>',
-    star:'<path d="M12 4l2.3 4.9 5.2.7-3.8 3.7.9 5.2L12 16.7 7.4 18.2l.9-5.2L4.5 9.6l5.2-.7z"/>',
+    star:'<path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
     trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
     vin:'<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M6 10v4M9 10v4M12 10v4M15 10v4M18 10v4"/>',
     zoom:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4M11 8v6M8 11h6"/>',
@@ -3685,7 +3685,7 @@ function alertable(lot){
       </details>
       ${(() => { const dw = deliveryWindow(lot); return `<div class="calcEtaV1">${dbIco("calendar")}<span class="calcEtaLinesV1"><span>${L("Доставка")} <b>${dw.days}</b> ${L("дней")}</span><span>${L("Выдача в Кишинёве:")} <b>${dw.label}</b></span></span></div>`; })()}
       <div class="calcCtasV2">
-        <button class="dbBtnPrimary" type="button" data-lead="${escapeHtml(lot.id)}" data-bid="1">${L("Сделать ставку")}</button>
+        <button class="dbBtnPrimary" type="button" data-lead="${escapeHtml(lot.id)}"${isSold ? "" : ' data-bid="1"'}>${L(isSold ? "Подобрать похожую" : "Сделать ставку")}</button>
         <button class="dbBtnGhost" type="button" data-copy-calc>${L("Скопировать расчёт")}</button>
       </div>
       <div class="calcMsgRowV1">
