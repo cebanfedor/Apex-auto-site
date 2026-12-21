@@ -256,6 +256,7 @@ module.exports = async function(req, res){
     <nav class="auctionCrumbsV1" aria-label="breadcrumb"><span class="crumbRootV1"><a href="/">${escHtml(t.backHome)}</a> / <a href="/vin-check">${escHtml(L3("Проверка VIN", "Verificare VIN", "VIN check"))}</a> / </span><span class="crumbCurV1" data-no-i18n="true">VIN ${escHtml(vin)}</span></nav>
     <h1 data-no-i18n="true">${escHtml(h1)}</h1>
     <p class="vhLeadV1" data-no-i18n="true">${escHtml(leadSentence)}</p>
+    <p class="vhRmTopV1" data-no-i18n="true">${escHtml(L3("Это ваш автомобиль и страница не нужна?", "Aceasta este mașina dumneavoastră și nu doriți pagina?", "Is this your car and you want the page removed?"))} <a href="/vin-remove?vin=${vin}${lang !== "ru" ? "&lang=" + lang : ""}" rel="nofollow">${escHtml(L3("Удалить страницу", "Ștergeți pagina", "Delete this page"))}</a></p>
     <section id="vhAbroadV1" class="vhAbroadV1" data-vin="${escAttr(vin)}" data-no-i18n="true" hidden></section>
     ${photosHtml}
     ${factsTable}
@@ -310,7 +311,7 @@ module.exports = async function(req, res){
     .replace(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${escAttr(description)}">`)
     .replace(/<meta name="twitter:image"[^>]*>/, `<meta name="twitter:image" content="${escAttr(ogImage)}">`)
     .replace(`<section id="vinDetailV1" class="vinDetailV1"></section>`, `<section id="vinDetailV1" class="vinDetailV1">${bodyHtml}</section>`)
-    .replace("</head>", `${ld ? `<script type="application/ld+json">${safeJson(ld)}</script>\n` : ""}<script type="application/ld+json">${safeJson(faqLd)}</script>\n<script type="application/ld+json">${safeJson(crumbLd)}</script>\n<script src="/vin-abroad.js?v=v2" defer></script>\n<script type="application/json" id="ssrVinV1">${safeJson({vin, hasLot:!!lot})}</script>\n</head>`);
+    .replace("</head>", `${ld ? `<script type="application/ld+json">${safeJson(ld)}</script>\n` : ""}<script type="application/ld+json">${safeJson(faqLd)}</script>\n<script type="application/ld+json">${safeJson(crumbLd)}</script>\n<script src="/vin-abroad.js?v=v3" defer></script>\n<script type="application/json" id="ssrVinV1">${safeJson({vin, hasLot:!!lot})}</script>\n</head>`);
 
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, s-maxage=1800, max-age=120, stale-while-revalidate=86400");

@@ -5,8 +5,22 @@
   var sec = document.getElementById("vhAbroadV1");
   if(!sec) return;
   var vin = sec.getAttribute("data-vin") || "";
-  var lang = String(window.APEX_LANG || document.documentElement.lang || "ru").slice(0, 2).toLowerCase();
-  if(lang !== "ro" && lang !== "en") lang = "ru";
+  var pageLang = String(window.APEX_LANG || document.documentElement.lang || "ru").slice(0, 2).toLowerCase();
+  if(pageLang !== "ro" && pageLang !== "en") pageLang = "ru";
+  var lang = pageLang;
+  // 22.12.2026 (Федор: люди из Камеруна/Азербайджана пишут, а у них страница и готовое сообщение на румынском/русском):
+  // язык блока и текста сообщения — по СТРАНЕ посетителя, а не по языку страницы: Румыния → ro, русскоязычные страны → ru,
+  // все остальные → en. Ссылка в сообщении несёт ?lang=, чтобы превью (og:title/og:image) у Фёдора в чате было на том же языке.
+  var RU_C = {RU:1, BY:1, KZ:1, KG:1, UA:1}, RO_C = {RO:1};
+  function langFor(code){ return RO_C[code] ? "ro" : RU_C[code] ? "ru" : "en"; }
+  function pageHref(l){ return location.pathname + "?lang=" + l; }
+  function shareUrl(l){ return location.origin + location.pathname + (l === "ru" ? "" : "?lang=" + l); }
+  var SW = {
+    ru: function(l){ return "Эта страница также на русском: "; },
+    ro: function(l){ return "Pagina este disponibilă și în limba română: "; },
+    en: function(l){ return "This page is also available in English: "; }
+  };
+  var SWN = {ru:"Русский", ro:"Română", en:"English"};
   var WA = "37368832032", TG = "fedukusa";
 
   // Порты назначения, которые подсказываем по стране (только те, что Федор назвал: Клайпеда, Бремерхафен, Роттердам, Поти).
@@ -44,12 +58,13 @@
   function esc(s){ return String(s).replace(/[&<>"]/g, function(ch){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]; }); }
 
   function render(code){
+    lang = langFor(code);
     var name = "";
     try{ name = new Intl.DisplayNames([lang], {type:"region"}).of(code) || ""; }catch(e){}
     var t = T[lang];
     var key = PORT[code];
     var port = key ? PORT_NAME[key][lang] : "";
-    var text = t.msg(name, vin, location.origin + location.pathname);
+    var text = t.msg(name, vin, shareUrl(lang));
     var enc = encodeURIComponent(text);
     sec.innerHTML =
       "<b class=\"vhAbroadTitleV1\">" + esc(t.title()) + "</b>" +
@@ -57,7 +72,8 @@
       "<div class=\"vhAbroadBtnsV1\">" +
         "<a class=\"vhAbroadWaV1\" target=\"_blank\" rel=\"noopener\" href=\"https://api.whatsapp.com/send?phone=" + WA + "&text=" + enc + "\">" + t.wa + "</a>" +
         "<a class=\"vhAbroadTgV1\" target=\"_blank\" rel=\"noopener\" href=\"https://t.me/" + TG + "?text=" + enc + "\">" + t.tg + "</a>" +
-      "</div>";
+      "</div>" +
+      (lang !== pageLang ? "<p class=\"vhAbroadLangV1\">" + esc(SW[lang]()) + "<a href=\"" + esc(pageHref(lang)) + "\">" + SWN[lang] + "</a></p>" : "");
     sec.hidden = false;
   }
 
