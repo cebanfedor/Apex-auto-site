@@ -65,7 +65,10 @@ module.exports = async function(req, res){
   // скриптом уже в браузере), и румыноязычные запросы шли мимо.
   const langQ = String(req.query.lang || "").toLowerCase();
   const lang = langQ.startsWith("ro") ? "ro" : langQ.startsWith("en") ? "en" : "ru";
-  const baseUrl = `https://apexauto.md/auctions/${slug}`;
+  // 22.12.2026 (Федор: «по VIN из Google человек должен попадать на такую же страницу машины, как из каталога»):
+  // /vin/<VIN> отдаёт ТУ ЖЕ страницу лота (api/vin-page.js вызывает этот обработчик с req.vinMode), но под своим адресом.
+  const vinMode = req.vinMode ? String(req.vinMode).replace(/[^A-Z0-9]/gi, "").toUpperCase() : "";
+  const baseUrl = vinMode ? `https://apexauto.md/vin/${vinMode}` : `https://apexauto.md/auctions/${slug}`;
   const ogUrl = lang === "ru" ? baseUrl : `${baseUrl}?lang=${lang}`;
   const TXT = {
     ru:{t:"Аукционы Copart и IAAI — каталог авто из США | Apex Auto",
@@ -105,6 +108,12 @@ module.exports = async function(req, res){
           const f0 = ogLot.facts(lot, lang);
           if(f0.sold && f0.price) ogTitle = `${plainTitle} — ${f0.t.sold} ${f0.price}, ${match[1].toUpperCase()} ${TXT.lot} ${match[2]} | Apex Auto`;
         }catch(_){}
+        if(vinMode){
+          // как у прежней VIN-страницы: VIN в начале, а для проданной — цена продажи
+          let sp = "";
+          try{ const f1 = ogLot.facts(lot, lang); if(f1.sold && f1.price) sp = `: ${f1.t.sold} ${f1.price}`; }catch(_){}
+          ogTitle = `VIN ${vinMode} — ${plainTitle}${sp} | Apex Auto`;
+        }
         ogDesc = ogLot.description(lot, lang);
         // Своя картинка-карточка (фото + название + цена + бренд), а не сырое фото аукциона
         ogImage = lot.id ? `https://apexauto.md/og/lot/${lot.id}?v=5${lang === "ru" ? "" : "&lang=" + lang}` : (lot.image || ogImage);
@@ -119,7 +128,8 @@ module.exports = async function(req, res){
   }
 
   // Канонический адрес со ссылкой-описанием (название + VIN): старые ссылки /auctions/iaai-123 ведём на него 301-м
-  if(lot && lot.lot && lot.auction){
+  if(vinMode && !lot) return "fallback";   // лота не загрузили — vin-page покажет прежнюю страницу истории
+  if(!vinMode && lot && lot.lot && lot.auction){
     const pretty = lotSlug(lot);
     if(pretty && slug !== pretty && req.query.debug !== "1"){
       res.setHeader("Cache-Control", "public, s-maxage=3600, max-age=300");
@@ -164,6 +174,16 @@ module.exports = async function(req, res){
 
   // Вшиваем нормализованный лот: фронт рендерит без второго запроса к API.
   // </script> внутри JSON экранируем, чтобы не разорвать тег.
+  if(vinMode){
+    const vslug = lot && lot.auction && lot.lot ? lotSlug(lot) : slug;
+    html = html.replace("</head>", `<meta name="apex-lot-slug" content="${escapeAttr(vslug)}">\n</head>`);
+    const L3v = (ru, ro, en) => lang === "ro" ? ro : lang === "en" ? en : ru;
+    const rmHref = `/vin-remove?vin=${vinMode}${lang !== "ru" ? "&lang=" + lang : ""}`;
+    const top = `<section id="vhAbroadV1" class="vhAbroadV1" data-vin="${escapeAttr(vinMode)}" data-no-i18n="true" hidden></section>\n    <p class="vhRmTopV1" data-no-i18n="true">${escapeHtml(L3v("Это ваш автомобиль и страница не нужна?", "Aceasta este mașina dumneavoastră și nu doriți pagina?", "Is this your car and you want the page removed?"))} <a href="${escapeAttr(rmHref)}" rel="nofollow">${escapeHtml(L3v("Удалить страницу", "Ștergeți pagina", "Delete this page"))}</a></p>\n    `;
+    html = html.replace('<section id="auctionDetail"', () => top + '<section id="auctionDetail"');
+    html = html.replace("</body>", () => `<script src="/vin-abroad.js?v=v3" defer></script>\n</body>`);
+  }
+
   if(lot){
     const json = JSON.stringify(lot).replace(/</g, "\\u003c");
     // type=application/json — блок данных, а не исполняемый скрипт: его не режет CSP

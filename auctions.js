@@ -3337,7 +3337,10 @@ function alertable(lot){
     }
   }
 
+  // /vin/<VIN> — та же страница лота под адресом VIN (22.12.2026): слаг лота лежит в <meta name="apex-lot-slug">
+  function isVinPageV1(){ return /^\/vin\/[A-Za-z0-9]{11,17}\/?$/.test(location.pathname); }
   function currentSlug(){
+    if(isVinPageV1()){ const m = document.querySelector('meta[name="apex-lot-slug"]'); return m ? m.getAttribute("content") : null; }
     const match = location.pathname.match(/^\/auctions\/([^/?#]+)/);
     return match ? decodeURIComponent(match[1]) : new URLSearchParams(location.search).get("slug");
   }
@@ -3349,6 +3352,7 @@ function alertable(lot){
   }
 
   function setSeo(lot){
+    if(isVinPageV1()) return;   // на /vin/<VIN> заголовок, описание и canonical уже выставил сервер — не затираем
     const title = `${lotTitle(lot)} — ${lot.auction.toUpperCase()} Lot ${lot.lot} | ApexAuto`;
     let description = `Лот ${lot.auction.toUpperCase()} ${lot.lot}: ${lotTitle(lot)}, VIN ${lot.vin || "не указан"}, пробег ${lot.odometerText || "не указан"}, повреждение ${lot.damage || "не указано"}, дата торгов ${dateText(lot.auctionDate)}.`;
     {
@@ -5211,7 +5215,7 @@ function alertable(lot){
     // Keep the address bar shareable: VIN/lot search renders the detail in place,
     // so push the canonical /auctions/<auction>-<lot> URL if we're not on it yet.
     try{
-      if(lot && lot.auction && lot.lot){
+      if(lot && lot.auction && lot.lot && !isVinPageV1()){
         const href = detailHref(lot);
         // тот же лот, отличается только «хвост» ссылки (название/VIN) — заменяем адрес, а не плодим записи в истории
         const sameLot = decodeURIComponent(location.pathname).startsWith(`/auctions/${lot.auction}-${lot.lot}`);

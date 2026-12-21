@@ -156,6 +156,20 @@ module.exports = async function(req, res){
   }
 
   const lot = archive.lot || null;
+  // 22.12.2026: по VIN открываем ту же страницу машины, что и из каталога (api/lot-page.js, режим vinMode).
+  // Прежняя страница истории — запасной вариант (нет лота / лот не загрузился / ?legacy=1).
+  if(lot && lot.auction && lot.lot && req.query.legacy !== "1"){
+    try{
+      const pretty = lotSlug(lot);
+      if(pretty){
+        const r2 = Object.create(req);
+        r2.query = {...req.query, slug:pretty, lang:lang === "ru" ? "" : lang};
+        r2.vinMode = vin;
+        const done = await require("./lot-page")(r2, res);
+        if(done !== "fallback") return;
+      }
+    }catch(e){ if(res.headersSent) return; }
+  }
   let extra = {turnkey:null, market:null, similar:[]};
   if(lot){ try{ extra = await require("../server/vin-extra").gather(req, lot, vin); }catch(e){ /* дополнительные блоки — best-effort */ } }
   const history = archive.history || [];
