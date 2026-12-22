@@ -84,3 +84,14 @@ test("computePort: Роттердам из NJ — море 850, растамож
   assert.strictEqual(calc.computePort({lotPrice:10000, dest:"rotterdam", location:loc, customs:false}).customs, null);
   assert.strictEqual(calc.computePort({lotPrice:10000, dest:"poti", location:loc}).customs, null);
 });
+
+test("Канада → порты ЕС: себестоимость 950/750/750 + наша математика (+300, надбавки за тип, округление до 5)", () => {
+  assert.strictEqual(calc.destSeaCaFor("klaipeda", "sedan", "gasoline", 12000), 1250);
+  assert.strictEqual(calc.destSeaCaFor("rotterdam", "sedan", "gasoline", 12000), 1050);
+  assert.strictEqual(calc.destSeaCaFor("bremerhaven", "sedan", "gasoline", 12000), 1050);
+  assert.strictEqual(calc.destSeaCaFor("rotterdam", "crossover", "gasoline", 12000), 1050 + 150);
+  assert.strictEqual(calc.destSeaCaFor("rotterdam", "suv", "hybrid", 12000), 1050 + 300 + 150);
+  assert.strictEqual(calc.destSeaCaFor("rotterdam", "sedan", "gasoline", 60000), 1050 + 700);
+  assert.strictEqual(calc.destSeaCaFor("poti", "sedan", "gasoline", 12000), null);   // цены Канада → Поти пока нет
+  assert.strictEqual(calc.destSeaCaFor("klaipeda", "moto", "gasoline", 3000), null);
+});

@@ -1194,8 +1194,8 @@ function alertable(lot){
     let c;
     if(caLoc){
       const b = calcCanadaLotTotal(lot, {...options, dest:undefined, paymentFee:false}, caLoc);
-      const seaKnown = info.key === "klaipeda";   // канадский расчёт уже включает море Монреаль → Клайпеда
-      const sea = seaKnown ? b.ocean : null;
+      // Канада → порты ЕС (Клайпеда 950, Роттердам 750, Бремерхафен 750 = себестоимость) + наша математика (+$300, надбавки за тип) — ApexCalc.destSeaCaFor
+      const sea = window.ApexCalc.destSeaCaFor ? window.ApexCalc.destSeaCaFor(info.key, b.kind, b.green ? "hybrid" : "gasoline", b.bid, lot.make, lot.model, lot.title) : null;
       const known = b.bid + b.auctionFee + b.dispatch + b.bankFee + b.keeper + b.canadaFee + b.insurance + b.exportDocs + b.service + (sea || 0);
       c = {isPort:true, isCaPort:true, destInfo:info, bid:b.bid, bidCad:b.bidCad, cadUsd:b.cadUsd, auctionFee:b.auctionFee, dispatch:b.dispatch, bankFee:b.bankFee, canadaFee:b.canadaFee, keeper:b.keeper,
         insurance:b.insurance, exportDocs:b.exportDocs, service:b.service, sea, seaAsk:sea == null, total:Math.round(known), kind:b.kind, green:b.green, usdMdl, eurMdl,

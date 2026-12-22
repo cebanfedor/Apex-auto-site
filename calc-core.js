@@ -509,6 +509,14 @@
     if(["hybrid","phev","electric"].includes(fuel)) add += 150;
     return add;
   }
+  // Канада → порты ЕС (Федор 24.12.2026): себестоимость моря за седан; дальше та же «наша математика», что и у США (+$300, надбавки за тип, округление до 5).
+  const DEST_SEA_CA = {klaipeda:950, rotterdam:750, bremerhaven:750};
+  function destSeaCaFor(dest, type, fuel, lotPrice, make, model, title){
+    const base = Number(DEST_SEA_CA[dest]);
+    if(!(base > 0)) return null;
+    if(type==="moto"||type==="atv"||type==="jetski"||type==="boat"||type==="vanLarge") return null;
+    return Math.round((base + SEA_MARGIN) / 5) * 5 + destSurcharge(type, fuel, lotPrice, make, model, title);
+  }
   /** Море до порта назначения; null — цены ещё нет (показываем «по запросу»). */
   function destSeaFor(dest, type, fuel, usPort, lotPrice, make, model, title){
     const table = DEST_SEA[dest];
@@ -578,6 +586,6 @@
 
   return {
     compute, auctionFeeFor, companyFeeFor, insuranceFor, paymentFeeFor, customsMdl, computeCanada, findCanadaLocation, nearestCanadaLocation, canadaPoint,
-    landShippingFor, seaShippingFor, computePort, destSeaFor, destSurcharge, destCustomsFor, isBigForSea, destPortInfo, DEST_PORTS, DEST_SEA, DEST_CONTAINER, DEST_CUSTOMS, bodyClassForModel, isMinivan, powerSportKind, waterKind, isPluginHybrid, SEA, EV_BANDS, defaultCurbKg, CUSTOMS_YEAR, setCustomsRules, getCustomsRules, VERSION: "core-v27"
+    landShippingFor, seaShippingFor, computePort, destSeaFor, destSeaCaFor, DEST_SEA_CA, destSurcharge, destCustomsFor, isBigForSea, destPortInfo, DEST_PORTS, DEST_SEA, DEST_CONTAINER, DEST_CUSTOMS, bodyClassForModel, isMinivan, powerSportKind, waterKind, isPluginHybrid, SEA, EV_BANDS, defaultCurbKg, CUSTOMS_YEAR, setCustomsRules, getCustomsRules, VERSION: "core-v27"
   };
 });
