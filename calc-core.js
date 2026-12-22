@@ -463,18 +463,13 @@
   // Как добавить цену: DEST_SEA.poti = {nj:2900, savannah:2900, houston:3100, la:3600} — цена моря за седан от порта США; надбавки за тип и топливо
   // (кроссовер +100, внедорожник +300, минивен +400, пикап/бус +500, гибрид/электро +100) берутся те же, что в seaShippingFor.
   // Порты: group — «eu» Европа, «cau» Кавказ, «me» Ближний Восток, «af» Африка. Растаможки Молдовы, акцизов, брокера и «оплаты в MDL» здесь нет.
+  // 24.12.2026 (Федор): в списке только порты, где есть цены. Антверпен, Гдыня, Акаба, Джебель-Али, Тема, Лагос убраны — вернуть, когда появятся цены.
   const DEST_PORTS = [
     {key:"klaipeda", label:"Клайпеда", country:"Литва",           group:"eu"},
     {key:"bremerhaven", label:"Бремерхафен", country:"Германия",  group:"eu"},
     {key:"rotterdam", label:"Роттердам", country:"Нидерланды",    group:"eu"},
-    {key:"antwerp", label:"Антверпен", country:"Бельгия",         group:"eu"},
-    {key:"gdynia", label:"Гдыня", country:"Польша",               group:"eu"},
     {key:"constanta", label:"Констанца", country:"Румыния",       group:"eu"},
-    {key:"poti", label:"Поти", country:"Грузия",                  group:"cau"},
-    {key:"aqaba", label:"Акаба", country:"Иордания",              group:"me"},
-    {key:"jebelali", label:"Джебель-Али", country:"ОАЭ",          group:"me"},
-    {key:"tema", label:"Тема", country:"Гана",                    group:"af"},
-    {key:"lagos", label:"Лагос (Апапа)", country:"Нигерия",        group:"af"}
+    {key:"poti", label:"Поти", country:"Грузия",                  group:"cau"}
   ];
   // ---- Цены моря (24.12.2026, Федор): форвардер даёт цену за 40' КОНТЕЙНЕР на 4 авто от четырёх портов США (NY→nj, GA→savannah, TX→houston, CA→la).
   // Себестоимость за машину = контейнер ÷ 4. + $300 надбавка Федора (SEA_MARGIN) к морю — ОТДЕЛЬНО от обычной комиссии Apex (строка «Комиссия», companyFeeFor).

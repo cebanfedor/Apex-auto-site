@@ -6,12 +6,11 @@ const calc = require("../calc-core.js");
 const loc = {autoPort:"nj", landPrice:400};
 
 test("порт без цены моря: sea=null, totalUsd=null, известная часть считается", () => {
-  const r = calc.computePort({lotPrice:10000, dest:"antwerp", location:loc});
+  const r = calc.computePort({lotPrice:10000, dest:"__noprice", location:loc});
   assert.strictEqual(r.sea, null);
   assert.strictEqual(r.customs, null);
   assert.strictEqual(r.totalUsd, null);
   assert.ok(r.knownUsd > 10000);
-  assert.strictEqual(r.dest.label, "Антверпен");
 });
 
 test("порт с ценой моря: надбавки за тип и топливо (правила Федора 24.12.2026)", () => {
@@ -104,4 +103,8 @@ test("Канада → порты ЕС: себестоимость 950/750/750 +
   assert.strictEqual(calc.destSeaCaFor("poti", "pickup", "gasoline", 60000), 1800 + 700);
   assert.strictEqual(calc.destSeaCaFor("poti", "moto", "gasoline", 3000), 800);
   assert.strictEqual(calc.destSeaCaFor("poti", "atv", "gasoline", 3000), 800);
+});
+
+test("в списке портов только те, где есть цены (Федор 24.12.2026)", () => {
+  assert.deepStrictEqual(calc.DEST_PORTS.map(p => p.key), ["klaipeda", "bremerhaven", "rotterdam", "constanta", "poti"]);
 });
