@@ -506,7 +506,7 @@
   }
   // Канада → порты ЕС (Федор 24.12.2026): себестоимость моря за седан; дальше та же «наша математика», что и у США (+$300, надбавки за тип, округление до 5).
   // Поти: Монреаль → Поти, 4 авто в контейнере (SUV/седан 900; 3 авто — 1250, не берём), пикап 1500, мото/квадро 500.
-  const DEST_SEA_CA = {klaipeda:{sedan:950}, rotterdam:{sedan:750}, bremerhaven:{sedan:750}, poti:{sedan:900, pickup:1500, moto:500, atv:500}};
+  const DEST_SEA_CA = {klaipeda:{sedan:950}, rotterdam:{sedan:950}, bremerhaven:{sedan:950}, poti:{sedan:900, pickup:1500, moto:500, atv:500}};
   function destSeaCaFor(dest, type, fuel, lotPrice, make, model, title){
     const t = DEST_SEA_CA[dest]; if(!t) return null;
     const isPickup = type==="pickup"||type==="pickupLarge"||type==="pickupOversized";

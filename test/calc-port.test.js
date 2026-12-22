@@ -89,11 +89,11 @@ test("computePort: Роттердам из NJ — море 850, растамож
 
 test("Канада → порты ЕС: себестоимость 950/750/750 + наша математика (+300, надбавки за тип, округление до 5)", () => {
   assert.strictEqual(calc.destSeaCaFor("klaipeda", "sedan", "gasoline", 12000), 1250);
-  assert.strictEqual(calc.destSeaCaFor("rotterdam", "sedan", "gasoline", 12000), 1050);
-  assert.strictEqual(calc.destSeaCaFor("bremerhaven", "sedan", "gasoline", 12000), 1050);
-  assert.strictEqual(calc.destSeaCaFor("rotterdam", "crossover", "gasoline", 12000), 1050 + 150);
-  assert.strictEqual(calc.destSeaCaFor("rotterdam", "suv", "hybrid", 12000), 1050 + 300 + 150);
-  assert.strictEqual(calc.destSeaCaFor("rotterdam", "sedan", "gasoline", 60000), 1050 + 700);
+  assert.strictEqual(calc.destSeaCaFor("rotterdam", "sedan", "gasoline", 12000), 1250);
+  assert.strictEqual(calc.destSeaCaFor("bremerhaven", "sedan", "gasoline", 12000), 1250);
+  assert.strictEqual(calc.destSeaCaFor("rotterdam", "crossover", "gasoline", 12000), 1250 + 150);
+  assert.strictEqual(calc.destSeaCaFor("rotterdam", "suv", "hybrid", 12000), 1250 + 300 + 150);
+  assert.strictEqual(calc.destSeaCaFor("rotterdam", "sedan", "gasoline", 60000), 1250 + 700);
   assert.strictEqual(calc.destSeaCaFor("antwerp", "sedan", "gasoline", 12000), null);   // цены нет
   assert.strictEqual(calc.destSeaCaFor("klaipeda", "moto", "gasoline", 3000), null);   // мото в Клайпеду — нет цены
   // Поти (Монреаль): 4 авто в контейнере — 900, пикап 1500, мото/квадро 500; + $300
