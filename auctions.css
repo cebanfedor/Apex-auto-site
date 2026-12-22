@@ -2788,3 +2788,21 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 .vhAbroadBtnsV1 a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 20px; border-radius:11px; font-weight:700; font-size:14px; color:#fff; }
 .vhAbroadWaV1 { background:#1faa59; }
 .vhAbroadTgV1 { background:#2a8fd0; }
+
+/* 22.12.2026 (Федор: «этот блок очень большой»): расчёт «сколько стоит привезти» на странице лота — свёрнут в одну строку с итогом, таблица раскрывается по клику
+   (текст остаётся в HTML — для поисковиков и AI-ботов ничего не меняется); вопросы и абзац плотнее. */
+.vhTkDetV1 { margin:8px 0 12px; border:1px solid var(--aLine); border-radius:12px; background:var(--aSurf); overflow:hidden; }
+.vhTkDetV1 > summary { display:flex; align-items:center; gap:10px; padding:11px 14px; cursor:pointer; list-style:none; font-size:14.5px; }
+.vhTkDetV1 > summary::-webkit-details-marker { display:none; }
+.vhTkDetV1 .vhTkSumL { color:var(--aMuted); font-weight:600; }
+.vhTkDetV1 > summary b { font-size:17px; }
+.vhTkDetV1 .vhTkSumR { margin-left:auto; color:var(--aMuted); font-size:13px; font-weight:600; white-space:nowrap; }
+.vhTkDetV1 .vhTkSumR::after { content:" ▾"; }
+.vhTkDetV1[open] .vhTkSumR::after { content:" ▴"; }
+.vhTkDetV1 table.vhFactsTblV1 { margin:0; border:0; border-top:1px solid var(--aLine2); border-radius:0; max-width:none; }
+.vhTkDetV1 table.vhFactsTblV1 th, .vhTkDetV1 table.vhFactsTblV1 td { padding:8px 14px; }
+.lotSeoV1 .vhFaqV1 details { padding:10px 14px; margin-bottom:6px; }
+.lotSeoV1 .vhFaqV1 summary { font-size:14.5px; }
+.lotSeoV1 .vhColV1 > p { font-size:13.5px; margin-bottom:6px; }
+@media (min-width:1000px) { .lotSeoV1 .vhFaqColV1 { grid-column:auto; } }
+@media (max-width:640px) { .vhTkDetV1 .vhTkSumR { display:none; } }
