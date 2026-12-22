@@ -3333,7 +3333,18 @@ function alertable(lot){
         // Keep showing existing cards if we have them; just flag the error
         if(!state.items.length){
           $("#auctionResultCount").textContent = "—";
-          setMessage("Сервис временно недоступен. Попробуйте обновить страницу через минуту.");
+          // 22.12.2026 (проход на телефоне): под сообщением оставались «скелетоны» выдачи и не было кнопки — убираем заглушки, даём «Повторить»,
+          // и сами пробуем ещё до 3 раз с паузой 20 с (сервер просит retry-after: 20)
+          try{ $("#auctionCards").innerHTML = ""; }catch(_){}
+          setMessage("Сервис временно недоступен. Попробуйте ещё раз через минуту.");
+          try{
+            const box = $("#auctionMessage"), btn = document.createElement("button");
+            btn.type = "button"; btn.className = "atBtnV1"; btn.style.cssText = "display:block;margin:10px auto 0"; btn.textContent = L("Повторить");
+            btn.addEventListener("click", () => { setMessage(""); loadLots(); });
+            box.appendChild(btn);
+          }catch(_){}
+          state._errRetries = (state._errRetries || 0) + 1;
+          if(state._errRetries <= 3) setTimeout(() => { if(!state.items.length && !state.loading && reqId === state.loadSeq) loadLots({_retry:true, append}); }, 20000);
         }else{
           setMessage("Не удалось обновить данные. Показаны последние загруженные лоты.");
         }
@@ -3632,7 +3643,7 @@ function alertable(lot){
       })()}
       <div class="calcStepperV2">
         <button type="button" data-bid-step="-1" aria-label="Уменьшить ставку">−</button>
-        <input id="lotBidInput" data-calc-input type="number" min="0" step="100" value="${escapeHtml(initialBid || "")}" placeholder="${isCa ? "Ваша ставка, CAD" : "Ваша ставка, $"}">
+        <input id="lotBidInput" data-calc-input type="number" min="0" step="1" value="${escapeHtml(initialBid || "")}" placeholder="${isCa ? "Ваша ставка, CAD" : "Ваша ставка, $"}">
         <button type="button" data-bid-step="1" aria-label="Увеличить ставку">+</button>
       </div>
       <div class="calcOptsV2">
@@ -3661,7 +3672,7 @@ function alertable(lot){
           </label>
           <label class="calcOptColV1" id="lotCalcEvMassRow"${fuelVal === "electric" && rulesNow() === "2027" ? "" : " hidden"} title="${L("С 2027 года акциз на электро считается по массе без нагрузки — чем тяжелее, тем дороже.")}">
             <span>${L("Масса, кг")}</span>
-            <input id="lotCalcEvMass" data-calc-input class="calcSelectV2" type="number" inputmode="numeric" min="700" max="5000" step="10" placeholder="${defaultEvKg(kind)}">
+            <input id="lotCalcEvMass" data-calc-input class="calcSelectV2" type="number" inputmode="numeric" min="700" max="5000" step="1" placeholder="${defaultEvKg(kind)}">
           </label>
           <label class="calcOptColV1">
             <span>Год</span>

@@ -1188,7 +1188,7 @@
     h += '</ul>';
     // Растаможка всегда по правилам 2027 (авто приедут уже в 2027) — переключателя 2026/2027 здесь нет, только пометка
     h += '<div class="kc__tools"><p class="kc__rulesnote">' + ico('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>', "h-4 w-4") + '<span>' + esc(T("Расчёт таможни по правилам 2027")) + '</span></p>';
-    if(q.isEv) h += '<label class="kc__mass"><span>' + esc(T("Масса авто, кг")) + '</span><input type="number" inputmode="numeric" min="500" max="6000" step="10" data-kc-kg placeholder="' + (q.customs && q.customs.kg ? q.customs.kg : "") + '" value="' + esc(kc.kg) + '"></label>';
+    if(q.isEv) h += '<label class="kc__mass"><span>' + esc(T("Масса авто, кг")) + '</span><input type="number" inputmode="numeric" min="500" max="6000" step="1" data-kc-kg placeholder="' + (q.customs && q.customs.kg ? q.customs.kg : "") + '" value="' + esc(kc.kg) + '"></label>';
     h += '</div></section>';
     // --- итог ---
     h += '<div class="kc__total"><span>' + esc(T("Итого под ключ")) + kcTip(esc(T("Итого под ключ в Кишинёве") + ", " + T("с таможней, все 3 платежа") + ". " + T("Расчёт ориентировочный, окончательная сумма — после подтверждения заказа."))) + '</span><b class="num" data-no-i18n="true">≈ ' + kcUsd(q.totalUsd) + '</b></div>';
@@ -1344,7 +1344,7 @@
     h += kcRow("Комиссия Apex Auto", kcUsd(r.service));
     h += '</ul>';
     h += '<div class="kc__tools"><p class="kc__rulesnote">' + ico('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>', "h-4 w-4") + '<span>' + esc(T("Расчёт таможни по правилам 2027")) + '</span></p>';
-    if(q.isEv) h += '<label class="kc__mass"><span>' + esc(T("Масса авто, кг")) + '</span><input type="number" inputmode="numeric" min="500" max="6000" step="10" data-kc-kg placeholder="' + (r.customs && r.customs.kg ? r.customs.kg : "") + '" value="' + esc(kc.kg) + '"></label>';
+    if(q.isEv) h += '<label class="kc__mass"><span>' + esc(T("Масса авто, кг")) + '</span><input type="number" inputmode="numeric" min="500" max="6000" step="1" data-kc-kg placeholder="' + (r.customs && r.customs.kg ? r.customs.kg : "") + '" value="' + esc(kc.kg) + '"></label>';
     h += '</div></section>';
     h += '<div class="kc__total"><span>' + esc(T("Итого под ключ")) + kcTip(esc(T("Итого под ключ в Кишинёве") + ", " + T("с таможней") + ". " + T("Расчёт ориентировочный, окончательная сумма — после подтверждения заказа."))) + '</span><b class="num" data-no-i18n="true">≈ ' + kcUsd(q.totalUsd) + '</b></div>';
     h += '<p class="kc__sub num" data-no-i18n="true">≈ ' + kcEur(q.totalEur) + " · " + kcMdl(q.totalMdl) + '</p>';
