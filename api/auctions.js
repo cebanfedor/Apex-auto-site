@@ -7983,7 +7983,7 @@ const handlerInner = async function handler(request, response){
   // изменении этой логики.
   const SEARCH_CACHE_VER = "46";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
   const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g65" : "";   // g65: Buy Now по истории VIN → лот продан; g64: Timed закрыт со ставкой ≥ резерва при будущей дате основного аукциона → продан на Timed; g63: тип торгов on_approval → подпись «На утверждении»; g62: bidUpdatedAt у лота; g61: Timed — финал не поднимается до резерва в пределах допуска $50–200; g60: прошлая продажа без цены — цена из закрывающего раунда, история по VIN у лота из базы; g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
-  const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + GEN_CACHE_SALT;
+  const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + (action === "showcase" ? "|scv2" : "") + GEN_CACHE_SALT;
   if(freshMode && Date.now() - (freshStamp.get(key) || 0) < FRESH_MIN_MS) freshMode = false;
   const cached = getCached(key);
   if(cached && !freshMode && !detailCacheStale(cached)){
@@ -8973,7 +8973,9 @@ const handlerInner = async function handler(request, response){
         return zones.length > 0 && zones.every(z => COSMETIC.test(z));
       };
       const NOT_CAR = /bike|motorcycle|moped|scooter|atv|quad|snowmobile|watercraft|jet ?ski|trailer/i;
-      const cheapOk = it => it && it.image && Number(it.year) >= 2020
+      // 24.12.2026: лоты с прошедшей датой торгов («15 окт», «25 нояб» в «активных») на витрину не берём — это зависшие записи, не свежие лоты
+      const notStale = it => { const t = Date.parse(it && it.auctionDate || ""); return !Number.isFinite(t) || t >= Date.now() - 30 * 60e3; };
+      const cheapOk = it => it && it.image && Number(it.year) >= 2020 && notStale(it)
         && String(it.condition || "").toLowerCase() === "run_and_drives"
         && cosmeticOnly(it)
         && repairOk(it)
@@ -8999,7 +9001,7 @@ const handlerInner = async function handler(request, response){
         // без бензина и с жёстким отсечением перекупа (см. ниже) на витрине часто оставалась 1 машина.
         const bases = [{fuel:"3"}, {fuel:"2"}, {fuel:"4"}, {make:"16"}];
         const rawLists = await Promise.all(bases.map(b =>
-          fetchSearch(shim({ ...b, yearFrom:"2020", per_page:"150", auction:"all" })).then(r => r.items || []).catch(() => [])
+          fetchSearch(shim({ ...b, yearFrom:"2020", per_page:"150", auction:"all", smart:"1" }))   // smart=1 — БД сразу отсекает помеченных перекупов (resale 1/2).then(r => r.items || []).catch(() => [])
         ));
         if(dbg) dbg.raw = rawLists.map(l => l.length);
         const lists = rawLists.map(l => l.filter(cheapOk).sort((a, b) => score(a) - score(b)));
@@ -9036,13 +9038,15 @@ const handlerInner = async function handler(request, response){
           const wave = await Promise.all(cand.slice(i, i + 12).map(it =>
             fetchDetail(shim({ auction: it.auction, lot: it.lot }))
               .then(d => attachVinHistory(d))                 // история ПО VIN, не по номеру лота
-              .then(d => ({ it, c: classify(d.priceHistory) }))
+              .then(d => ({ it, c: classify(d.priceHistory), resale: resaleLevel(d, it.lot, it.auctionDate || d.auctionDate) }))
               .catch(() => null)
           ));
           for(const r of wave){
             detailChecked++;
             if(!r){ detailFailed++; continue; }
-            if(r.c.sold){ soldOut++; thirdTier.push(r.it); continue; }   // уже продавалась — запасной пул
+            // 24.12.2026 (Федор: «я просил, чтобы тут не были перекупские машины»): перекуп (уже продавалась / менялся номер лота у не-страховой) — НЕ показываем вообще,
+            // запасной пул из них убран (28.09 он был добавлен против схлопывания витрины, но показывал именно перекупов).
+            if(r.c.sold || r.resale > 0){ soldOut++; continue; }
             (r.c.first ? firstTier : secondTier).push(r.it);
           }
         }
@@ -9050,7 +9054,7 @@ const handlerInner = async function handler(request, response){
         // Итоговый пул: свежие (firstTier+secondTier) впереди, перекуп — только чтобы добрать до 24,
         // если свежих не хватает. Внутри каждой группы — по минимальному ремонту/году/пробегу.
         const bySc = arr => arr.sort((a, b) => score(a) - score(b));
-        const items = bySc(firstTier.concat(secondTier)).concat(bySc(thirdTier)).slice(0, 24);
+        const items = bySc(firstTier.concat(secondTier)).slice(0, 24);
         const payload = dbg ? {ok:true, items, dbg} : {ok:true, items};
         setCached(key, payload, 15 * 60 * 1000);
         // 26.11.2026 (экономия лимита: витрина стоила ~740 вызовов/ч — каждый холодный экземпляр пересобирал её сам): общий кэш в базе на час
