@@ -10,8 +10,14 @@ const MIN = {make:{sold:50, live:100}, state:{total:100}, damage:{sold:100}};
 
 async function loadAll(){
   if(cache && Date.now() - cache.at < TTL_MS) return cache;
-  const rows = await supabase.rest("/hub_stats?select=kind,k1,k2,live,sold,med,p25,p75,extra,updated_at&limit=5000");
-  if(!Array.isArray(rows)) throw new Error("hub_stats unavailable");
+  // PostgREST отдаёт не больше 1000 строк за запрос (max-rows) — читаем страницами по 1000 в стабильном порядке
+  const rows = [];
+  for(let off = 0; off < 10000; off += 1000){
+    const part = await supabase.rest(`/hub_stats?select=kind,k1,k2,live,sold,med,p25,p75,extra,updated_at&order=kind,k1,k2&limit=1000&offset=${off}`);
+    if(!Array.isArray(part)) throw new Error("hub_stats unavailable");
+    rows.push(...part);
+    if(part.length < 1000) break;
+  }
   const by = {make:new Map(), model:[], state:new Map(), damage:new Map(), make_damage:[]};
   let updated = "";
   for(const r of rows){

@@ -15,7 +15,7 @@ const ROWS = [
   {kind:"make_damage", k1:"140", k2:"hail", live:10, sold:400, med:3000, p25:1500, p75:6000}
 ];
 const supPath = require.resolve("../server/supabase");
-require.cache[supPath] = {id:supPath, filename:supPath, loaded:true, exports:{rest:async () => ROWS}};
+require.cache[supPath] = {id:supPath, filename:supPath, loaded:true, exports:{rest:async url => { const m = /offset=(\d+)/.exec(url); const o = m ? Number(m[1]) : 0; return ROWS.slice(o, o + 1000); }}};
 const handler = require("../api/hub-page");
 const sitemap = require("../api/hubs-sitemap");
 
