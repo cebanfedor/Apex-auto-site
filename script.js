@@ -1290,9 +1290,9 @@ function calculatePort(dest){
   const seaAskRow = seaKnown ? "" : `<div class="row rowAskV1"><span>${escapeHtml(L_(seaName))}${dangerBadge}</span><b>${escapeHtml(L_("по запросу"))}</b></div>`;
   const eurTxt = v => Math.round(v).toLocaleString("en-US") + " €";
   const customsRows = cu ? [
-    [`${L_("Пошлина")} ${cu.dutyPct}%`, cu.dutyUsd, `${eurTxt(cu.dutyEur)} · ${L_("от таможенной стоимости")} ${eurTxt(cu.baseEur)}`, "usd"],
-    [`${L_("НДС")} ${L_(cu.countryName)} ${cu.vatPct}%`, cu.vatUsd, `${eurTxt(cu.vatEur)} · ${L_("от стоимости + пошлины")}`, "usd"],
-    [L_("Портовые сборы и брокер"), cu.brokerUsd, cu.brokerEur ? eurTxt(cu.brokerEur) : L_("зависит от порта"), "usd"]
+    [`${L_("Пошлина")} ${cu.dutyPct}%`, cu.dutyUsd, `${eurTxt(cu.dutyEur)} · ${L_("от таможенной стоимости")} ${eurTxt(cu.baseEur)}`, "usd", "", L_("Таможенная пошлина считается от таможенной стоимости: лот + аукционные сборы + доставка по США + море до порта в ЕС. Ставка зависит от типа авто: легковые 10%, пикапы 22%.")],
+    [`${L_("НДС")} ${L_(cu.countryName)} ${cu.vatPct}%`, cu.vatUsd, `${eurTxt(cu.vatEur)} · ${L_("от стоимости + пошлины")}`, "usd", "", L_("НДС страны порта считается от таможенной стоимости, увеличенной на сумму пошлины. При оформлении на юридическое лицо взаиморасчёт по НДС осуществляется самостоятельно.")],
+    [L_("Портовые сборы и брокер"), cu.brokerUsd, cu.brokerEur ? eurTxt(cu.brokerEur) : L_("зависит от порта"), "usd", "", L_("Услуги таможенного брокера и портовые сборы — зависят от порта. Налоги страны при регистрации авто (например, по CO₂) сюда не входят.")]
   ] : [];
   const customsHtml = cu ? calcSectionHeader(L_("Растаможка в ЕС (ориентир)"), cu.totalUsd) + customsRows.map(x => row(...x)).join("") +
     `<div class="destAskV1"><span>${escapeHtml(L_("Ставки ориентировочные: таможенная стоимость = лот + сборы + доставка до порта. Регистрационные налоги страны не входят — точный расчёт подтвердит брокер."))}</span></div>` : "";
