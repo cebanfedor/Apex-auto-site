@@ -539,9 +539,9 @@
   // US-происхождение: с 01.07.2026 (Reg. (EU) 2026/1455) пошлина на товары США-происхождения 0% — опция madeInUsa (нужен документ о происхождении).
   const DEST_CUSTOMS = {
     klaipeda:    {country:"LT", name:"Литва",       vat:21, brokerEur:300},
-    bremerhaven: {country:"DE", name:"Германия",    vat:19, brokerEur:null},
-    rotterdam:   {country:"NL", name:"Нидерланды",  vat:21, brokerEur:null},
-    constanta:   {country:"RO", name:"Румыния",     vat:21, brokerEur:null}
+    bremerhaven: {country:"DE", name:"Германия",    vat:19, brokerEur:500},
+    rotterdam:   {country:"NL", name:"Нидерланды",  vat:21, brokerEur:500},
+    constanta:   {country:"RO", name:"Румыния",     vat:21, brokerEur:300}
   };
   const EU_DUTY_CAR = 10, EU_DUTY_PICKUP = 22;
   function destCustomsFor(dest, o){
