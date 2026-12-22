@@ -441,8 +441,8 @@
     renderHead();
     renderGallery();
     renderInfo();
+    if(CA) loadVpic();   // до renderBuy: ставит state.vpicPending, чтобы расчёт не рисовался дважды
     renderBuy();
-    if(CA) loadVpic();
     if(CA) loadCaResults();
     if(CA) loadWatch();
     renderBelow();
@@ -1301,9 +1301,15 @@
   function loadVpic(){
     var vin = String(state.car && state.car.vin || "").toUpperCase();
     if(!CA || !/^[A-HJ-NPR-Z0-9]{17}$/.test(vin)) return;
+    // 23.12.2026: пока расшифровка VIN не пришла, блок «Из чего состоит цена» не рисуем (иначе он появлялся с предварительными
+    // цифрами и через ~0,5 с перерисовывался с другими) — ждём ответ, но не дольше 2,5 с.
+    state.vpicPending = true;
+    var done = function(){ if(!state.vpicPending) return; state.vpicPending = false; renderKC(); };
+    setTimeout(done, 2500);
     fetch("/api/catalog?action=vpic&vin=" + vin).then(function(r){ return r.json(); }).then(function(d){
-      if(d && d.ok){ state.vpic = {kind:d.kind, liters:d.liters, level:d.level}; renderKC(); }
-    }).catch(function(){});
+      if(d && d.ok) state.vpic = {kind:d.kind, liters:d.liters, level:d.level};
+      done();
+    }).catch(done);
   }
   function caEtaHtml(){
     var loc = state.listing ? caLocationOf(state.listing) : null, prov = loc && loc.province;
@@ -1358,6 +1364,7 @@
     return h;
   }
   function renderKcCa(el){
+    if(state.vpicPending) return;   // ждём расшифровку VIN — см. loadVpic
     var top = document.getElementById("kcTopV1"), q = caQuote();
     if(!q){ el.hidden = true; el.innerHTML = ""; if(top) top.hidden = true; return; }
     if(top){ top.innerHTML = '<span>' + esc(T("Под ключ в Кишинёве")) + '<small>' + esc(T("при ставке") + " " + kcUsd(q.r.bid) + " · " + T(q.noEngine ? "без растаможки" : "с таможней")) + '</small></span><b class="num" data-no-i18n="true">≈ ' + kcUsd(q.totalUsd) + '</b>'; top.hidden = false; }
