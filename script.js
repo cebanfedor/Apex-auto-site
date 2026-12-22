@@ -286,7 +286,7 @@ function companyFee(auctionFee = 0){
 }
 
 function row(name,value,detail,type="usd",badgeHtml="",tip=""){
-  let shown = type === "mdl" ? displayMdl(value) : displayUsd(value);
+  let shown = value === null ? L_("Уточнить") : type === "mdl" ? displayMdl(value) : displayUsd(value);
   // 22.12.2026 (Федор: «писать "не требуются", цену — только когда документы нужны»): вместо прочерка/$0, пока галочка «Экспорт-документы» не стоит
   if(name === "Экспортные документы" && !Number(value)){ const lg = window.APEX_LANG || "ru"; shown = lg === "ro" ? "nu sunt necesare" : lg === "en" ? "not required" : "не требуются"; }
   // tip — пояснение во всплывающей подсказке у значка (i) вместо строки мелким текстом под названием
@@ -655,7 +655,7 @@ function collectAiBidPayload(){
       lotPrice:num("lotPrice"),
       auction:$("auction")?.value || "",
       route:lastCalc?.route || "",
-      rows:(lastCalc?.rows || []).map(row => ({name:row[0], value:row[1], detail:row[2], currency:row[3]}))
+      rows:(lastCalc?.rows || []).map(row => ({name:row[0], value:row[1] == null ? 0 : row[1], detail:row[2], currency:row[3]}))
     },
     market:{
       marketMin:num("marketMin"),
@@ -1291,7 +1291,7 @@ function calculatePort(dest){
   const customsRows = cu ? [
     [`${L_("Пошлина")} ${cu.dutyPct}%`, cu.dutyUsd, `${eurTxt(cu.dutyEur)} · ${L_("от таможенной стоимости")} ${eurTxt(cu.baseEur)}`, "usd"],
     [`${L_("НДС")} ${L_(cu.countryName)} ${cu.vatPct}%`, cu.vatUsd, `${eurTxt(cu.vatEur)} · ${L_("от стоимости + пошлины")}`, "usd"],
-    [L_("Таможенный брокер"), cu.brokerUsd, `${eurTxt(cu.brokerEur)} · ${L_("ориентир")}`, "usd"]
+    [L_("Таможенный брокер"), null, L_("зависит от порта"), "usd"]
   ] : [];
   const customsHtml = cu ? calcSectionHeader(L_("Растаможка в ЕС (ориентир)"), cu.totalUsd) + customsRows.map(x => row(...x)).join("") +
     `<div class="destAskV1"><span>${escapeHtml(L_("Ставки ориентировочные: таможенная стоимость = лот + сборы + доставка до порта. Регистрационные налоги страны не входят — точный расчёт подтвердит брокер."))}</span></div>` : "";

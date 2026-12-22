@@ -3509,7 +3509,7 @@ function alertable(lot){
   function calcRow(label, value, sub, tip){
     const tipHtml = tip ? ` <span class="infoTipV65 rowTipV1" tabindex="0" aria-label="${escapeHtml(L(tip))}">i</span>` : "";
     // 22.12.2026: «Экспортные документы» без галочки — «не требуются» (цену показываем только когда документы нужны)
-    const shown = label === "Экспортные документы" && !Number(value) ? L("не требуются") : money(value);
+    const shown = value === null ? L("Уточнить") : label === "Экспортные документы" && !Number(value) ? L("не требуются") : money(value);
     return `<div class="calcRowV2"><span><span class="calcLblV1">${escapeHtml(L(label))}${tipHtml}</span>${sub ? `<small>${escapeHtml(L(sub))}</small>` : ""}</span><b>${shown === "—" ? "—" : escapeHtml(shown)}</b></div>`;
   }
 
@@ -3551,7 +3551,7 @@ function alertable(lot){
     const customsSec = cu ? calcSec("duty", `${L("Растаможка в ЕС (ориентир)")}`, cu.totalUsd, `
         ${calcRow(`${L("Пошлина")} ${cu.dutyPct}%`, cu.dutyUsd, `${eur(cu.dutyEur)} · ${L("от таможенной стоимости")} ${eur(cu.baseEur)}`)}
         ${calcRow(`${L("НДС")} ${L(cu.countryName)} ${cu.vatPct}%`, cu.vatUsd, `${eur(cu.vatEur)} · ${L("от стоимости + пошлины")}`)}
-        ${calcRow("Таможенный брокер", cu.brokerUsd, `${eur(cu.brokerEur)} · ${L("ориентир")}`)}`)
+        ${calcRow("Таможенный брокер", null, L("зависит от порта"))}`)
       + `<div class="calcDestAskV1"><span>${escapeHtml(L("Ставки ориентировочные: таможенная стоимость = лот + сборы + доставка до порта. Регистрационные налоги страны не входят — точный расчёт подтвердит брокер."))}</span></div>` : "";
     if(calc.isCaPort){
       const nowSub = calc.bid + calc.auctionFee + calc.dispatch + calc.bankFee + calc.keeper + calc.canadaFee + (calc.seaAsk ? 0 : calc.sea);
@@ -4047,7 +4047,7 @@ function alertable(lot){
         ["Ставка", calc.bid], ["Аукционный сбор", calc.auctionFee], ["Доставка по США", calc.land, calc.port || ""], [seaLbl, calc.sea || 0],
         ["Страховка (1%)", calc.insurance], ["Экспортные документы", calc.exportDocs], ["Комиссия", calc.service]
       ]).concat(calc.customs ? [
-        [`${L("Пошлина")} ${calc.customs.dutyPct}%`, calc.customs.dutyUsd], [`${L("НДС")} ${L(calc.customs.countryName)} ${calc.customs.vatPct}%`, calc.customs.vatUsd], [L("Таможенный брокер"), calc.customs.brokerUsd]
+        [`${L("Пошлина")} ${calc.customs.dutyPct}%`, calc.customs.dutyUsd], [`${L("НДС")} ${L(calc.customs.countryName)} ${calc.customs.vatPct}%`, calc.customs.vatUsd]
       ] : []);
     }
     return calc.canada ? [

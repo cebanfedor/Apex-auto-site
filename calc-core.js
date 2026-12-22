@@ -517,14 +517,14 @@
     return base + destSurcharge(type, fuel, lotPrice, make, model, title);
   }
   // ---- Растаможка в ЕС (24.12.2026): как у DreamBid — таможенная стоимость = ставка + аукционные сборы + суша США + море;
-  // пошлина 10% (легковые; пикапы как грузовые — 22%) от неё; НДС страны порта — от (таможенная стоимость + пошлина); таможенный брокер — фикс в EUR.
+  // пошлина 10% (легковые; пикапы как грузовые — 22%) от неё; НДС страны порта — от (таможенная стоимость + пошлина); таможенный брокер — у каждого порта свой, «Уточнить».
   // Ориентир: акцизов/регистрационных сборов страны (BPM в NL, налог при регистрации в LT/RO и т.п.) здесь нет. Поти (Грузия) — не ЕС, не считаем.
   // US-происхождение: с 01.07.2026 (Reg. (EU) 2026/1455) пошлина на товары США-происхождения 0% — опция madeInUsa (нужен документ о происхождении).
   const DEST_CUSTOMS = {
-    klaipeda:    {country:"LT", name:"Литва",       vat:21, brokerEur:550},
-    bremerhaven: {country:"DE", name:"Германия",    vat:19, brokerEur:550},
-    rotterdam:   {country:"NL", name:"Нидерланды",  vat:21, brokerEur:550},
-    constanta:   {country:"RO", name:"Румыния",     vat:21, brokerEur:550}
+    klaipeda:    {country:"LT", name:"Литва",       vat:21, brokerEur:null},
+    bremerhaven: {country:"DE", name:"Германия",    vat:19, brokerEur:null},
+    rotterdam:   {country:"NL", name:"Нидерланды",  vat:21, brokerEur:null},
+    constanta:   {country:"RO", name:"Румыния",     vat:21, brokerEur:null}
   };
   const EU_DUTY_CAR = 10, EU_DUTY_PICKUP = 22;
   function destCustomsFor(dest, o){
@@ -538,12 +538,11 @@
     const baseEur = baseUsd * usdEur;
     const dutyEur = baseEur * dutyPct / 100;
     const vatEur = (baseEur + dutyEur) * rule.vat / 100;
-    const brokerEur = rule.brokerEur;
-    const totalEur = dutyEur + vatEur + brokerEur;
+    const totalEur = dutyEur + vatEur;   // брокер зависит от порта — «Уточнить», в сумму не входит
     return {
       country:rule.country, countryName:rule.name, vatPct:rule.vat, dutyPct, usdEur,
-      baseUsd:Math.round(baseUsd), baseEur:Math.round(baseEur), dutyEur:Math.round(dutyEur), vatEur:Math.round(vatEur), brokerEur,
-      totalEur:Math.round(totalEur), totalUsd:Math.round(totalEur / usdEur), dutyUsd:Math.round(dutyEur / usdEur), vatUsd:Math.round(vatEur / usdEur), brokerUsd:Math.round(brokerEur / usdEur)
+      baseUsd:Math.round(baseUsd), baseEur:Math.round(baseEur), dutyEur:Math.round(dutyEur), vatEur:Math.round(vatEur), brokerAsk:true,
+      totalEur:Math.round(totalEur), totalUsd:Math.round(totalEur / usdEur), dutyUsd:Math.round(dutyEur / usdEur), vatUsd:Math.round(vatEur / usdEur), brokerUsd:null
     };
   }
   /** Расчёт «до порта назначения»: лот + сбор + суша США + море + экспорт-док. + страховка + комиссия; для портов ЕС — ещё растаможка (ориентир). */
