@@ -2932,7 +2932,7 @@ body .guideMain { padding-bottom: 40px; }
 /* 19.12.2026: «Куда доставить» — каркас доставки до порта назначения (не в Молдову) */
 .destHintV1 { display:block; margin-top:6px; font-size:12.5px; line-height:1.4; color:#5b6574; }
 .destHintV1[hidden] { display:none; }
-#calcForm.destPortV1 .grid:has(#engineLiters), #calcForm.destPortV1 #customsRulesRow, #calcForm.destPortV1 .check:has(#paymentFee),
+#calcForm.destPortV1 #customsRulesRow, #calcForm.destPortV1 .check:has(#paymentFee),
 #calcForm.destPortV1 .calcCanadaFactV1, #calcForm.destPortV1 #customsRulesNote, .resultCard.destPortV1 .calcDeliveryV366, .resultCard.destPortV1 #customsRulesNote { display:none !important; }
 .row.rowAskV1 b { color:#b45309; }
 .destAskV1 { display:flex; flex-direction:column; gap:8px; margin:12px 0 2px; padding:14px 16px; border:1px solid #f3d9a6; border-radius:12px; background:#fff8ea; font-size:14px; line-height:1.45; color:#4a3b1c; }
