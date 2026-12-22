@@ -34,9 +34,9 @@ test("Молдова: compute() не зависит от портов назна
 });
 
 test("море до портов ЕС: контейнер ÷ 4 от четырёх портов США (цены Федора 24.12.2026)", () => {
-  assert.deepStrictEqual(calc.DEST_SEA.klaipeda, {nj:1000, savannah:975, houston:1063, la:1438});
-  assert.deepStrictEqual(calc.DEST_SEA.rotterdam, {nj:850, savannah:825, houston:888, la:1338});
-  assert.strictEqual(calc.DEST_SEA.bremerhaven.nj, 863);
+  assert.deepStrictEqual(calc.DEST_SEA.klaipeda, {nj:1000, savannah:975, houston:1065, la:1440});
+  assert.deepStrictEqual(calc.DEST_SEA.rotterdam, {nj:850, savannah:825, houston:890, la:1340});
+  assert.strictEqual(calc.DEST_SEA.bremerhaven.nj, 865);
   assert.strictEqual(calc.DEST_SEA.poti.la, 1700);
   assert.strictEqual(calc.DEST_SEA.constanta.houston, 1450);
   assert.strictEqual(calc.destSeaFor("rotterdam", "sedan", "gasoline", "nj", 12000), 850);
