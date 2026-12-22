@@ -2837,3 +2837,7 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
   .calcPairRowV1 .calcOptV2 { flex-direction:column; gap:3px; padding:7px 3px; overflow-wrap:normal; word-break:normal; hyphens:manual; }
   .calcPairRowV1 .calcOptV2 span { flex:0 0 auto; width:100%; }
 }
+
+/* 22.12.2026: подсказка «Ищете целую машину? Канада · Корея · Подберите мне авто» на узком экране переносилась, оставляя «·» висеть в конце строки — вместо точек ссылки разделены отступом и не рвутся посередине */
+.nbV1 { white-space:nowrap; margin-left:10px; }
+.kindHintV1 a + .nbV1:first-of-type { margin-left:12px; }
