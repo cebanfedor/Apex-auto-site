@@ -2841,3 +2841,19 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 /* 22.12.2026: подсказка «Ищете целую машину? Канада · Корея · Подберите мне авто» на узком экране переносилась, оставляя «·» висеть в конце строки — вместо точек ссылки разделены отступом и не рвутся посередине */
 .nbV1 { white-space:nowrap; margin-left:10px; }
 .kindHintV1 a + .nbV1:first-of-type { margin-left:12px; }
+
+/* 22.12.2026 (Федор: «на странице лота сделай также выбор в какую страну»): «Куда доставить» в калькуляторе лота. В режиме порта растаможка/дорога до Кишинёва не считаются — прячем лишнее. */
+.calcDestV1 { display:flex; flex-direction:column; gap:4px; margin:0 0 10px; }
+.calcDestV1 > span { font-size:12px; font-weight:600; color:var(--aMuted, #667080); }
+.calcDestV1 select { width:100%; }
+.lotCalcV2.calcDestPortV1 #lotCalcRulesRow,
+.lotCalcV2.calcDestPortV1 .calcTrustV1,
+.lotCalcV2.calcDestPortV1 .calcEtaV1,
+.lotCalcV2.calcDestPortV1 .calcOptV2:has(#lotCalcPaymentFee),
+.lotCalcV2.calcDestPortV1 .calcOptColV1:has(#lotCalcEngine),
+.lotCalcV2.calcDestPortV1 .calcOptColV1:has(#lotCalcYear),
+.lotCalcV2.calcDestPortV1 #lotCalcEvMassRow { display:none !important; }
+.calcRowV2.calcAskV1 b { color:#b45309; }
+.calcDestAskV1 { display:flex; flex-direction:column; gap:8px; margin:12px 0 2px; padding:12px 14px; border:1px solid #f3d9a6; border-radius:12px; background:#fff8ea; font-size:13.5px; line-height:1.4; }
+.calcDestAskV1 b { color:#2c2412; font-weight:700; }
+.calcDestAskV1 a { align-self:flex-start; display:inline-flex; align-items:center; min-height:38px; padding:0 16px; border-radius:10px; background:var(--red,#ed0012); color:#fff; font-weight:700; text-decoration:none; }
