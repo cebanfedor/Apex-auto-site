@@ -92,6 +92,13 @@ test("Канада → порты ЕС: себестоимость 950/750/750 +
   assert.strictEqual(calc.destSeaCaFor("rotterdam", "crossover", "gasoline", 12000), 1050 + 150);
   assert.strictEqual(calc.destSeaCaFor("rotterdam", "suv", "hybrid", 12000), 1050 + 300 + 150);
   assert.strictEqual(calc.destSeaCaFor("rotterdam", "sedan", "gasoline", 60000), 1050 + 700);
-  assert.strictEqual(calc.destSeaCaFor("poti", "sedan", "gasoline", 12000), null);   // цены Канада → Поти пока нет
-  assert.strictEqual(calc.destSeaCaFor("klaipeda", "moto", "gasoline", 3000), null);
+  assert.strictEqual(calc.destSeaCaFor("antwerp", "sedan", "gasoline", 12000), null);   // цены нет
+  assert.strictEqual(calc.destSeaCaFor("klaipeda", "moto", "gasoline", 3000), null);   // мото в Клайпеду — нет цены
+  // Поти (Монреаль): 4 авто в контейнере — 900, пикап 1500, мото/квадро 500; + $300
+  assert.strictEqual(calc.destSeaCaFor("poti", "sedan", "gasoline", 12000), 1200);
+  assert.strictEqual(calc.destSeaCaFor("poti", "suv", "gasoline", 12000), 1200 + 300);
+  assert.strictEqual(calc.destSeaCaFor("poti", "pickup", "gasoline", 12000), 1800);   // без второго +700: он уже в тарифе пикапа
+  assert.strictEqual(calc.destSeaCaFor("poti", "pickup", "gasoline", 60000), 1800 + 700);
+  assert.strictEqual(calc.destSeaCaFor("poti", "moto", "gasoline", 3000), 800);
+  assert.strictEqual(calc.destSeaCaFor("poti", "atv", "gasoline", 3000), 800);
 });

@@ -510,11 +510,19 @@
     return add;
   }
   // Канада → порты ЕС (Федор 24.12.2026): себестоимость моря за седан; дальше та же «наша математика», что и у США (+$300, надбавки за тип, округление до 5).
-  const DEST_SEA_CA = {klaipeda:950, rotterdam:750, bremerhaven:750};
+  // Поти: Монреаль → Поти, 4 авто в контейнере (SUV/седан 900; 3 авто — 1250, не берём), пикап 1500, мото/квадро 500.
+  const DEST_SEA_CA = {klaipeda:{sedan:950}, rotterdam:{sedan:750}, bremerhaven:{sedan:750}, poti:{sedan:900, pickup:1500, moto:500, atv:500}};
   function destSeaCaFor(dest, type, fuel, lotPrice, make, model, title){
-    const base = Number(DEST_SEA_CA[dest]);
+    const t = DEST_SEA_CA[dest]; if(!t) return null;
+    const isPickup = type==="pickup"||type==="pickupLarge"||type==="pickupOversized";
+    if(type==="jetski"||type==="boat"||type==="vanLarge") return null;
+    if(type==="moto"||type==="atv"){ return t[type] > 0 ? Math.round((t[type] + SEA_MARGIN) / 5) * 5 : null; }
+    if(isPickup && t.pickup > 0){
+      // у пикапа свой тариф — «две машино-места» (+700) уже внутри него: добавляем только за цену > $50к и за гибрид/EV
+      return Math.round((t.pickup + SEA_MARGIN) / 5) * 5 + (Number(lotPrice) > BIG_PRICE_USD ? BIG_SURCHARGE : 0) + (["hybrid","phev","electric"].includes(fuel) ? 150 : 0);
+    }
+    const base = Number(t.sedan);
     if(!(base > 0)) return null;
-    if(type==="moto"||type==="atv"||type==="jetski"||type==="boat"||type==="vanLarge") return null;
     return Math.round((base + SEA_MARGIN) / 5) * 5 + destSurcharge(type, fuel, lotPrice, make, model, title);
   }
   /** Море до порта назначения; null — цены ещё нет (показываем «по запросу»). */
