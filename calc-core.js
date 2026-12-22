@@ -477,7 +477,7 @@
     {key:"lagos", label:"Лагос (Апапа)", country:"Нигерия",        group:"af"}
   ];
   // ---- Цены моря (24.12.2026, Федор): форвардер даёт цену за 40' КОНТЕЙНЕР на 4 авто от четырёх портов США (NY→nj, GA→savannah, TX→houston, CA→la).
-  // Себестоимость за машину = контейнер ÷ 4. Маржа Apex $300 с машины — это строка «Комиссия» (companyFeeFor), в море её НЕ добавляем (иначе дубль).
+  // Себестоимость за машину = контейнер ÷ 4. + $300 надбавка Федора (SEA_MARGIN) к морю — ОТДЕЛЬНО от обычной комиссии Apex (строка «Комиссия», companyFeeFor).
   // Прочие порты (Антверпен, Гдыня, Акаба, Джебель-Али, Тема, Лагос) — цен пока нет → «по запросу».
   const DEST_CONTAINER = {
     klaipeda:    {nj:2800, savannah:2700, houston:3050, la:4550},
@@ -487,8 +487,9 @@
     constanta:   {nj:3650, savannah:3350, houston:4600, la:6650}
   };
   const CONTAINER_CARS = 4;
-  const DEST_SEA = {};   // цена моря за седан (контейнер ÷ 4) от порта США; надбавки — в destSurcharge
-  Object.keys(DEST_CONTAINER).forEach(function(d){ DEST_SEA[d] = {}; Object.keys(DEST_CONTAINER[d]).forEach(function(u){ DEST_SEA[d][u] = Math.round(DEST_CONTAINER[d][u] / CONTAINER_CARS); }); });
+  const SEA_MARGIN = 300;   // надбавка Федора к себестоимости моря (23.12.2026), сверх комиссии
+  const DEST_SEA = {};   // цена моря за седан = контейнер ÷ 4 + $300; надбавки за тип — в destSurcharge
+  Object.keys(DEST_CONTAINER).forEach(function(d){ DEST_SEA[d] = {}; Object.keys(DEST_CONTAINER[d]).forEach(function(u){ DEST_SEA[d][u] = Math.round(DEST_CONTAINER[d][u] / CONTAINER_CARS) + SEA_MARGIN; }); });
   const BIG_PRICE_USD = 50000;   // дороже $50 000 → считаем как 2 места в контейнере
   const BIG_SURCHARGE = 700;     // …и большие машины (Cybertruck, Urus, G-Class, Escalade, Tahoe, пикапы и т.п.)
   const BIG_MODELS = /cybertruck|\burus\b|\bg[- ]?(class|wagen|63|500|550)\b|escalade|tahoe|suburban|yukon|expedition|navigator|sequoia|land cruiser|wagoneer|armada|range rover|bentley|rolls|lamborghini|hummer|f-?150|f-?250|silverado|sierra|\bram\s?\d|tundra|titan|ranger|colorado|canyon|gladiator|ridgeline|maverick|santa cruz/i;

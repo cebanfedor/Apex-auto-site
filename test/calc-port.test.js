@@ -34,12 +34,12 @@ test("Молдова: compute() не зависит от портов назна
 });
 
 test("море до портов ЕС: контейнер ÷ 4 от четырёх портов США (цены Федора 24.12.2026)", () => {
-  assert.deepStrictEqual(calc.DEST_SEA.klaipeda, {nj:700, savannah:675, houston:763, la:1138});
-  assert.deepStrictEqual(calc.DEST_SEA.rotterdam, {nj:550, savannah:525, houston:588, la:1038});
-  assert.strictEqual(calc.DEST_SEA.bremerhaven.nj, 563);
-  assert.strictEqual(calc.DEST_SEA.poti.la, 1400);
-  assert.strictEqual(calc.DEST_SEA.constanta.houston, 1150);
-  assert.strictEqual(calc.destSeaFor("rotterdam", "sedan", "gasoline", "nj", 12000), 550);
+  assert.deepStrictEqual(calc.DEST_SEA.klaipeda, {nj:1000, savannah:975, houston:1063, la:1438});
+  assert.deepStrictEqual(calc.DEST_SEA.rotterdam, {nj:850, savannah:825, houston:888, la:1338});
+  assert.strictEqual(calc.DEST_SEA.bremerhaven.nj, 863);
+  assert.strictEqual(calc.DEST_SEA.poti.la, 1700);
+  assert.strictEqual(calc.DEST_SEA.constanta.houston, 1450);
+  assert.strictEqual(calc.destSeaFor("rotterdam", "sedan", "gasoline", "nj", 12000), 850);
 });
 
 test("надбавки к морю: кроссовер +150, внедорожник +300, большая/дороже $50к +700, гибрид +150", () => {
@@ -72,10 +72,10 @@ test("растаможка ЕС как у DreamBid: пошлина 10% и НДС
   assert.strictEqual(calc.destCustomsFor("rotterdam", {baseUsd:10000, usdEur:1, madeInUsa:true}).dutyEur, 0);
 });
 
-test("computePort: Роттердам из NJ — море 550, растаможка от лот + сбор + суша + море", () => {
+test("computePort: Роттердам из NJ — море 850, растаможка от лот + сбор + суша + море", () => {
   const r = calc.computePort({lotPrice:10000, dest:"rotterdam", location:loc, usdMdl:20, eurMdl:20});
-  assert.strictEqual(r.sea, 550);
-  assert.strictEqual(r.customs.baseUsd, Math.round(10000 + r.auctionFee + r.land + 550));
+  assert.strictEqual(r.sea, 850);
+  assert.strictEqual(r.customs.baseUsd, Math.round(10000 + r.auctionFee + r.land + 850));
   assert.strictEqual(r.totalWithCustomsUsd, r.totalUsd + r.customs.totalUsd);
   assert.strictEqual(calc.computePort({lotPrice:10000, dest:"rotterdam", location:loc, customs:false}).customs, null);
   assert.strictEqual(calc.computePort({lotPrice:10000, dest:"poti", location:loc}).customs, null);
