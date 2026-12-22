@@ -5302,6 +5302,12 @@ function alertable(lot){
               const locTxt = lotLocationText(lot);
               if(!locTxt) return "";
               return `<span class="dMobLocV1">${dbIco("pin")}<span>${findCanadaLocation(lot) ? CA_FLAG_SVG + " " : ""}${escapeHtml(locTxt)}</span></span>`;
+            })()}${(() => {
+              // 22.12.2026 (Федор: «для ПК добавим локацию сверху и дату/время аукциона — так быстрее видно»): на ПК дата и время торгов — чипом в той же строке (на телефоне это блок .dMobSumV1 ниже).
+              if(!lot.auctionDate) return "";
+              const st = lotSaleState(lot);
+              const lbl = st.isSold ? (st.onApproval ? "Дата торгов" : "Продано") : "Аукцион";
+              return `<span class="dDeskDateV1">${dbIco("calendar")}<span><small>${L(lbl)}</small> ${escapeHtml(dbDate(lot.auctionDate))}</span></span>`;
             })()}</p>
             ${(() => {
               const st = lotSaleState(lot), b = st.isSold ? (st.finalBid || lot.finalBid || 0) : (lot.currentBid || 0);

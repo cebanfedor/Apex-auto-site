@@ -1285,7 +1285,15 @@ body.leadModalOpenV1 { overflow:hidden; }
 
 /* ---- Мобильная версия: правки после аудита 24.09.2026 ---- */
 .dMobSumV1 { display:none; }
-.dMobLocV1 { display:none; }
+.dMobLocV1 { display:inline-flex; align-items:center; gap:5px; font-size:14px; color:var(--aInk2); font-weight:600; }
+.dMobLocV1 .dbIco { width:14px; height:14px; flex:none; padding:2px; border-radius:6px; background:var(--aSoft); box-sizing:content-box; color:var(--aMuted); }
+.dMobLocV1 .caFlagV1 { border-radius:2px; flex:none; }
+.dMobLocV1 > span { display:inline-flex; align-items:center; gap:5px; }
+/* дата/время аукциона в шапке — только ПК (на телефоне она в блоке .dMobSumV1) */
+.dDeskDateV1 { display:inline-flex; align-items:center; gap:5px; font-size:14px; color:var(--aInk2); font-weight:600; font-variant-numeric:tabular-nums; }
+.dDeskDateV1 .dbIco { width:14px; height:14px; flex:none; padding:2px; border-radius:6px; background:var(--aSoft); box-sizing:content-box; color:var(--aMuted); }
+.dDeskDateV1 small { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--aMuted); font-weight:700; margin-right:3px; }
+@media (max-width:1100px){ .dDeskDateV1 { display:none; } }
 @media (max-width:1100px){
   .dMobSumV1 { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 0; }
   .dMobSumV1 span { display:flex; flex-direction:column; gap:1px; padding:8px 12px; border-radius:12px; background:var(--aSoft); }
