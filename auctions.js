@@ -3740,7 +3740,7 @@ function alertable(lot){
       })()}
       <div class="calcStepperV2">
         <button type="button" data-bid-step="-1" aria-label="Уменьшить ставку">−</button>
-        ${isCa ? '<div class="bidFieldV1">' : ""}<input id="lotBidInput" data-calc-input type="number" min="0" step="1" value="${escapeHtml(initialBid || "")}" placeholder="${isCa ? "Ваша ставка" : "Ваша ставка, $"}">${isCa ? '<span class="bidFieldCurV1">CAD</span><small class="bidFieldUsdV1" id="bidFxUsdV1"></small></div>' : ""}
+        ${isCa ? '<div class="bidFieldV1">' : ""}<input id="lotBidInput" data-calc-input type="number" min="0" step="1" value="${escapeHtml(initialBid || "")}" placeholder="${isCa ? "Ваша ставка" : "Ваша ставка, $"}">${isCa ? '<span class="bidFieldSideV1"><b class="bidFieldCurV1">CAD</b><small class="bidFieldUsdV1" id="bidFxUsdV1"></small></span></div>' : ""}
         <button type="button" data-bid-step="1" aria-label="Увеличить ставку">+</button>
       </div>
       <div class="calcOptsV2">
