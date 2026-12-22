@@ -4390,7 +4390,7 @@ async function fetchSoldCompsFromDb(makeId, modelId, opts = {}){
   const p = new URLSearchParams();
   // 06.12.2026: поля из payload (ACV, подушки, ключи) нужны ТОЛЬКО диагностике compstest — выдёргивание JSON на каждой строке
   // делало страницу в 1000 строк медленной (холодный расчёт для Camry/Accord 11–16 с или таймаут). В обычном пути их не берём.
-  p.set("select", "auction,lot,country,year,fuel_id,fuel_x,odometer_mi,final_bid,generation_id,condition_id,damage,title,document,sale_date" + (opts.withAcv ? ",acv:payload->>estimatedRetailValue,airbags:payload->>airbags,keys:payload->>keys" : ""));
+  p.set("select", "vin,auction,lot,country,year,fuel_id,fuel_x,odometer_mi,final_bid,generation_id,condition_id,damage,title,document,sale_date" + (opts.withAcv ? ",acv:payload->>estimatedRetailValue,airbags:payload->>airbags,keys:payload->>keys" : ""));
   p.set("make_id", `eq.${String(makeId).replace(/[^0-9]/g, "")}`);
   p.set("model_id", `eq.${String(modelId).replace(/[^0-9]/g, "")}`);
   p.set("archived", "eq.true");
@@ -4444,10 +4444,27 @@ async function fetchSoldCompsFromDb(makeId, modelId, opts = {}){
     out.push({final_bid:fb, year:Number(r.year) || 0, odometer_mi:Number(r.odometer_mi) || 0,
       fuel_id:Number(r.fuel_id) || 0, fuel_x:Number(r.fuel_x) || 0, gen_id:Number(r.generation_id) || 0,
       run:Number(r.condition_id) === 0, heavy:HEAVY_DAMAGE.test(dmgTxt), dmg:String(r.damage || ""), doc:String(r.document || ""), title:String(r.title || ""), auction:String(r.auction || ""),
-      lot:String(r.lot || ""), ca:String(r.country || "").toLowerCase() === "ca", date:String(r.sale_date || ""),
+      lot:String(r.lot || ""), ca:String(r.country || "").toLowerCase() === "ca", date:String(r.sale_date || ""), vin:String(r.vin || "").toUpperCase(),
       acv:Number(r.acv) || 0, airbags:String(r.airbags || ""), keys:String(r.keys || "")});
   }
-  return out.length ? out : null;
+  // 22.12.2026 (Федор, Cadillac XT6 2024: в «Похожих проданных» шесть раз одна и та же белая машина с разными ценами): фид много раз ставил «продан» (пред-ставка) одному и тому же лоту,
+  // который неделями перевыставлялся (VIN 1GYKPCRS7RZ719288: 48 заходов «не продан», реальная продажа одна — в июне), а синк писал каждый такой заход копией-продажей `-sДАТА`.
+  // Один и тот же номер лота не может быть продан в разные дни несколько раз — такие лоты в выборку цен не берём вовсе (настоящая продажа среди них неотличима от призраков),
+  // а одну и ту же машину (VIN), оставшуюся несколько раз, считаем один раз — по самой поздней продаже.
+  const lotDays = new Map();
+  for(const r of out){ const k = r.auction + "|" + r.lot; if(!lotDays.has(k)) lotDays.set(k, new Set()); lotDays.get(k).add(String(r.date).slice(0, 10)); }
+  const byVin = new Map();
+  const clean = [];
+  for(const r of out){
+    if(lotDays.get(r.auction + "|" + r.lot).size >= 2) continue;
+    if(/^[A-HJ-NPR-Z0-9]{17}$/.test(r.vin)){
+      const prev = byVin.get(r.vin);
+      if(prev){ if(String(r.date) > String(prev.date)){ clean[clean.indexOf(prev)] = r; byVin.set(r.vin, r); } continue; }
+      byVin.set(r.vin, r);
+    }
+    clean.push(r);
+  }
+  return clean.length ? clean : null;
 }
 async function fetchSoldComps(makeId, modelId, opts = {}){
   const ck = `${makeId}:${modelId}` + (opts.yearFrom ? `:${opts.yearFrom}-${opts.yearTo || ""}` : "");
