@@ -93,14 +93,9 @@
   // ---------- Поиск в шапке ----------
   // Регионы: all — везде; us — аукционы США; ca — Канада (OpenLane + Copart/IAAI Канада); kr — Корея (Encar).
   var REGION_KEY = "apexHdrRegionV1";
-  function defaultRegion(){
-    var p = location.pathname;
-    if(/^\/(korea|catalog)(\/|$)/.test(p)) return "kr";
-    if(/^\/canada(\/|$)/.test(p)) return "ca";
-    if(/^\/auctions/.test(p)){ var c = new URLSearchParams(location.search).get("country"); if(c === "CA") return "ca"; return "us"; }
-    try{ var s = localStorage.getItem(REGION_KEY); if(s === "all" || s === "us" || s === "ca" || s === "kr") return s; }catch(e){}
-    return "all";
-  }
+  // 22.12.2026 (Федор: «поиск в шапке должен быть всегда ВЕЗДЕ»): раньше на /auctions по умолчанию стояло «США», на /korea — «Корея»,
+  // на /canada — «Канада» (+ запомненный выбор). Теперь на любой странице при загрузке — «Везде»; сменить можно вручную, но только на этот заход.
+  function defaultRegion(){ return "all"; }
   var VIN_RE = /^[A-HJ-NPR-Z0-9]{17}$/i;
   var KR_ALIASES = {"хендай":"hyundai","хундай":"hyundai","хюндай":"hyundai","хендэ":"hyundai","киа":"kia","бмв":"bmw","мерседес":"mercedes-benz","мерс":"mercedes-benz","mercedes":"mercedes-benz","генезис":"genesis","тойота":"toyota","ауди":"audi","порше":"porsche","лексус":"lexus","тесла":"tesla","шевроле":"chevrolet","вольво":"volvo","фольксваген":"volkswagen","vw":"volkswagen","ниссан":"nissan","хонда":"honda","форд":"ford","мини":"mini","джип":"jeep","ленд":"land rover","рено":"renault samsung","ссангйонг":"ssangyong","санг":"ssangyong","кадиллак":"cadillac","линкольн":"lincoln","ягуар":"jaguar","пежо":"peugeot","мазерати":"maserati","додж":"dodge","рам":"ram","джмс":"gmc","бьюик":"buick","акура":"acura","инфинити":"infiniti","субару":"subaru","мазда":"mazda","крайслер":"chrysler"};
   function norm(s){ return String(s || "").toLowerCase().replace(/klasse/g, "class").replace(/[\s\-_.]+/g, ""); }
@@ -339,7 +334,7 @@
         i = e.key === "ArrowDown" ? (i + 1) % rows.length : (i <= 0 ? rows.length - 1 : i - 1);
         rows[i].focus();
       });
-      if(sel) sel.addEventListener("change", function(){ try{ localStorage.setItem(REGION_KEY, sel.value); }catch(e){} if(inp) inp.focus(); });
+      if(sel) sel.addEventListener("change", function(){ if(inp) inp.focus(); });
       form.addEventListener("submit", function(e){
         e.preventDefault();
         var region = sel ? sel.value : "us", q = inp ? inp.value : "";
