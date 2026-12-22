@@ -2942,3 +2942,6 @@ body .guideMain { padding-bottom: 40px; }
 /* 22.12.2026: «не требуются» у экспортных документов в разбивке калькулятора — светлый серый, обычный вес (в тёмной карточке светлее) */
 .row b.notReqV1 { color:#8a92a0; font-weight:500; font-size:.92em; }
 .resultCard .row b.notReqV1, .darkCard .row b.notReqV1 { color:rgba(255,255,255,.5); }
+
+/* 24.12.2026: «Таможенная стоимость» — справочная строка (не платёж), приглушена */
+.rowInfoV1 b { font-weight:600; opacity:.7; }
