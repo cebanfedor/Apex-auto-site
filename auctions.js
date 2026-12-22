@@ -3740,10 +3740,9 @@ function alertable(lot){
       })()}
       <div class="calcStepperV2">
         <button type="button" data-bid-step="-1" aria-label="Уменьшить ставку">−</button>
-        <input id="lotBidInput" data-calc-input type="number" min="0" step="1" value="${escapeHtml(initialBid || "")}" placeholder="${isCa ? "Ваша ставка, CAD" : "Ваша ставка, $"}">
+        ${isCa ? '<div class="bidFieldV1">' : ""}<input id="lotBidInput" data-calc-input type="number" min="0" step="1" value="${escapeHtml(initialBid || "")}" placeholder="${isCa ? "Ваша ставка, CAD" : "Ваша ставка, $"}">${isCa ? '<span class="bidFieldCurV1">CAD</span><small class="bidFieldUsdV1" id="bidFxUsdV1"></small></div>' : ""}
         <button type="button" data-bid-step="1" aria-label="Увеличить ставку">+</button>
       </div>
-      ${isCa ? `<div class="bidFxV1"><span class="bidFxCurV1">${escapeHtml(L("Ставка в CAD"))}</span><span class="bidFxUsdV1"><b id="bidFxUsdV1">—</b><small>USD</small></span></div>` : ""}
       <div class="calcOptsV2">
         ${noCalc ? "" : destSelectHtml()}
         <div class="calcPairV1 calcPairV2Row1">
@@ -4023,7 +4022,7 @@ function alertable(lot){
     // ≈USD (карточка «Продано» и текущая ставка) пересчитываем живым курсом TD
     if(calc.canada || calc.isCaPort){
       const fx = document.getElementById("bidFxUsdV1");
-      if(fx){ const v = Number($("#lotBidInput").value || 0); fx.textContent = v > 0 ? `≈ ${money(Math.round(v * calc.cadUsd))}` : "—"; fx.title = `1 CAD = ${calc.cadUsd} USD (TD Bank)`; }
+      if(fx){ const v = Number($("#lotBidInput").value || 0); fx.textContent = v > 0 ? `≈ ${money(Math.round(v * calc.cadUsd))} USD` : ""; fx.title = `1 CAD = ${calc.cadUsd} USD (TD Bank)`; }
       const soldHint = document.getElementById("soldUsdHintV1");
       if(soldHint){
         const {finalBid} = lotSaleState(state.selectedLot);

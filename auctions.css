@@ -2861,9 +2861,11 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 /* 22.12.2026 (Федор: «сделай чуть серым, чтобы не бросалось в глаза»): «не требуются» у экспортных документов — светлый серый, обычный вес */
 .calcRowV2 b.notReqV1 { color:#8a92a0; font-weight:500; font-size:.92em; }
 
-/* 24.12.2026: ставка в Канаде — валюта и сразу сумма в USD под полем (Федор: «непонятно, какая тут валюта») */
-.bidFxV1 { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:8px 0 0; padding:7px 12px; border-radius:11px; background:rgba(237,0,18,.05); border:1px dashed rgba(237,0,18,.28); }
-.bidFxCurV1 { font-size:13px; font-weight:700; color:var(--aRed); white-space:nowrap; }
-.bidFxUsdV1 { display:inline-flex; align-items:baseline; gap:5px; white-space:nowrap; }
-.bidFxUsdV1 b { font-size:16px; font-weight:800; color:var(--aInk); font-variant-numeric:tabular-nums; }
-.bidFxUsdV1 small { font-size:11px; font-weight:700; letter-spacing:.04em; color:var(--aMuted); }
+/* 24.12.2026: ставка в Канаде — «CAD» справа в поле и мелкая сумма в USD под числом (Федор: «15000 CAD и мелким ≈ $10,449 USD») */
+.bidFieldV1 { position:relative; }
+.calcStepperV2 .bidFieldV1 input { height:58px; padding:0 52px 14px; -moz-appearance:textfield; appearance:textfield; }
+.bidFieldV1 input::-webkit-outer-spin-button, .bidFieldV1 input::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
+.bidFieldCurV1 { position:absolute; right:14px; top:17px; font-size:13px; font-weight:800; letter-spacing:.05em; color:var(--aMuted); pointer-events:none; }
+.bidFieldUsdV1 { position:absolute; left:0; right:0; bottom:7px; text-align:center; font-size:12px; font-weight:600; color:var(--aMuted); font-variant-numeric:tabular-nums; pointer-events:none; }
+.calcStepperV2:has(.bidFieldV1) { align-items:center; }
+@media (max-width:820px) { .calcStepperV2 .bidFieldV1 input { height:54px; padding-bottom:13px; } .bidFieldCurV1 { top:15px; } }
