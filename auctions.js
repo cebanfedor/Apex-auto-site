@@ -3743,7 +3743,7 @@ function alertable(lot){
         <input id="lotBidInput" data-calc-input type="number" min="0" step="1" value="${escapeHtml(initialBid || "")}" placeholder="${isCa ? "Ваша ставка, CAD" : "Ваша ставка, $"}">
         <button type="button" data-bid-step="1" aria-label="Увеличить ставку">+</button>
       </div>
-      ${isCa ? `<div class="bidFxV1"><span class="bidFxCurV1">${escapeHtml(L("Канадские доллары"))} · CAD</span><span class="bidFxUsdV1"><small>${escapeHtml(L("в долларах США"))}</small> <b id="bidFxUsdV1">—</b></span></div>` : ""}
+      ${isCa ? `<div class="bidFxV1"><span class="bidFxCurV1">${escapeHtml(L("Ставка в CAD"))}</span><span class="bidFxUsdV1"><b id="bidFxUsdV1">—</b><small>USD</small></span></div>` : ""}
       <div class="calcOptsV2">
         ${noCalc ? "" : destSelectHtml()}
         <div class="calcPairV1 calcPairV2Row1">

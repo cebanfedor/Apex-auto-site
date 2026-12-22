@@ -2862,10 +2862,8 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 .calcRowV2 b.notReqV1 { color:#8a92a0; font-weight:500; font-size:.92em; }
 
 /* 24.12.2026: ставка в Канаде — валюта и сразу сумма в USD под полем (Федор: «непонятно, какая тут валюта») */
-.bidFxV1 { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:8px 0 0; padding:8px 12px; border-radius:11px; background:rgba(237,0,18,.05); border:1px dashed rgba(237,0,18,.28); }
-.bidFxCurV1 { font-size:12px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--aRed); }
-.bidFxUsdV1 { display:inline-flex; align-items:baseline; gap:6px; white-space:nowrap; }
-.bidFxUsdV1 small { font-size:12px; color:var(--aMuted); }
-.bidFxUsdV1 b { font-size:17px; font-weight:800; color:var(--aInk); font-variant-numeric:tabular-nums; }
-@media (max-width:820px) { .bidFxV1 { padding:7px 10px; } .bidFxCurV1 { font-size:11px; } }
-.calcInfoRowV1 b { font-weight:600; opacity:.7; }
+.bidFxV1 { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:8px 0 0; padding:7px 12px; border-radius:11px; background:rgba(237,0,18,.05); border:1px dashed rgba(237,0,18,.28); }
+.bidFxCurV1 { font-size:13px; font-weight:700; color:var(--aRed); white-space:nowrap; }
+.bidFxUsdV1 { display:inline-flex; align-items:baseline; gap:5px; white-space:nowrap; }
+.bidFxUsdV1 b { font-size:16px; font-weight:800; color:var(--aInk); font-variant-numeric:tabular-nums; }
+.bidFxUsdV1 small { font-size:11px; font-weight:700; letter-spacing:.04em; color:var(--aMuted); }
