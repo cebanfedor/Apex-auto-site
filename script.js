@@ -287,6 +287,8 @@ function companyFee(auctionFee = 0){
 
 function row(name,value,detail,type="usd",badgeHtml="",tip=""){
   let shown = type === "mdl" ? displayMdl(value) : displayUsd(value);
+  // 22.12.2026 (Федор: «писать "не требуются", цену — только когда документы нужны»): вместо прочерка/$0, пока галочка «Экспорт-документы» не стоит
+  if(name === "Экспортные документы" && !Number(value)){ const lg = window.APEX_LANG || "ru"; shown = lg === "ro" ? "nu sunt necesare" : lg === "en" ? "not required" : "не требуются"; }
   // tip — пояснение во всплывающей подсказке у значка (i) вместо строки мелким текстом под названием
   const tipHtml = tip ? ` <span class="infoTipV65 rowTipV1" tabindex="0" aria-label="${escapeHtml(tip)}">i</span>` : "";
   return `<div class="row"><span>${escapeHtml(name)}${badgeHtml}${tipHtml}${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span><b>${escapeHtml(shown)}</b></div>`;
