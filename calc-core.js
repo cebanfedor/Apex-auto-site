@@ -476,23 +476,77 @@
     {key:"tema", label:"Тема", country:"Гана",                    group:"af"},
     {key:"lagos", label:"Лагос (Апапа)", country:"Нигерия",        group:"af"}
   ];
-  const DEST_SEA = {};   // ← сюда цены Федора: DEST_SEA.poti = {nj:…, savannah:…, houston:…, la:…}; пока пусто → «по запросу»
+  // ---- Цены моря (24.12.2026, Федор): форвардер даёт цену за 40' КОНТЕЙНЕР на 4 авто от четырёх портов США (NY→nj, GA→savannah, TX→houston, CA→la).
+  // Себестоимость за машину = контейнер ÷ 4. Маржа Apex $300 с машины — это строка «Комиссия» (companyFeeFor), в море её НЕ добавляем (иначе дубль).
+  // Прочие порты (Антверпен, Гдыня, Акаба, Джебель-Али, Тема, Лагос) — цен пока нет → «по запросу».
+  const DEST_CONTAINER = {
+    klaipeda:    {nj:2800, savannah:2700, houston:3050, la:4550},
+    bremerhaven: {nj:2250, savannah:2150, houston:2450, la:4250},
+    rotterdam:   {nj:2200, savannah:2100, houston:2350, la:4150},
+    poti:        {nj:3100, savannah:2900, houston:3950, la:5600},
+    constanta:   {nj:3650, savannah:3350, houston:4600, la:6650}
+  };
+  const CONTAINER_CARS = 4;
+  const DEST_SEA = {};   // цена моря за седан (контейнер ÷ 4) от порта США; надбавки — в destSurcharge
+  Object.keys(DEST_CONTAINER).forEach(function(d){ DEST_SEA[d] = {}; Object.keys(DEST_CONTAINER[d]).forEach(function(u){ DEST_SEA[d][u] = Math.round(DEST_CONTAINER[d][u] / CONTAINER_CARS); }); });
+  const BIG_PRICE_USD = 50000;   // дороже $50 000 → считаем как 2 места в контейнере
+  const BIG_SURCHARGE = 700;     // …и большие машины (Cybertruck, Urus, G-Class, Escalade, Tahoe, пикапы и т.п.)
+  const BIG_MODELS = /cybertruck|\burus\b|\bg[- ]?(class|wagen|63|500|550)\b|escalade|tahoe|suburban|yukon|expedition|navigator|sequoia|land cruiser|wagoneer|armada|range rover|bentley|rolls|lamborghini|hummer|f-?150|f-?250|silverado|sierra|\bram\s?\d|tundra|titan|ranger|colorado|canyon|gladiator|ridgeline|maverick|santa cruz/i;
   function destPortInfo(key){ for(let i=0;i<DEST_PORTS.length;i++) if(DEST_PORTS[i].key===key) return DEST_PORTS[i]; return null; }
+  /** «Большая» машина: дороже $50 000, пикап или модель из списка больших (Урус, Гелик, Эскалейд, Тахо, Кибертрак…). */
+  function isBigForSea(type, lotPrice, make, model, title){
+    if(Number(lotPrice) > BIG_PRICE_USD) return true;
+    if(type==="pickup"||type==="pickupLarge"||type==="pickupOversized"||type==="suvLarge") return true;
+    return BIG_MODELS.test([make, model, title].filter(Boolean).join(" "));
+  }
+  /** Надбавка к цене моря за тип/цену/топливо (Федор 24.12.2026): кроссовер +150, внедорожник +300, большая или дороже $50к +700 (вместо класса), гибрид/электро/PHEV +150. */
+  function destSurcharge(type, fuel, lotPrice, make, model, title){
+    let add = 0;
+    if(isBigForSea(type, lotPrice, make, model, title)) add = BIG_SURCHARGE;
+    else if(type==="crossover") add = 150;
+    else if(type==="suv"||type==="minivan") add = 300;
+    if(["hybrid","phev","electric"].includes(fuel)) add += 150;
+    return add;
+  }
   /** Море до порта назначения; null — цены ещё нет (показываем «по запросу»). */
-  function destSeaFor(dest, type, fuel, usPort){
+  function destSeaFor(dest, type, fuel, usPort, lotPrice, make, model, title){
     const table = DEST_SEA[dest];
     const base = table && Number(table[usPort || "nj"]);
     if(!(base > 0)) return null;
     if(type==="moto"||type==="atv"||type==="jetski"||type==="boat"||type==="vanLarge") return null;   // нестандартный груз — всегда по запросу
-    let price = base;
-    if(type==="crossover") price += 100;
-    else if(type==="suv"||type==="suvLarge") price += 300;
-    else if(type==="minivan") price += 400;
-    else if(type==="pickup"||type==="pickupLarge"||type==="pickupOversized") price += 500;
-    if(["hybrid","phev","electric"].includes(fuel)) price += 100;
-    return price;
+    return base + destSurcharge(type, fuel, lotPrice, make, model, title);
   }
-  /** Расчёт «до порта назначения»: лот + сбор + суша США + море + экспорт-док. + страховка + комиссия. Без таможни Молдовы. */
+  // ---- Растаможка в ЕС (24.12.2026): как у DreamBid — таможенная стоимость = ставка + аукционные сборы + суша США + море;
+  // пошлина 10% (легковые; пикапы как грузовые — 22%) от неё; НДС страны порта — от (таможенная стоимость + пошлина); таможенный брокер — фикс в EUR.
+  // Ориентир: акцизов/регистрационных сборов страны (BPM в NL, налог при регистрации в LT/RO и т.п.) здесь нет. Поти (Грузия) — не ЕС, не считаем.
+  // US-происхождение: с 01.07.2026 (Reg. (EU) 2026/1455) пошлина на товары США-происхождения 0% — опция madeInUsa (нужен документ о происхождении).
+  const DEST_CUSTOMS = {
+    klaipeda:    {country:"LT", name:"Литва",       vat:21, brokerEur:550},
+    bremerhaven: {country:"DE", name:"Германия",    vat:19, brokerEur:550},
+    rotterdam:   {country:"NL", name:"Нидерланды",  vat:21, brokerEur:550},
+    constanta:   {country:"RO", name:"Румыния",     vat:21, brokerEur:550}
+  };
+  const EU_DUTY_CAR = 10, EU_DUTY_PICKUP = 22;
+  function destCustomsFor(dest, o){
+    const rule = DEST_CUSTOMS[dest]; if(!rule) return null;
+    o = o || {};
+    const usdEur = Number(o.usdEur) > 0 ? Number(o.usdEur) : 0.86;
+    const type = o.vehicleType || "sedan";
+    const pickup = type==="pickup"||type==="pickupLarge"||type==="pickupOversized";
+    const dutyPct = o.madeInUsa ? 0 : (pickup ? EU_DUTY_PICKUP : EU_DUTY_CAR);
+    const baseUsd = Number(o.baseUsd || 0);
+    const baseEur = baseUsd * usdEur;
+    const dutyEur = baseEur * dutyPct / 100;
+    const vatEur = (baseEur + dutyEur) * rule.vat / 100;
+    const brokerEur = rule.brokerEur;
+    const totalEur = dutyEur + vatEur + brokerEur;
+    return {
+      country:rule.country, countryName:rule.name, vatPct:rule.vat, dutyPct, usdEur,
+      baseUsd:Math.round(baseUsd), baseEur:Math.round(baseEur), dutyEur:Math.round(dutyEur), vatEur:Math.round(vatEur), brokerEur,
+      totalEur:Math.round(totalEur), totalUsd:Math.round(totalEur / usdEur), dutyUsd:Math.round(dutyEur / usdEur), vatUsd:Math.round(vatEur / usdEur), brokerUsd:Math.round(brokerEur / usdEur)
+    };
+  }
+  /** Расчёт «до порта назначения»: лот + сбор + суша США + море + экспорт-док. + страховка + комиссия; для портов ЕС — ещё растаможка (ориентир). */
   function computePort(input){
     input = input || {};
     const lot = Number(input.lotPrice || 0);
@@ -504,21 +558,25 @@
     const afd = auctionFeeFor(lot, auction);
     const auctionFee = afd.total;
     const land = landShippingFor(loc, type, input.offsite);
-    const sea = destSeaFor(input.dest, type, fuel, usPort);
+    const sea = destSeaFor(input.dest, type, fuel, usPort, lot, input.make, input.model, input.title);
     const exportDocs = input.exportDocs ? EXPORT_DOCS_FEE : 0;
     const insuranceOn = input.insurance === undefined ? true : !!input.insurance;
     const insurance = insuranceOn ? insuranceFor(lot, auctionFee) : 0;
     const company = companyFeeFor(lot, auctionFee) + Number(input.marginUsd || 0);
     const known = lot + auctionFee + land + exportDocs + insurance + company;
+    const usdEur = (Number(input.usdMdl) > 0 && Number(input.eurMdl) > 0) ? Number(input.usdMdl) / Number(input.eurMdl) : 0;
+    const customs = (sea != null && input.customs !== false) ? destCustomsFor(input.dest, {baseUsd:lot + auctionFee + land + sea, vehicleType:type, usdEur, madeInUsa:!!input.madeInUsa}) : null;
+    const totalUsd = sea == null ? null : known + sea;
     return {
       lot, auctionFee, auctionDetail:afd.detail, land, sea, exportDocs, insurance, company,
-      knownUsd:known, totalUsd: sea == null ? null : known + sea,
+      knownUsd:known, totalUsd, customs, totalWithCustomsUsd: totalUsd == null ? null : totalUsd + (customs ? customs.totalUsd : 0),
+      big: isBigForSea(type, lot, input.make, input.model, input.title),
       dest:destPortInfo(input.dest), usPort
     };
   }
 
   return {
     compute, auctionFeeFor, companyFeeFor, insuranceFor, paymentFeeFor, customsMdl, computeCanada, findCanadaLocation, nearestCanadaLocation, canadaPoint,
-    landShippingFor, seaShippingFor, computePort, destSeaFor, destPortInfo, DEST_PORTS, DEST_SEA, bodyClassForModel, isMinivan, powerSportKind, waterKind, isPluginHybrid, SEA, EV_BANDS, defaultCurbKg, CUSTOMS_YEAR, setCustomsRules, getCustomsRules, VERSION: "core-v26"
+    landShippingFor, seaShippingFor, computePort, destSeaFor, destSurcharge, destCustomsFor, isBigForSea, destPortInfo, DEST_PORTS, DEST_SEA, DEST_CONTAINER, DEST_CUSTOMS, bodyClassForModel, isMinivan, powerSportKind, waterKind, isPluginHybrid, SEA, EV_BANDS, defaultCurbKg, CUSTOMS_YEAR, setCustomsRules, getCustomsRules, VERSION: "core-v27"
   };
 });

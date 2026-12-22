@@ -1200,16 +1200,21 @@ function alertable(lot){
       c = {isPort:true, isCaPort:true, destInfo:info, bid:b.bid, bidCad:b.bidCad, cadUsd:b.cadUsd, auctionFee:b.auctionFee, dispatch:b.dispatch, bankFee:b.bankFee, canadaFee:b.canadaFee, keeper:b.keeper,
         insurance:b.insurance, exportDocs:b.exportDocs, service:b.service, sea, seaAsk:sea == null, total:Math.round(known), kind:b.kind, green:b.green, usdMdl, eurMdl,
         dispatchRoute:b.dispatchRoute, seaRoute:`${L("Монреаль")} → ${L(info.label)}`};
+      if(sea != null && window.ApexCalc.destCustomsFor){
+        const cu = window.ApexCalc.destCustomsFor(info.key, {baseUsd:b.bid + b.auctionFee + b.dispatch + b.bankFee + b.keeper + b.canadaFee + sea, vehicleType:b.kind, usdEur:usdMdl / eurMdl});
+        if(cu){ c.customs = cu; c.total = Math.round(known + cu.totalUsd); }
+      }
     }else{
       const bid = Number(options.bid != null ? options.bid : (lot.currentBid || lot.buyNow || 0));
       const kind = options.vehicleType || vehicleKind(lot);
       const fuel = options.fuel || mapFuel(lot.fuel, !!options.green, lot);
       const loc = findLotLocation(lot);
       const r = window.ApexCalc.computePort({lotPrice:bid, auction:String(lot.auction || "copart").toLowerCase(), vehicleType:kind, fuel, location:loc,
-        offsite:!!options.offsite, exportDocs:!!options.exportDocs, insurance:true, dest:info.key});
+        offsite:!!options.offsite, exportDocs:!!options.exportDocs, insurance:true, dest:info.key,
+        make:lot.make, model:lot.model, title:lot.title, usdMdl, eurMdl});
       const known = r.knownUsd, sea = r.sea;
       c = {isPort:true, destInfo:info, bid:r.lot, auctionFee:r.auctionFee, land:r.land, sea, seaAsk:sea == null, insurance:Math.round(r.insurance), exportDocs:r.exportDocs, service:Math.round(r.company),
-        total:Math.round(known + (sea || 0)), kind, green:["hybrid","phev","electric"].includes(fuel), usdMdl, eurMdl,
+        customs:r.customs, total:Math.round(known + (sea || 0) + (r.customs ? r.customs.totalUsd : 0)), kind, green:["hybrid","phev","electric"].includes(fuel), usdMdl, eurMdl,
         port: (loc && loc.portLabel) || (window.ApexCalc.SEA && window.ApexCalc.SEA[r.usPort] && window.ApexCalc.SEA[r.usPort].label) || "", landMissing: !loc, landApprox: !!(loc && loc.approx), landWhere: loc ? String(loc.displayName || loc.location || "") : "",
         landRoute: landRouteLabel(lot), seaRoute: `${L(info.label)}`};
     }
@@ -3541,6 +3546,13 @@ function alertable(lot){
     const lot = state.selectedLot;
     const msg = `${L("Здравствуйте! Нужна доставка до порта")} ${L(info.label)} (${L(info.country)}). ${lot ? `${lotTitle(lot)} · ${String(lot.auction || "").toUpperCase()} ${lot.lot} · ${location.origin}${detailHref(lot)}` : ""}`;
     const ask = calc.seaAsk ? `<div class="calcDestAskV1"><b>${escapeHtml(L("Цену морской доставки до порта назначения назовём по запросу"))}</b><a href="https://t.me/${TG_USER}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${escapeHtml(L("Узнать цену моря в Telegram"))}</a></div>` : "";
+    const cu = calc.customs;
+    const eur = v => Math.round(v).toLocaleString("en-US") + " €";
+    const customsSec = cu ? calcSec("duty", `${L("Растаможка в ЕС (ориентир)")}`, cu.totalUsd, `
+        ${calcRow(`${L("Пошлина")} ${cu.dutyPct}%`, cu.dutyUsd, `${eur(cu.dutyEur)} · ${L("от таможенной стоимости")} ${eur(cu.baseEur)}`)}
+        ${calcRow(`${L("НДС")} ${L(cu.countryName)} ${cu.vatPct}%`, cu.vatUsd, `${eur(cu.vatEur)} · ${L("от стоимости + пошлины")}`)}
+        ${calcRow("Таможенный брокер", cu.brokerUsd, `${eur(cu.brokerEur)} · ${L("ориентир")}`)}`)
+      + `<div class="calcDestAskV1"><span>${escapeHtml(L("Ставки ориентировочные: таможенная стоимость = лот + сборы + доставка до порта. Регистрационные налоги страны не входят — точный расчёт подтвердит брокер."))}</span></div>` : "";
     if(calc.isCaPort){
       const nowSub = calc.bid + calc.auctionFee + calc.dispatch + calc.bankFee + calc.keeper + calc.canadaFee + (calc.seaAsk ? 0 : calc.sea);
       const laterSub = calc.insurance + calc.exportDocs + calc.service;
@@ -3555,7 +3567,7 @@ function alertable(lot){
         + calcSec("clear", "Оплата до порта назначения", laterSub, `
         ${calcRow("Страховка (1%)", calc.insurance)}
         ${calcRow("Экспортные документы", calc.exportDocs)}
-        ${calcRow("Комиссия", calc.service)}`) + ask;
+        ${calcRow("Комиссия", calc.service)}`) + customsSec + ask;
     }
     const nowSub = calc.bid + calc.auctionFee;
     const laterSub = calc.land + (calc.seaAsk ? 0 : calc.sea) + calc.insurance + calc.exportDocs + calc.service;
@@ -3567,7 +3579,7 @@ function alertable(lot){
         ${seaRow}
         ${calcRow("Страховка (1%)", calc.insurance)}
         ${calcRow("Экспортные документы", calc.exportDocs)}
-        ${calcRow("Комиссия", calc.service)}`) + ask;
+        ${calcRow("Комиссия", calc.service)}`) + customsSec + ask;
   }
   function renderCalcRows(calc){
     if(calc.isPort) return renderPortRows(calc);
@@ -4003,7 +4015,7 @@ function alertable(lot){
     $("#lotCalcTotal").textContent = money(calc.total) + (calc.isPort && calc.seaAsk ? ` + ${L("море")}` : "");
     $("#lotCalcTotalAlt").textContent = altCurrency(calc);
     const gl = $("#lotCalcGrandLbl");
-    if(gl) gl.textContent = calc.isPort ? `${L("Итого до порта")} ${L(calc.destInfo.label)}` : L("Итого под ключ до Кишинёва");
+    if(gl) gl.textContent = calc.isPort ? `${L(calc.customs ? "Итого до порта и растаможка" : "Итого до порта")} ${L(calc.destInfo.label)}` : L("Итого под ключ до Кишинёва");
     syncStickyTotal();
     try{ bidPlanSync(calc); }catch(e){}
     // ≈USD (карточка «Продано» и текущая ставка) пересчитываем живым курсом TD
@@ -4026,7 +4038,7 @@ function alertable(lot){
   function calcRowsData(calc){
     if(calc.isPort){
       const seaLbl = `${L("Доставка до порта")} ${L(calc.destInfo.label)}`;
-      return calc.isCaPort ? [
+      return (calc.isCaPort ? [
         ["Ставка", calc.bid, `${Math.round(calc.bidCad).toLocaleString("en-US")} CAD × ${calc.cadUsd}`],
         ["Аукционный сбор", calc.auctionFee], ["Доставка по Канаде", calc.dispatch], ["Комиссия банка TD", calc.bankFee],
         ["Услуги канадской компании", calc.canadaFee], ["Складирование и погрузка", calc.keeper], [seaLbl, calc.sea || 0],
@@ -4034,7 +4046,9 @@ function alertable(lot){
       ] : [
         ["Ставка", calc.bid], ["Аукционный сбор", calc.auctionFee], ["Доставка по США", calc.land, calc.port || ""], [seaLbl, calc.sea || 0],
         ["Страховка (1%)", calc.insurance], ["Экспортные документы", calc.exportDocs], ["Комиссия", calc.service]
-      ];
+      ]).concat(calc.customs ? [
+        [`${L("Пошлина")} ${calc.customs.dutyPct}%`, calc.customs.dutyUsd], [`${L("НДС")} ${L(calc.customs.countryName)} ${calc.customs.vatPct}%`, calc.customs.vatUsd], [L("Таможенный брокер"), calc.customs.brokerUsd]
+      ] : []);
     }
     return calc.canada ? [
       ["Ставка", calc.bid, `${Math.round(calc.bidCad).toLocaleString("en-US")} CAD × ${calc.cadUsd}`],
@@ -4180,7 +4194,7 @@ function alertable(lot){
       lot.vin ? `VIN: ${lot.vin}` : null,
       "", ...rows.filter(Boolean),
       "",
-      calc.isPort ? `${L("Итого до порта")} ${L(calc.destInfo.label)}: ${money(calc.total)}${calc.seaAsk ? ` + ${L("море")} (${L("по запросу")})` : ""}` : `${L("Итого под ключ")}: ${money(calc.total)}`,
+      calc.isPort ? `${L(calc.customs ? "Итого до порта и растаможка" : "Итого до порта")} ${L(calc.destInfo.label)}: ${money(calc.total)}${calc.seaAsk ? ` + ${L("море")} (${L("по запросу")})` : ""}` : `${L("Итого под ключ")}: ${money(calc.total)}`,
       altCurrency(calc),
       "", L("Расчёт предварительный.")
     ].filter(l => l !== null).join("\n");

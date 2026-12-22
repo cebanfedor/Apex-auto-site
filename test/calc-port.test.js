@@ -6,26 +6,77 @@ const calc = require("../calc-core.js");
 const loc = {autoPort:"nj", landPrice:400};
 
 test("порт без цены моря: sea=null, totalUsd=null, известная часть считается", () => {
-  const r = calc.computePort({lotPrice:10000, dest:"poti", location:loc});
+  const r = calc.computePort({lotPrice:10000, dest:"antwerp", location:loc});
   assert.strictEqual(r.sea, null);
+  assert.strictEqual(r.customs, null);
   assert.strictEqual(r.totalUsd, null);
   assert.ok(r.knownUsd > 10000);
-  assert.strictEqual(r.dest.label, "Поти");
+  assert.strictEqual(r.dest.label, "Антверпен");
 });
 
-test("порт с ценой моря: надбавки за тип и топливо как у seaShippingFor", () => {
+test("порт с ценой моря: надбавки за тип и топливо (правила Федора 24.12.2026)", () => {
   calc.DEST_SEA.__t = {nj:2900};
   try{
     const sedan = calc.destSeaFor("__t", "sedan", "gasoline", "nj");
     assert.strictEqual(sedan, 2900);
-    assert.strictEqual(calc.destSeaFor("__t", "suv", "hybrid", "nj"), 2900 + 300 + 100);
+    assert.strictEqual(calc.destSeaFor("__t", "suv", "hybrid", "nj"), 2900 + 300 + 150);
+    assert.strictEqual(calc.destSeaFor("__t", "crossover", "gasoline", "nj"), 2900 + 150);
     assert.strictEqual(calc.destSeaFor("__t", "moto", "gasoline", "nj"), null);
     const r = calc.computePort({lotPrice:10000, dest:"__t", location:loc});
     assert.strictEqual(r.totalUsd, r.knownUsd + 2900);
+    assert.strictEqual(r.customs, null);   // у тестового порта нет правил растаможки
   } finally { delete calc.DEST_SEA.__t; }
 });
 
 test("Молдова: compute() не зависит от портов назначения", () => {
   const a = calc.compute({lotPrice:10000, location:loc, vehicleType:"sedan", fuel:"gasoline", year:2021, engineLiters:2});
   assert.ok(a.totalUsd > 10000);
+});
+
+test("море до портов ЕС: контейнер ÷ 4 от четырёх портов США (цены Федора 24.12.2026)", () => {
+  assert.deepStrictEqual(calc.DEST_SEA.klaipeda, {nj:700, savannah:675, houston:763, la:1138});
+  assert.deepStrictEqual(calc.DEST_SEA.rotterdam, {nj:550, savannah:525, houston:588, la:1038});
+  assert.strictEqual(calc.DEST_SEA.bremerhaven.nj, 563);
+  assert.strictEqual(calc.DEST_SEA.poti.la, 1400);
+  assert.strictEqual(calc.DEST_SEA.constanta.houston, 1150);
+  assert.strictEqual(calc.destSeaFor("rotterdam", "sedan", "gasoline", "nj", 12000), 550);
+});
+
+test("надбавки к морю: кроссовер +150, внедорожник +300, большая/дороже $50к +700, гибрид +150", () => {
+  const base = calc.DEST_SEA.klaipeda.nj;
+  assert.strictEqual(calc.destSeaFor("klaipeda", "crossover", "gasoline", "nj", 20000), base + 150);
+  assert.strictEqual(calc.destSeaFor("klaipeda", "suv", "gasoline", "nj", 20000), base + 300);
+  assert.strictEqual(calc.destSeaFor("klaipeda", "sedan", "gasoline", "nj", 50001), base + 700);
+  assert.strictEqual(calc.destSeaFor("klaipeda", "sedan", "gasoline", "nj", 50000), base);
+  assert.strictEqual(calc.destSeaFor("klaipeda", "sedan", "hybrid", "nj", 20000), base + 150);
+  assert.strictEqual(calc.destSeaFor("klaipeda", "suv", "electric", "nj", 20000), base + 300 + 150);
+  assert.strictEqual(calc.destSeaFor("klaipeda", "suv", "gasoline", "nj", 30000, "Lamborghini", "Urus"), base + 700);
+  assert.strictEqual(calc.destSeaFor("klaipeda", "suv", "gasoline", "nj", 30000, "Cadillac", "Escalade"), base + 700);
+  assert.strictEqual(calc.destSeaFor("klaipeda", "suv", "gasoline", "nj", 30000, "Tesla", "Cybertruck"), base + 700);
+  assert.strictEqual(calc.destSeaFor("klaipeda", "pickup", "gasoline", "nj", 20000), base + 700);
+  assert.strictEqual(calc.destSeaFor("klaipeda", "suv", "gasoline", "nj", 30000, "Mercedes-Benz", "GLC 300"), base + 300);
+  assert.strictEqual(calc.destSeaFor("klaipeda", "moto", "gasoline", "nj", 5000), null);
+});
+
+test("растаможка ЕС как у DreamBid: пошлина 10% и НДС страны порта от (стоимость + пошлина), брокер 550 €", () => {
+  const c = calc.destCustomsFor("rotterdam", {baseUsd:5625, usdEur:5250 / 5625});
+  assert.strictEqual(c.dutyEur, 525);
+  assert.ok(Math.abs(c.vatEur - 1212) <= 1);   // у DreamBid 1 212 € (округление вниз), у нас 1 213 €
+  assert.strictEqual(c.brokerEur, 550);
+  assert.ok(Math.abs(c.totalEur - 2287) <= 1);
+  assert.strictEqual(calc.destCustomsFor("bremerhaven", {baseUsd:10000, usdEur:1}).vatPct, 19);
+  assert.strictEqual(calc.destCustomsFor("klaipeda", {baseUsd:10000, usdEur:1}).vatPct, 21);
+  assert.strictEqual(calc.destCustomsFor("constanta", {baseUsd:10000, usdEur:1}).vatPct, 21);
+  assert.strictEqual(calc.destCustomsFor("poti", {baseUsd:10000}), null);
+  assert.strictEqual(calc.destCustomsFor("rotterdam", {baseUsd:10000, usdEur:1, vehicleType:"pickup"}).dutyPct, 22);
+  assert.strictEqual(calc.destCustomsFor("rotterdam", {baseUsd:10000, usdEur:1, madeInUsa:true}).dutyEur, 0);
+});
+
+test("computePort: Роттердам из NJ — море 550, растаможка от лот + сбор + суша + море", () => {
+  const r = calc.computePort({lotPrice:10000, dest:"rotterdam", location:loc, usdMdl:20, eurMdl:20});
+  assert.strictEqual(r.sea, 550);
+  assert.strictEqual(r.customs.baseUsd, Math.round(10000 + r.auctionFee + r.land + 550));
+  assert.strictEqual(r.totalWithCustomsUsd, r.totalUsd + r.customs.totalUsd);
+  assert.strictEqual(calc.computePort({lotPrice:10000, dest:"rotterdam", location:loc, customs:false}).customs, null);
+  assert.strictEqual(calc.computePort({lotPrice:10000, dest:"poti", location:loc}).customs, null);
 });

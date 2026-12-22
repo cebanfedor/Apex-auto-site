@@ -1254,12 +1254,15 @@ function calculatePort(dest){
   const info = ApexCalc.destPortInfo(dest) || {label:"порт", country:""};
   const r = ApexCalc.computePort({
     lotPrice:num("lotPrice"), auction:$("auction").value, vehicleType:$("vehicleType")?.value || "sedan", fuel:$("fuel")?.value || "gasoline",
-    location:selectedLocation, offsite:!!$("offsite")?.checked, exportDocs:!!$("exportDocs")?.checked, insurance:$("insurance").checked, dest
+    location:selectedLocation, offsite:!!$("offsite")?.checked, exportDocs:!!$("exportDocs")?.checked, insurance:$("insurance").checked, dest,
+    make:lastImportedLot && lastImportedLot.make, model:lastImportedLot && lastImportedLot.model, title:lastImportedLot && (lastImportedLot.title || lastImportedLot.original),
+    usdMdl:rateOf("usdMdl"), eurMdl:rateOf("eurMdl")
   });
+  const cu = r.customs;   // растаможка ЕС (ориентир) — только порты ЕС с ценой моря
   $("auctionFeeView").value = Math.round(r.auctionFee).toString();
   const lot = r.lot;
   const seaKnown = r.sea != null;
-  const totalUsd = seaKnown ? r.totalUsd : r.knownUsd;
+  const totalUsd = seaKnown ? (r.totalWithCustomsUsd != null ? r.totalWithCustomsUsd : r.totalUsd) : r.knownUsd;
   const totalMdl = usdToMdl(totalUsd);
   const route = selectedLocation ? `${selectedLocation.displayName} → ${L_(info.label)}` : "Локация не выбрана";
   const portState = selectedLocation ? (SEA[selectedLocation.autoPort]?.label?.split(", ")[1] || "") : "";
@@ -1284,11 +1287,19 @@ function calculatePort(dest){
   if(seaKnown) payLaterRows.push([seaName, r.sea, "", "usd", dangerBadge]);
   payLaterRows.push(["Экспортные документы", r.exportDocs, "", "usd", exportDocsBadge], ["Страховка", r.insurance, "", "usd"], ["Комиссия", r.company, "", "usd"]);
   const seaAskRow = seaKnown ? "" : `<div class="row rowAskV1"><span>${escapeHtml(L_(seaName))}${dangerBadge}</span><b>${escapeHtml(L_("по запросу"))}</b></div>`;
-  const rows = [...payNowRows, ...payLaterRows];
-  const laterSum = Math.max(0, totalUsd - usdRowsSum(payNowRows));
+  const eurTxt = v => Math.round(v).toLocaleString("en-US") + " €";
+  const customsRows = cu ? [
+    [`${L_("Пошлина")} ${cu.dutyPct}%`, cu.dutyUsd, `${eurTxt(cu.dutyEur)} · ${L_("от таможенной стоимости")} ${eurTxt(cu.baseEur)}`, "usd"],
+    [`${L_("НДС")} ${L_(cu.countryName)} ${cu.vatPct}%`, cu.vatUsd, `${eurTxt(cu.vatEur)} · ${L_("от стоимости + пошлины")}`, "usd"],
+    [L_("Таможенный брокер"), cu.brokerUsd, `${eurTxt(cu.brokerEur)} · ${L_("ориентир")}`, "usd"]
+  ] : [];
+  const customsHtml = cu ? calcSectionHeader(L_("Растаможка в ЕС (ориентир)"), cu.totalUsd) + customsRows.map(x => row(...x)).join("") +
+    `<div class="destAskV1"><span>${escapeHtml(L_("Ставки ориентировочные: таможенная стоимость = лот + сборы + доставка до порта. Регистрационные налоги страны не входят — точный расчёт подтвердит брокер."))}</span></div>` : "";
+  const rows = [...payNowRows, ...payLaterRows, ...customsRows];
+  const laterSum = Math.max(0, totalUsd - (cu ? cu.totalUsd : 0) - usdRowsSum(payNowRows));
   $("breakdown").innerHTML =
     calcSectionHeader("Оплата после покупки лота", usdRowsSum(payNowRows)) + payNowRows.map(x => row(...x)).join("") +
-    calcSectionHeader("Оплата до порта назначения", laterSum) + payLaterRows.slice(0, 1).map(x => row(...x)).join("") + seaAskRow + payLaterRows.slice(1).map(x => row(...x)).join("") +
+    calcSectionHeader("Оплата до порта назначения", laterSum) + payLaterRows.slice(0, 1).map(x => row(...x)).join("") + seaAskRow + payLaterRows.slice(1).map(x => row(...x)).join("") + customsHtml +
     (seaKnown ? "" : `<div class="destAskV1"><span><b>${escapeHtml(L_("Цену морской доставки до порта назначения назовём по запросу"))}</b><br>${escapeHtml(L_("Напишите — посчитаем с учётом вашего авто и порта."))}</span><a id="destAskBtnV1" href="https://t.me/fedukusa" target="_blank" rel="noopener">${escapeHtml(L_("Узнать цену доставки"))} ${escapeHtml(L_(info.label))}</a></div>`);
   ["smartLotAdvice","bidAdvisorResult"].forEach(id => { const el = $(id); if(el){ el.hidden = true; el.innerHTML = ""; } });
   lastCalc = { route, totalUsd, totalMdl, rows, lot, auction: $("auction").value, importedLot: lastImportedLot, destPort: info.label, destNote: seaKnown ? "" : `${info.label}: цена моря по запросу` };
