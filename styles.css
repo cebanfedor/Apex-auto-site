@@ -2938,3 +2938,7 @@ body .guideMain { padding-bottom: 40px; }
 .destAskV1 { display:flex; flex-direction:column; gap:8px; margin:12px 0 2px; padding:14px 16px; border:1px solid #f3d9a6; border-radius:12px; background:#fff8ea; font-size:14px; line-height:1.45; color:#4a3b1c; }
 .destAskV1 b { color:#2c2412; }
 .destAskV1 a { align-self:flex-start; display:inline-flex; align-items:center; min-height:42px; padding:0 18px; border-radius:11px; background:var(--red,#ed0012); color:#fff; font-weight:700; }
+
+/* 22.12.2026: «не требуются» у экспортных документов в разбивке калькулятора — светлый серый, обычный вес (в тёмной карточке светлее) */
+.row b.notReqV1 { color:#8a92a0; font-weight:500; font-size:.92em; }
+.resultCard .row b.notReqV1, .darkCard .row b.notReqV1 { color:rgba(255,255,255,.5); }

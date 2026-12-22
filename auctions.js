@@ -3510,7 +3510,7 @@ function alertable(lot){
     const tipHtml = tip ? ` <span class="infoTipV65 rowTipV1" tabindex="0" aria-label="${escapeHtml(L(tip))}">i</span>` : "";
     // 22.12.2026: «Экспортные документы» без галочки — «не требуются» (цену показываем только когда документы нужны)
     const shown = value === null ? L("Уточнить") : label === "Экспортные документы" && !Number(value) ? L("не требуются") : money(value);
-    return `<div class="calcRowV2"><span><span class="calcLblV1">${escapeHtml(L(label))}${tipHtml}</span>${sub ? `<small>${escapeHtml(L(sub))}</small>` : ""}</span><b>${shown === "—" ? "—" : escapeHtml(shown)}</b></div>`;
+    return `<div class="calcRowV2"><span><span class="calcLblV1">${escapeHtml(L(label))}${tipHtml}</span>${sub ? `<small>${escapeHtml(L(sub))}</small>` : ""}</span><b${label === "Экспортные документы" && !Number(value) ? ' class="notReqV1"' : ""}>${shown === "—" ? "—" : escapeHtml(shown)}</b></div>`;
   }
 
   // Доставка по США: если площадку не нашли — НЕ прочерк, а красная пометка (09.11.2026, Федор: клиент увидел «—» и мы потеряли $300).

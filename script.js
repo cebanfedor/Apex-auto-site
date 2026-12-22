@@ -291,7 +291,8 @@ function row(name,value,detail,type="usd",badgeHtml="",tip=""){
   if(name === "Экспортные документы" && !Number(value)){ const lg = window.APEX_LANG || "ru"; shown = lg === "ro" ? "nu sunt necesare" : lg === "en" ? "not required" : "не требуются"; }
   // tip — пояснение во всплывающей подсказке у значка (i) вместо строки мелким текстом под названием
   const tipHtml = tip ? ` <span class="infoTipV65 rowTipV1" tabindex="0" aria-label="${escapeHtml(tip)}">i</span>` : "";
-  return `<div class="row"><span>${escapeHtml(name)}${badgeHtml}${tipHtml}${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span><b>${escapeHtml(shown)}</b></div>`;
+  const muted = name === "Экспортные документы" && !Number(value) ? ' class="notReqV1"' : "";   // «не требуются» — серым, чтобы не бросалось в глаза
+  return `<div class="row"><span>${escapeHtml(name)}${badgeHtml}${tipHtml}${detail ? `<small>${escapeHtml(detail)}</small>` : ""}</span><b${muted}>${escapeHtml(shown)}</b></div>`;
 }
 
 // Разбивка по срокам оплаты (Федор 29.09.2026): лот+аукционный сбор — сразу после
