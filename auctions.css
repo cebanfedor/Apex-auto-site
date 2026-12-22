@@ -2814,3 +2814,26 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 .lotSeoV1 .vhColV1 > p { font-size:13.5px; margin-bottom:6px; }
 @media (min-width:1000px) { .lotSeoV1 .vhFaqColV1 { grid-column:auto; } }
 @media (max-width:640px) { .vhTkDetV1 .vhTkSumR { display:none; } }
+
+/* 22.12.2026 (проход на телефоне): в узкой карточке витрины «КУПИТЬ СЕЙЧАС $49,500» не помещалось в строку и цена обрезалась по краю — разрешаем перенос: подпись сверху, цена справа ниже */
+.scPriceV1 { flex-wrap:wrap; row-gap:0; }
+.scPriceV1 span { white-space:nowrap; }
+.scPriceV1 b { margin-left:auto; white-space:nowrap; }
+
+/* 22.12.2026 (проход на телефоне): всплывашка «Скопировано» у VIN/лота на странице лота рисовалась крупным зелёным блоком поверх самого VIN — делаем маленькой плашкой над значением */
+.copyChipV1.copiedV1::after { height:auto; min-height:0; bottom:auto; width:max-content; line-height:1.3; padding:3px 8px; display:block; box-sizing:border-box; pointer-events:none; }
+.dSpecVin.copyChipV1.copiedV1::after { left:calc(100% + 6px); top:50%; transform:translateY(-50%); }
+
+/* 22.12.2026 (проход на телефоне): «В избранном» в кнопке под заголовком лота обрезалось до «В избран…» — чуть меньше шрифт и зазор в активном состоянии */
+@media (max-width:640px){
+  .dHeadActionsV1 .dFavBtnV1.is-fav { gap:4px; }
+  .dHeadActionsV1 .dFavBtnV1.is-fav span { font-size:11px; letter-spacing:0; text-overflow:clip; }
+  /* кнопки-«чипы» копирования VIN/номера лота — мишень 18–20 px высотой, пальцем не попасть: расширяем область нажатия, не сдвигая вёрстку */
+  .dSec .copyChipV1, .dSpecLine .dSpecVin.copyChipV1 { padding-top:8px; padding-bottom:8px; margin-top:-8px; margin-bottom:-8px; }
+}
+
+/* 22.12.2026 (проход на телефоне): в узкой тройке опций калькулятора лота «Экспорт-документы» рвалось посреди слова («документ/ы») — галочка над подписью, чтобы тексту хватало всей ширины плитки */
+@media (max-width:640px){
+  .calcPairRowV1 .calcOptV2 { flex-direction:column; gap:3px; padding:7px 3px; overflow-wrap:normal; word-break:normal; hyphens:manual; }
+  .calcPairRowV1 .calcOptV2 span { flex:0 0 auto; width:100%; }
+}

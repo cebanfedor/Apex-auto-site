@@ -3079,6 +3079,23 @@ function alertable(lot){
   // Свайп по фото карточки на телефоне: тач без стрелочек. Обычный тап (без движения) —
   // навигация на лот как раньше; после распознанного свайпа клик по .dbPhotoLink отменяем,
   // чтобы вместо смены фото не улетать на страницу лота.
+  // 22.12.2026 (проход на телефоне): главное фото на странице лота листалось только стрелками/миниатюрами — добавляем свайп (клик по фото после свайпа не открывает лайтбокс)
+  let galSwX = null, galSwY = 0, galSwAt = 0;
+  document.addEventListener("touchstart", e => {
+    const g = e.target.closest && e.target.closest(".dGalMainV2");
+    galSwX = g && e.touches.length === 1 && !e.target.closest("[data-gal-step],[data-sold-warn],button,a") ? e.touches[0].clientX : null;
+    if(galSwX != null) galSwY = e.touches[0].clientY;
+  }, {passive:true});
+  document.addEventListener("touchend", e => {
+    if(galSwX == null || !e.changedTouches[0]) return;
+    const dx = e.changedTouches[0].clientX - galSwX, dy = e.changedTouches[0].clientY - galSwY; galSwX = null;
+    if(Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    const btn = document.querySelector(`.dGalMainV2 [data-gal-step="${dx < 0 ? 1 : -1}"]`);
+    if(btn){ galSwAt = Date.now(); btn.click(); }
+  }, {passive:true});
+  document.addEventListener("click", e => {
+    if(Date.now() - galSwAt < 500 && e.target.closest && e.target.closest(".dGalMainV2") && !e.target.closest("[data-gal-step]")){ e.preventDefault(); e.stopPropagation(); }
+  }, true);
   let cardSwipePh = null, cardSwipeX = 0, cardSwipeY = 0, cardSwipeMoved = false, cardSwipeAt = 0;
   document.addEventListener("touchstart", e => {
     const ph = e.target.closest && e.target.closest("#auctionCards .dbPhoto");
@@ -4162,6 +4179,7 @@ function alertable(lot){
     window.addEventListener("mouseup", () => { dragging = false; });
     // Телефон: щипок — зум, двойной тап — цикл, перетаскивание одним пальцем — панорамирование
     let pinchDist0 = 0, pinchZoom0 = 1, isPinching = false, pinchEndAt = 0, tapLast = 0;
+    let lbSwX = null, lbSwY = 0;
     el.addEventListener("touchstart", e => {
       if(!photoTarget(e) && e.target.id !== "lbStage") return;
       if(e.touches.length === 2){
@@ -4171,7 +4189,8 @@ function alertable(lot){
         e.preventDefault();
       }else if(e.touches.length === 1 && !isPinching && lb.zoom > 1){
         dragging = true; dragX0 = e.touches[0].clientX; dragY0 = e.touches[0].clientY; panX0 = lb.panX; panY0 = lb.panY;
-      }
+        lbSwX = null;
+      }else if(e.touches.length === 1 && !isPinching){ lbSwX = e.touches[0].clientX; lbSwY = e.touches[0].clientY; }   // 22.12.2026: свайп по фото листает (не увеличено)
     }, {passive:false});
     el.addEventListener("touchmove", e => {
       if(e.touches.length === 2 && isPinching){
@@ -4192,6 +4211,11 @@ function alertable(lot){
       if(Date.now() - pinchEndAt < 250) return;
       if(!photoTarget(e) && e.target.id !== "lbStage") return;
       if(lb.zoom > 1) return;   // увеличено — тап не листает/не закрывает
+      // Свайп влево/вправо — следующее/предыдущее фото (раньше на телефоне листать можно было только стрелками)
+      if(lbSwX != null && e.changedTouches && e.changedTouches[0]){
+        const sdx = e.changedTouches[0].clientX - lbSwX, sdy = e.changedTouches[0].clientY - lbSwY; lbSwX = null;
+        if(Math.abs(sdx) > 45 && Math.abs(sdx) > Math.abs(sdy) * 1.4){ tapLast = 0; lbMove(sdx < 0 ? 1 : -1); return; }
+      }
       const now = Date.now();
       if(tapLast && now - tapLast < 300){ lbCycleZoom(); tapLast = 0; return; }
       tapLast = now;
