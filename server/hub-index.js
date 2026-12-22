@@ -42,7 +42,8 @@ const STATE_SLUGS = new Map(Object.entries(STATE_NAMES).map(([code, n]) => [slug
 // площадки по штату (из locations.js — те же данные, что считает калькулятор)
 function yardsOf(code){
   const up = code.toUpperCase();
-  return LOCATIONS.filter(l => String(l.state || "").toUpperCase() === up);
+  // только Copart и IAAI (в locations.js есть ещё Adesa, Manheim и др. — на страницах «Copart и IAAI» они не нужны)
+  return LOCATIONS.filter(l => String(l.state || "").toUpperCase() === up && /^(copart|iaai)$/i.test(String(l.auction || "")));
 }
 
 // ---- Повреждения: slug → группа каталога (label для ?damage=) + названия + пояснения

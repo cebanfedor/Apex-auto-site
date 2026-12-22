@@ -180,7 +180,7 @@ module.exports = async function(req, res){
     const description = L3(`Площадки Copart и IAAI в штате ${name}: ${yards.length} адресов, ${num(live)} лотов в торгах${r && r.med ? `, медиана продаж ${money(r.med)}` : ""}. Стоимость доставки до порта и в Молдову.`, `Locații Copart și IAAI în ${name}: ${yards.length} adrese, ${num(live)} loturi în licitație${r && r.med ? `, mediană ${money(r.med)}` : ""}. Costul transportului până la port și în Moldova.`, `Copart and IAAI locations in ${name}: ${yards.length} yards, ${num(live)} lots in auction${r && r.med ? `, median sale ${money(r.med)}` : ""}. Inland shipping to port and delivery to Moldova.`);
     const catalogHref = `/auctions?state=${code}`;
     if(!idx){
-      const body = `${crumbsFor(name)}<h1>${escHtml(L3(`Аукционы в штате ${name}`, `Licitații în ${name}`, `Auctions in ${name}`))}</h1>${cta(catalogHref, L3(`Смотреть лоты в ${name}`, `Vezi loturile din ${name}`, `Browse lots in ${name}`))}`;
+      const body = `${crumbsFor(name)}<h1>${escHtml(L3(`Аукционы в штате ${name}`, `Licitații în ${name}`, `Auctions in ${name}`))}</h1>${cta(catalogHref, L3(`Смотреть лоты: ${name}`, `Vezi loturile din ${name}`, `Browse lots in ${name}`))}`;
       sendHtml(200, {lang, title, description, canonical, alts, ogImage, body, robots:"noindex"}, CACHE_THIN);
       return;
     }
@@ -202,7 +202,7 @@ module.exports = async function(req, res){
     const body = `${crumbsFor(name)}<h1>${escHtml(L3(`Аукционы Copart и IAAI в штате ${name}`, `Licitații Copart și IAAI în ${name}`, `Copart and IAAI auctions in ${name}`))}</h1>
       <p class="vhLeadV1">${escHtml(lead)}</p>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 22px">${statBox(L3("Площадок", "Locații", "Locations"), String(yards.length))}${statBox(L3("В торгах сейчас", "În licitație acum", "In auction now"), num(live))}${statBox(L3("Продано в архиве", "Vândute în arhivă", "Sold in archive"), num(sold))}${statBox(L3("Медиана цены", "Preț median", "Median price"), r && r.med ? money(r.med) : "—")}</div>
-      ${cta(catalogHref, L3(`Смотреть лоты в ${name}`, `Vezi loturile din ${name}`, `Browse lots in ${name}`))}
+      ${cta(catalogHref, L3(`Смотреть лоты: ${name}`, `Vezi loturile din ${name}`, `Browse lots in ${name}`))}
       ${yardsHtml}${faqHtml(faq)}${othersHtml}${sourceNote}`;
     sendHtml(200, {lang, title, description, canonical, alts, ogImage, body, robots:"", ld:[faqLd(faq), crumbLd(name)]}, CACHE_OK);
     return;
