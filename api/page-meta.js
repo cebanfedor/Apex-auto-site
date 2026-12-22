@@ -21,11 +21,12 @@ module.exports = async function(req, res){
     res.status(200).send(html);
     return;
   }
-  const url = `https://apexauto.md${def.path ? "/" + def.path : "/"}?lang=${lang}`;
+  // Главная на RO/EN — по своим путям /ro и /en (24.12.2026); остальные страницы — «?lang=» как раньше
+  const url = key === "index" ? `https://apexauto.md/${lang}` : `https://apexauto.md${def.path ? "/" + def.path : "/"}?lang=${lang}`;
   const img = `https://apexauto.md/assets/og/${key}-${lang}.jpg?v=7`;
   const loc = {ro:"ro_RO", en:"en_US"}[lang];
   html = html
-    .replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`)
+    .replace(/<html lang="[a-z-]*"([^>]*)>/, (m, rest) => `<html lang="${lang}"${/class=/.test(rest) ? rest : rest + ' class="i18n-pending"'}>`)   // i18n-pending прячет страницу до перевода — русский текст не мелькает
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(tr.t)}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(tr.d)}">`)
     .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${esc(url)}">`)

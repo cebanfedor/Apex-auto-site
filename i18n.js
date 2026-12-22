@@ -11,7 +11,14 @@
     return "";
   }
 
+  // 24.12.2026: главная на RO/EN живёт по своим адресам /ro и /en (раньше — «/?lang=ro», а Googlebot для неё получал 307 на /api/…).
+  // Язык из пути важнее сохранённого выбора; сохраняем его, чтобы остальные скрипты (cookie-consent и др.) тоже взяли его.
+  const PATH_LANG = (location.pathname.match(/^\/(en|ro)\/?$/) || [])[1] || "";
+  const IS_HOME = /^\/((index\.html)|(en|ro)\/?)?$/.test(location.pathname);
+  if(PATH_LANG){ try{ localStorage.setItem(STORAGE_KEY, PATH_LANG); }catch(e){} }
+
   function getLang(){
+    if(PATH_LANG) return PATH_LANG;
     // ВАЖНО (27.09.2026): без auto-detect по navigator.language — сайт RU-первый (каноникал/<html lang>/OG
     // всегда RU для "/"), а у Googlebot/Lighthouse/большинства ботов navigator.language по умолчанию en-US.
     // Автопереключение на английский по языку браузера у первого визита без explicit ?lang= отдавало
@@ -235,7 +242,7 @@
   // подписи в JS (каталог, Корея/Канада, лот, статьи) — при смене «на месте» в них оставались сотни русских
   // фрагментов (замер: /auctions 118, /korea 95). Поэтому там — мгновенная перезагрузка с ?lang=, а позиция
   // прокрутки и введённый текст возвращаются после загрузки.
-  const IN_PLACE = /^\/(index\.html)?$/.test(location.pathname);
+  const IN_PLACE = IS_HOME;
   const KEEP_KEY = "apexLangKeepV1";
   function reloadWithLang(lang){
     try{ localStorage.setItem(STORAGE_KEY, lang); }catch(e){}
@@ -281,7 +288,8 @@
     localStorage.setItem(STORAGE_KEY, lang);
     try {
       const url = new URL(window.location.href);
-      url.searchParams.set("lang", lang);
+      if(IS_HOME){ url.pathname = lang === "ru" ? "/" : "/" + lang; url.searchParams.delete("lang"); }
+      else url.searchParams.set("lang", lang);
       history.replaceState(null, "", url.toString());
     } catch(e){}
     apply(lang);
@@ -307,6 +315,7 @@
       if(!el) return null;
       const u = new URL(el.getAttribute("href"), location.href);
       if(u.origin !== location.origin) return null;
+      if(/^\/((en|ro)\/?)?$/.test(u.pathname)) return null;   // главная переключается на месте (калькулятор не сбрасывается)
       const norm = x => x.replace(/\/+$/, "") || "/";
       return norm(u.pathname) === norm(location.pathname) ? null : u.pathname;
     }catch(e){ return null; }
@@ -316,7 +325,9 @@
     if(alt){ try{ location.replace(alt + location.hash); }catch(e){} }
   }
   // Язык — в адресе: скопированная/отправленная ссылка откроется и получит превью (Telegram, WhatsApp) на том же языке
-  try{ if(currentLang !== "ru"){ var _u = new URL(location.href); if(_u.searchParams.get("lang") !== currentLang){ _u.searchParams.set("lang", currentLang); history.replaceState(history.state, "", _u.toString()); } } }catch(e){}
+  try{ if(currentLang !== "ru"){ var _u = new URL(location.href);
+    if(IS_HOME){ if(_u.pathname !== "/" + currentLang || _u.searchParams.has("lang")){ _u.pathname = "/" + currentLang; _u.searchParams.delete("lang"); history.replaceState(history.state, "", _u.toString()); } }
+    else if(_u.searchParams.get("lang") !== currentLang){ _u.searchParams.set("lang", currentLang); history.replaceState(history.state, "", _u.toString()); } } }catch(e){}
   if(currentLang !== "ru") ensureDict();   // грузим словарь параллельно с разбором страницы
   // Синхронный перевод строки в текущий язык — для динамического контента
   // (калькулятор лота, карточки), который строится в JS уже после apply().

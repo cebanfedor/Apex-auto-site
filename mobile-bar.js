@@ -5,7 +5,7 @@
    пока открыта шторка фильтров/модалка, и пока в фокусе поле ввода (экранная клавиатура). */
 (function(){
   "use strict";
-  var path = location.pathname.replace(/\/+$/, "") || "/";
+  var path = (location.pathname.replace(/\/+$/, "") || "/").replace(/^\/(en|ro)$/, "/");   // /en и /ro — главная на другом языке
   if(/^\/admin/.test(path)) return;
   var LOT_RE = /^\/(auctions|in-transit)\/[^/]+/;
   if(window.__mBarV1) return; window.__mBarV1 = true;

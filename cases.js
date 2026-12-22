@@ -1,12 +1,15 @@
 /* Кейсы: переключение фото по миниатюрам + просмотр на весь экран (для каждого кейса отдельно). */
 (function(){
   "use strict";
+  var HL = (document.documentElement.lang || "ru").slice(0, 2);
+  var TT = {"Закрыть":{ro:"Închide", en:"Close"}, "Назад":{ro:"Înapoi", en:"Previous"}, "Вперёд":{ro:"Înainte", en:"Next"}};
+  function t(s){ return (TT[s] && TT[s][HL]) || s; }
   var lb = null, lbImg, lbCount, startX = null, active = null;
 
   function build(){
     lb = document.createElement("div");
     lb.className = "caseLbV1"; lb.setAttribute("role", "dialog"); lb.setAttribute("aria-modal", "true");
-    lb.innerHTML = '<img alt=""><button type="button" class="lbCloseV1" aria-label="Закрыть">&times;</button><button type="button" class="lbPrevV1" aria-label="Назад">&#8249;</button><button type="button" class="lbNextV1" aria-label="Вперёд">&#8250;</button><span class="lbCountV1"></span>';
+    lb.innerHTML = '<img alt=""><button type="button" class="lbCloseV1" aria-label="' + t("Закрыть") + '">&times;</button><button type="button" class="lbPrevV1" aria-label="' + t("Назад") + '">&#8249;</button><button type="button" class="lbNextV1" aria-label="' + t("Вперёд") + '">&#8250;</button><span class="lbCountV1"></span>';
     document.body.appendChild(lb);
     lbImg = lb.querySelector("img"); lbCount = lb.querySelector(".lbCountV1");
     lb.querySelector(".lbCloseV1").addEventListener("click", close);
@@ -53,7 +56,7 @@
       a.addEventListener("click", function(e){ e.stopPropagation(); self.show(self.cur + step); });
       stage.appendChild(a);
     }
-    if(thumbs.length > 1){ arrow("isPrevV1", "Назад", "&#8249;", -1); arrow("isNextV1", "Вперёд", "&#8250;", 1); }
+    if(thumbs.length > 1){ arrow("isPrevV1", t("Назад"), "&#8249;", -1); arrow("isNextV1", t("Вперёд"), "&#8250;", 1); }
     // свайп по фото на телефоне
     var sx = null, swiped = false;
     stage.addEventListener("touchstart", function(e){ sx = e.touches[0].clientX; swiped = false; }, {passive:true});
