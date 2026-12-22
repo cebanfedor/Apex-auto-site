@@ -3742,6 +3742,7 @@ function alertable(lot){
         <input id="lotBidInput" data-calc-input type="number" min="0" step="1" value="${escapeHtml(initialBid || "")}" placeholder="${isCa ? "Ваша ставка, CAD" : "Ваша ставка, $"}">
         <button type="button" data-bid-step="1" aria-label="Увеличить ставку">+</button>
       </div>
+      ${isCa ? `<div class="bidFxV1"><span class="bidFxCurV1">${escapeHtml(L("Канадские доллары"))} · CAD</span><span class="bidFxUsdV1"><small>${escapeHtml(L("в долларах США"))}</small> <b id="bidFxUsdV1">—</b></span></div>` : ""}
       <div class="calcOptsV2">
         ${noCalc ? "" : destSelectHtml()}
         <div class="calcPairV1 calcPairV2Row1">
@@ -4019,7 +4020,9 @@ function alertable(lot){
     syncStickyTotal();
     try{ bidPlanSync(calc); }catch(e){}
     // ≈USD (карточка «Продано» и текущая ставка) пересчитываем живым курсом TD
-    if(calc.canada){
+    if(calc.canada || calc.isCaPort){
+      const fx = document.getElementById("bidFxUsdV1");
+      if(fx){ const v = Number($("#lotBidInput").value || 0); fx.textContent = v > 0 ? `≈ ${money(Math.round(v * calc.cadUsd))}` : "—"; fx.title = `1 CAD = ${calc.cadUsd} USD (TD Bank)`; }
       const soldHint = document.getElementById("soldUsdHintV1");
       if(soldHint){
         const {finalBid} = lotSaleState(state.selectedLot);
