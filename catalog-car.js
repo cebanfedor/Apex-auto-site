@@ -857,8 +857,9 @@
     stage.addEventListener("mousedown", function(e){ if(lb.zoom <= 1) return; lb.dragging = true; lb.startX = e.clientX - lb.panX; lb.startY = e.clientY - lb.panY; e.preventDefault(); });
     window.addEventListener("mousemove", function(e){ if(!lb.dragging) return; lb.panX = e.clientX - lb.startX; lb.panY = e.clientY - lb.startY; lbApply(); });
     window.addEventListener("mouseup", function(){ lb.dragging = false; });
-    var lastTap = 0;
+    var lastTap = 0, swX = null, swY = 0;   // 22.12.2026: свайп по фото в лайтбоксе листает (раньше — только стрелки)
     stage.addEventListener("touchstart", function(e){
+      if(e.touches.length === 1 && lb.zoom <= 1){ swX = e.touches[0].clientX; swY = e.touches[0].clientY; } else swX = null;
       if(e.touches.length === 2){ lb.pinchDist = dist(e.touches); lb.pinchZoom = lb.zoom; }
       else if(e.touches.length === 1){ if(lb.zoom > 1){ lb.dragging = true; lb.startX = e.touches[0].clientX - lb.panX; lb.startY = e.touches[0].clientY - lb.panY; } var now = Date.now(); if(now - lastTap < 350) lbCycle(); lastTap = now; }
     }, {passive:true});
@@ -866,7 +867,13 @@
       if(e.touches.length === 2 && lb.pinchDist){ lb.zoom = Math.min(3, Math.max(1, lb.pinchZoom * (dist(e.touches) / lb.pinchDist))); if(lb.zoom <= 1){ lb.panX = lb.panY = 0; } lbApply(); e.preventDefault(); }
       else if(e.touches.length === 1 && lb.dragging){ lb.panX = e.touches[0].clientX - lb.startX; lb.panY = e.touches[0].clientY - lb.startY; lbApply(); e.preventDefault(); }
     }, {passive:false});
-    stage.addEventListener("touchend", function(e){ if(e.touches.length < 2) lb.pinchDist = 0; if(e.touches.length === 0) lb.dragging = false; });
+    stage.addEventListener("touchend", function(e){
+      if(e.touches.length < 2) lb.pinchDist = 0; if(e.touches.length === 0) lb.dragging = false;
+      if(swX != null && e.changedTouches && e.changedTouches[0] && lb.zoom <= 1){
+        var dx = e.changedTouches[0].clientX - swX, dy = e.changedTouches[0].clientY - swY; swX = null;
+        if(Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4){ lastTap = 0; lbNav(dx < 0 ? 1 : -1); }
+      }
+    });
     document.addEventListener("keydown", function(e){ if(!lbEl || lbEl.hidden) return; if(e.key === "Escape") closeLightbox(); else if(e.key === "ArrowLeft") lbNav(-1); else if(e.key === "ArrowRight") lbNav(1); });
   }
 

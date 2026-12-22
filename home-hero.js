@@ -180,7 +180,7 @@
       }
       return num + " " + word;
     }
-    let countTimer = null;
+    let countTimer = null, liveRetry = 0;
     function scheduleCount(){
       clearTimeout(countTimer);
       countTimer = setTimeout(refreshCount, 300);
@@ -193,6 +193,14 @@
       try{
         const r = await fetch("/api/auctions?" + p.toString()).then(x => x.json());
         if(my !== countToken) return;
+        // 22.12.2026: ответ не из нашей базы (живой фолбэк фида, когда база занята) — его «всего» это весь фид провайдера (≈1 млн, с Кореей),
+        // на кнопке «Показать 1 055 561 лот» выглядело как наш каталог. Не показываем: пробуем ещё раз, пока — прежнее число или «…».
+        if(r && r.ok && r._source !== "db"){
+          if(liveRetry++ < 3) setTimeout(refreshCount, 2500);
+          try{ const c = Number(localStorage.getItem("apexHeroCountV1")); if(c > 0 && !state.makeId && !state.modelId && !state.yearFrom && !state.yearTo) countEl.textContent = fmtLots(c); else countEl.textContent = "…"; }catch(e){ countEl.textContent = "…"; }
+          return;
+        }
+        liveRetry = 0;
         // 17.12.2026: с фильтром по марке/модели сервер сначала отдаёт предварительное число (totalApprox:"pending" — «2» вместо 173).
         // Показываем «…» и фоном просим точное (exactCount=1), как это делает каталог (refineTotal).
         if(r && r.ok && r.totalApprox){

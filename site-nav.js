@@ -251,7 +251,7 @@
   function closeRes(){ document.querySelectorAll(".hdrResV1").forEach(function(el){ el.remove(); }); document.querySelectorAll(".hdrSearchV1.isBusyV1").forEach(function(f){ f.classList.remove("isBusyV1"); }); }
   document.addEventListener("click", function(e){ if(!e.target.closest(".hdrSearchV1")) closeRes(); });
   document.addEventListener("keydown", function(e){ if(e.key === "Escape") closeRes(); });
-  function flag(i){ var f = document.querySelectorAll(".navMegaCardV1 .navMegaFlagV1")[i]; return f ? f.outerHTML : ""; }
+  function flag(i){ var l = document.querySelectorAll(".navMegaCardV1 .navMegaFlagV1"); var f = l[i < 0 ? l.length + i : i]; return f ? f.outerHTML : ""; }   // -1 = последний (Корея): в меню 4 карточки (США, Канада Copart·IAAI, Канада дилеры, Корея), с индексом 2 у Кореи был флаг Канады
   function row(key, flagHtml, title, sub, url){
     return '<a class="hdrResRowV1" data-res="' + key + '" href="' + url + '">' + flagHtml + '<span><b>' + title + '</b><small>' + sub + '</small></span><em data-res-n>…</em><i aria-hidden="true">→</i></a>';
   }
@@ -274,7 +274,7 @@
       var aucSub = isVin ? w("byVin") : isNum ? w("byLot") : "Copart · IAAI";
       var aucRow = row("auc", flag(region === "ca" ? 1 : 0), region === "ca" ? w("caAuc") : w("usca"), aucSub, aucUrl);
       var caRow = row("ca", flag(1), w("ca"), w("caDeal"), "/canada");
-      var krRow = row("kr", flag(2), w("kr"), "Encar", "/korea");
+      var krRow = row("kr", flag(-1), w("kr"), "Encar", "/korea");
       box.innerHTML = '<p class="hdrResCapV1">' + w("where") + '</p>' + (region === "ca" ? caRow + aucRow : aucRow + caRow + krRow);
       form.appendChild(box);
       if(isVin || isNum) box.querySelector('[data-res="auc"] em').textContent = "";
