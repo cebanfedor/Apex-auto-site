@@ -6361,6 +6361,9 @@ async function runBuyNowCheck(budgetMs = 44000){
         try{
           const lot = await fetchDetail(new URLSearchParams({auction:r.auction, lot:String(r.lot)}));
           out.checked++;
+          // 22.12.2026 (BMW X7 Copart 70602346 висел «купить за $21 500» месяцами): основная запись лота у фида устаревает, а выкуп виден только в истории по VIN —
+          // для лотов с прошедшей датой и Buy Now сверяем историю по VIN (attachVinHistory сама отметит продажу по Buy Now → statusId 6).
+          if(Number(lot.statusId) !== 6 && Number(lot.buyNow) > 0 && Date.parse(lot.auctionDate || "") < Date.now()) await attachVinHistory(lot).catch(() => {});
           const ts = Date.parse(lot.auctionDate || "");
           if(Number(lot.statusId) === 6 && Number.isFinite(ts) && ts < Date.now()){
             // 07.10.2026 (Федор: «машина может быть продана пару дней назад, у тебя это висит
@@ -7757,7 +7760,7 @@ const handlerInner = async function handler(request, response){
             // Реальный молоток — из VIN-истории (для Timed он лежит в истории, а не в current_bid).
             // Обогащаем проданные лоты перед архивацией, чтобы в базу/архив шла настоящая цена продажи,
             // а не устаревшая ставка (Lexus RX 46048508: current_bid $34 750 → молоток $36 250).
-            if(lot.statusId === 6) await attachVinHistory(lot).catch(() => {});
+            if(lot.statusId === 6 || (Number(lot.buyNow) > 0 && Date.parse(lot.auctionDate || "") < Date.now())) await attachVinHistory(lot).catch(() => {});   // 22.12.2026: выкуп по Buy Now виден только в истории по VIN
             const ts = Date.parse(lot.auctionDate || "");
             if(lot.statusId === 6 && ts < Date.now()){ upsertClosedLot(lot); closed++; }
             else if(Number.isFinite(ts) && ts > Date.now()){
