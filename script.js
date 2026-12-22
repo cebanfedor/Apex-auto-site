@@ -1463,14 +1463,27 @@ function syncCalcSticky(){
       calcStickyEl.type = "button"; calcStickyEl.className = "calcStickyV1"; calcStickyEl.hidden = true; calcStickyEl.setAttribute("data-no-i18n", "true");
       calcStickyEl.addEventListener("click", () => { const r = document.querySelector(".resultCard"); if(r) r.scrollIntoView({behavior:"smooth", block:"start"}); });
       document.body.appendChild(calcStickyEl);
-      if("IntersectionObserver" in window){
-        calcStickyIO = new IntersectionObserver(es => {
-          es.forEach(e => { if(e.target.classList.contains("resultCard")) calcResultVisible = e.isIntersecting; else calcFormVisible = e.isIntersecting; });
+      // 22.12.2026 (Федор: «мешает всплывающее окошко "Итого под ключ"» — оно висело над быстрым поиском на первом экране): вместо IntersectionObserver
+      // (на iOS при быстрой прокрутке вверх не всегда снимал плашку) — прямая проверка по положению блоков на каждый скролл (rAF).
+      // Плашка только когда калькулятор реально на экране (его верх выше середины экрана, низ ниже трети) и сам итог ещё не виден.
+      const evalSticky = () => {
+        try{
+          const calc = $("calculator"), rc = document.querySelector(".resultCard");
+          if(!calc || !calcStickyEl) return;
+          const vh = window.innerHeight || document.documentElement.clientHeight, cr = calc.getBoundingClientRect();
+          calcFormVisible = cr.top < vh * 0.45 && cr.bottom > vh * 0.35;
+          const rr = rc ? rc.getBoundingClientRect() : null;
+          calcResultVisible = !!rr && rr.top < vh - 90 && rr.bottom > 70;
           calcStickyEl.hidden = !(calcFormVisible && !calcResultVisible);
-        }, {threshold:[0, 0.15]});
-        calcStickyIO.observe($("calculator")); const rc = document.querySelector(".resultCard"); if(rc) calcStickyIO.observe(rc);
-      }
+        }catch(e){}
+      };
+      let stickyRaf = 0;
+      const onScroll = () => { if(stickyRaf) return; stickyRaf = requestAnimationFrame(() => { stickyRaf = 0; evalSticky(); }); };
+      window.addEventListener("scroll", onScroll, {passive:true});
+      window.addEventListener("resize", onScroll, {passive:true});
+      calcStickyEl._eval = evalSticky;
     }
+    try{ if(calcStickyEl._eval) calcStickyEl._eval(); }catch(e){}
     const lng = window.APEX_LANG || "ru";
     calcStickyEl.innerHTML = `<span>${lastCalc.destPort ? (lng === "ro" ? "Total până în port" : lng === "en" ? "Total to port" : "Итого до порта") : (lng === "ro" ? "Total la cheie" : lng === "en" ? "Total turnkey" : "Итого под ключ")}</span><b>${moneyUsd(lastCalc.totalUsd)}${lastCalc.destNote ? "+" : ""}</b><i>${lng === "ro" ? "la calcul ↓" : lng === "en" ? "see breakdown ↓" : "к расчёту ↓"}</i>`;
   }catch(e){}
