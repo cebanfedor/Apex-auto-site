@@ -4854,6 +4854,21 @@ function alertable(lot){
         const cur = document.getElementById("auctionDetail");
         if(!cur || cur.hidden || !r.lot || String(r.lot.lot) !== String(lot.lot)) return;
         if(r.lot.vinChecked === false){ scheduleVinRetry(r.lot, attempt + 1); return; }
+        // 23.12.2026 (Федор: «через пару секунд блок с ценой и калькулятором справа обновляется»): раньше ЛЮБОЙ успешный
+        // повтор перерисовывал страницу целиком — правая колонка мигала и теряла ввод. Если ничего видимого не изменилось
+        // (ставка, фото, дата, продавец, история) — правим только строку «История» на месте.
+        const sel = state.selectedLot;
+        if(sel && String(sel.lot) === String(r.lot.lot) && detailFingerprint(r.lot) === detailFingerprint(sel) && (r.lot.priceHistory || []).length === (sel.priceHistory || []).length){
+          sel.vinChecked = true; if(r.lot.vinStale) sel.vinStale = r.lot.vinStale;
+          const row = document.querySelector("[data-vin-hist]");
+          if(row && !(sel.priceHistory || []).length){
+            const tmp = document.createElement("div");
+            tmp.innerHTML = dMain("История", lotSaleState(sel).isSold ? "Единственная продажа" : "Ранее не продавалась");
+            const nr = tmp.firstElementChild;
+            if(nr){ nr.setAttribute("data-vin-hist", "1"); row.replaceWith(nr); }
+          }
+          return;
+        }
         const y = window.scrollY; renderDetail(r.lot); window.scrollTo(0, y);
       }catch(e){ scheduleVinRetry(lot, attempt + 1); }
     }, [0, 4000, 10000, 20000][attempt] || 20000);
@@ -5575,7 +5590,7 @@ function alertable(lot){
                 return dMain("Статус документов", verdict)
                   + dPlain("Тип документа", escapeHtml(docShort(docRaw(lot))), "doc", docTone);
               })()}
-              ${dMain("История", histStr)}
+              ${dMain("История", histStr).replace('class="dRowV2"', 'class="dRowV2" data-vin-hist="1"')}
               ${dPlain("Двигатель и привод", escapeHtml(driveLine), "drive")}
               ${(() => {
                 const odoNote = odoStatusNote(lot.odometerStatus);
