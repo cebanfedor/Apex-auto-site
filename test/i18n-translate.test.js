@@ -6,7 +6,7 @@ const path = require("path");
 const vm = require("vm");
 
 function load(){
-  const win = { location: { search: "?lang=en", href: "http://x/?lang=en" } };
+  const win = { location: { pathname: "/", search: "?lang=en", href: "http://x/?lang=en" } };
   const ctx = {
     window: win, localStorage: { getItem(){ return "en"; }, setItem(){} },
     location: win.location, history: { replaceState(){} }, navigator: { language: "ru" },
