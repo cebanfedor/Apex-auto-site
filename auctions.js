@@ -3551,7 +3551,7 @@ function alertable(lot){
     const customsSec = cu ? calcSec("duty", `${L("Растаможка в ЕС (ориентир)")}`, cu.totalUsd, `
         ${calcRow(`${L("Пошлина")} ${cu.dutyPct}%`, cu.dutyUsd, `${eur(cu.dutyEur)} · ${L("от таможенной стоимости")} ${eur(cu.baseEur)}`)}
         ${calcRow(`${L("НДС")} ${L(cu.countryName)} ${cu.vatPct}%`, cu.vatUsd, `${eur(cu.vatEur)} · ${L("от стоимости + пошлины")}`)}
-        ${calcRow("Таможенный брокер", null, L("зависит от порта"))}`)
+        ${calcRow("Портовые сборы и брокер", cu.brokerUsd, cu.brokerEur ? eur(cu.brokerEur) : L("зависит от порта"))}`)
       + `<div class="calcDestAskV1"><span>${escapeHtml(L("Ставки ориентировочные: таможенная стоимость = лот + сборы + доставка до порта. Регистрационные налоги страны не входят — точный расчёт подтвердит брокер."))}</span></div>` : "";
     if(calc.isCaPort){
       const nowSub = calc.bid + calc.auctionFee + calc.dispatch + calc.bankFee + calc.keeper + calc.canadaFee + (calc.seaAsk ? 0 : calc.sea);

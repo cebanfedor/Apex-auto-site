@@ -62,8 +62,12 @@ test("растаможка ЕС как у DreamBid: пошлина 10% и НДС
   const c = calc.destCustomsFor("rotterdam", {baseUsd:5625, usdEur:5250 / 5625});
   assert.strictEqual(c.dutyEur, 525);
   assert.ok(Math.abs(c.vatEur - 1212) <= 1);   // у DreamBid 1 212 € (округление вниз), у нас 1 213 €
-  assert.strictEqual(c.brokerAsk, true);   // брокер у каждого порта свой — «Уточнить»
+  assert.strictEqual(c.brokerAsk, true);   // у Роттердама цены портовых/брокера пока нет — «Уточнить»
   assert.ok(Math.abs(c.totalEur - (2287 - 550)) <= 1);   // у DreamBid 2287 с брокером 550
+  const k = calc.destCustomsFor("klaipeda", {baseUsd:10000, usdEur:1});   // Клайпеда: портовые 300 € (Федор 23.12.2026)
+  assert.strictEqual(k.brokerEur, 300);
+  assert.strictEqual(k.brokerAsk, false);
+  assert.strictEqual(k.totalEur, k.dutyEur + k.vatEur + 300);
   assert.strictEqual(calc.destCustomsFor("bremerhaven", {baseUsd:10000, usdEur:1}).vatPct, 19);
   assert.strictEqual(calc.destCustomsFor("klaipeda", {baseUsd:10000, usdEur:1}).vatPct, 21);
   assert.strictEqual(calc.destCustomsFor("constanta", {baseUsd:10000, usdEur:1}).vatPct, 21);

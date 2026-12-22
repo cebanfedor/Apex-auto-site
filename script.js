@@ -1291,7 +1291,7 @@ function calculatePort(dest){
   const customsRows = cu ? [
     [`${L_("Пошлина")} ${cu.dutyPct}%`, cu.dutyUsd, `${eurTxt(cu.dutyEur)} · ${L_("от таможенной стоимости")} ${eurTxt(cu.baseEur)}`, "usd"],
     [`${L_("НДС")} ${L_(cu.countryName)} ${cu.vatPct}%`, cu.vatUsd, `${eurTxt(cu.vatEur)} · ${L_("от стоимости + пошлины")}`, "usd"],
-    [L_("Таможенный брокер"), null, L_("зависит от порта"), "usd"]
+    [L_("Портовые сборы и брокер"), cu.brokerUsd, cu.brokerEur ? eurTxt(cu.brokerEur) : L_("зависит от порта"), "usd"]
   ] : [];
   const customsHtml = cu ? calcSectionHeader(L_("Растаможка в ЕС (ориентир)"), cu.totalUsd) + customsRows.map(x => row(...x)).join("") +
     `<div class="destAskV1"><span>${escapeHtml(L_("Ставки ориентировочные: таможенная стоимость = лот + сборы + доставка до порта. Регистрационные налоги страны не входят — точный расчёт подтвердит брокер."))}</span></div>` : "";

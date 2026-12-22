@@ -522,7 +522,7 @@
   // Ориентир: акцизов/регистрационных сборов страны (BPM в NL, налог при регистрации в LT/RO и т.п.) здесь нет. Поти (Грузия) — не ЕС, не считаем.
   // US-происхождение: с 01.07.2026 (Reg. (EU) 2026/1455) пошлина на товары США-происхождения 0% — опция madeInUsa (нужен документ о происхождении).
   const DEST_CUSTOMS = {
-    klaipeda:    {country:"LT", name:"Литва",       vat:21, brokerEur:null},
+    klaipeda:    {country:"LT", name:"Литва",       vat:21, brokerEur:300},
     bremerhaven: {country:"DE", name:"Германия",    vat:19, brokerEur:null},
     rotterdam:   {country:"NL", name:"Нидерланды",  vat:21, brokerEur:null},
     constanta:   {country:"RO", name:"Румыния",     vat:21, brokerEur:null}
@@ -539,11 +539,12 @@
     const baseEur = baseUsd * usdEur;
     const dutyEur = baseEur * dutyPct / 100;
     const vatEur = (baseEur + dutyEur) * rule.vat / 100;
-    const totalEur = dutyEur + vatEur;   // брокер зависит от порта — «Уточнить», в сумму не входит
+    const brokerEur = Number(rule.brokerEur) > 0 ? Number(rule.brokerEur) : null;   // портовые/брокер у каждого порта свои: нет цены — «Уточнить», в сумму не входит
+    const totalEur = dutyEur + vatEur + (brokerEur || 0);
     return {
       country:rule.country, countryName:rule.name, vatPct:rule.vat, dutyPct, usdEur,
-      baseUsd:Math.round(baseUsd), baseEur:Math.round(baseEur), dutyEur:Math.round(dutyEur), vatEur:Math.round(vatEur), brokerAsk:true,
-      totalEur:Math.round(totalEur), totalUsd:Math.round(totalEur / usdEur), dutyUsd:Math.round(dutyEur / usdEur), vatUsd:Math.round(vatEur / usdEur), brokerUsd:null
+      baseUsd:Math.round(baseUsd), baseEur:Math.round(baseEur), dutyEur:Math.round(dutyEur), vatEur:Math.round(vatEur), brokerEur, brokerAsk:brokerEur == null,
+      totalEur:Math.round(totalEur), totalUsd:Math.round(totalEur / usdEur), dutyUsd:Math.round(dutyEur / usdEur), vatUsd:Math.round(vatEur / usdEur), brokerUsd:brokerEur == null ? null : Math.round(brokerEur / usdEur)
     };
   }
   /** Расчёт «до порта назначения»: лот + сбор + суша США + море + экспорт-док. + страховка + комиссия; для портов ЕС — ещё растаможка (ориентир). */
