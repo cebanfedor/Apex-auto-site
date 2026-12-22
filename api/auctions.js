@@ -9004,7 +9004,8 @@ const handlerInner = async function handler(request, response){
           // 24.12.2026: кандидатов берём из БД с «Clean Select» (smart=1 — без помеченных перекупов resale 1/2): на живом фиде 21 из 22 кандидатов оказывались перекупами и витрина пустела.
           // При сбое БД — прежний путь через живой фид.
           searchFromDb(new URLSearchParams({ ...b, tab:"soon", yearFrom:"2020", condition:"0", smart:"1", noBan:"1", country:"us", vehicleType:"1", sort:"soon", per_page:"150", auction:"all" }))
-            .catch(() => fetchSearch(shim({ ...b, yearFrom:"2020", per_page:"150", auction:"all" }))).then(r => { if(dbg) (dbg.shape = dbg.shape || []).push(r && r.items ? (Array.isArray(r.items) ? "arr" + r.items.length : typeof r.items) : Object.keys(r || {}).join(",")); return Array.isArray(r && r.items) ? r.items : []; }).catch(e => { if(dbg) (dbg.shape = dbg.shape || []).push("ERR " + String(e && e.message || e).slice(0, 80)); return []; })
+            .then(r => { if(r && Array.isArray(r.items) && r.items.length) { if(dbg) dbg.src = (dbg.src || "") + "db "; return r; } if(dbg) dbg.src = (dbg.src || "") + "feed "; return fetchSearch(shim({ ...b, yearFrom:"2020", per_page:"150", auction:"all" })); })
+            .catch(() => { if(dbg) dbg.src = (dbg.src || "") + "feed(err) "; return fetchSearch(shim({ ...b, yearFrom:"2020", per_page:"150", auction:"all" })); }).then(r => { if(dbg) (dbg.shape = dbg.shape || []).push(r && r.items ? (Array.isArray(r.items) ? "arr" + r.items.length : typeof r.items) : Object.keys(r || {}).join(",")); return Array.isArray(r && r.items) ? r.items : []; }).catch(e => { if(dbg) (dbg.shape = dbg.shape || []).push("ERR " + String(e && e.message || e).slice(0, 80)); return []; })
         ));
         if(dbg) dbg.raw = rawLists.map(l => l.length);
         const lists = rawLists.map(l => l.filter(cheapOk).sort((a, b) => score(a) - score(b)));
