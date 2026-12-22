@@ -4,6 +4,8 @@
     "api/og.js": { "maxDuration": 25 },
     "api/clients.js": { "maxDuration": 60 },
     "api/model-page.js": { "maxDuration": 45 },
+    "api/hub-page.js": { "maxDuration": 30 },
+    "api/hubs-sitemap.js": { "maxDuration": 30 },
     "api/track.js": { "maxDuration": 30 }
   },
   "images": {
@@ -124,6 +126,13 @@
     { "source": "/models", "destination": "/api/model-page" },
     { "source": "/models/:slug", "destination": "/api/model-page?slug=:slug" },
     { "source": "/sitemap-models.xml", "destination": "/api/models-sitemap" },
+    { "source": "/makes", "destination": "/api/hub-page?kind=make" },
+    { "source": "/makes/:slug", "destination": "/api/hub-page?kind=make&slug=:slug" },
+    { "source": "/states", "destination": "/api/hub-page?kind=state" },
+    { "source": "/states/:slug", "destination": "/api/hub-page?kind=state&slug=:slug" },
+    { "source": "/damage", "destination": "/api/hub-page?kind=damage" },
+    { "source": "/damage/:slug", "destination": "/api/hub-page?kind=damage&slug=:slug" },
+    { "source": "/sitemap-hubs.xml", "destination": "/api/hubs-sitemap" },
     { "source": "/invoice/:token", "destination": "/api/invoice?token=:token" },
     { "source": "/sitemap-vin.xml", "destination": "/api/vin-sitemap" },
     { "source": "/sitemap-vin/:day([0-9a-z-]+).xml", "destination": "/api/vin-sitemap?day=:day" },

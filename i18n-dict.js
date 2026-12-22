@@ -3918,6 +3918,9 @@ window.__APEX_DICT = (function(){
       /* articles:start */
       "Все статьи": "Toate articolele",
       "Цены продаж по моделям →": "Prețuri de vânzare pe modele →",
+      "Все марки →": "Toate mărcile →",
+      "Аукционы по штатам →": "Licitații pe state →",
+      "Типы повреждений →": "Tipuri de daune →",
       "Запчасти и ремонт": "Piese și reparații",
       "Как делается кузовной ремонт, замена агрегатов и из чего складывается стоимость. Без воды и без выдуманных цен: показываем, что реально сделать и когда это не стоит «миллион».": "Cum se face reparația caroseriei, înlocuirea agregatelor și din ce se compune costul. Fără apă și fără prețuri inventate: arătăm ce se poate face și când nu costă «un milion».",
       "Покупка и доставка": "Cumpărare și livrare",
@@ -7984,6 +7987,9 @@ window.__APEX_DICT = (function(){
       /* articles:start */
       "Все статьи": "All articles",
       "Цены продаж по моделям →": "Sale prices by model →",
+      "Все марки →": "All makes →",
+      "Аукционы по штатам →": "Auctions by state →",
+      "Типы повреждений →": "Damage types →",
       "Запчасти и ремонт": "Parts & repair",
       "Как делается кузовной ремонт, замена агрегатов и из чего складывается стоимость. Без воды и без выдуманных цен: показываем, что реально сделать и когда это не стоит «миллион».": "How body repair and unit replacement are done and what the cost is made of. No fluff and no invented prices: we show what is actually doable and when it does not cost “a fortune”.",
       "Покупка и доставка": "Buying & delivery",

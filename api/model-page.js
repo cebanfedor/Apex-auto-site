@@ -3,6 +3,7 @@ const path = require("path");
 const {MODELS, bySlug} = require("../server/model-index");
 const {money} = require("../server/og-card");
 const {lotSlug} = require("../server/slug");
+const {MAKE_BY_ID} = require("../server/hub-index");
 
 // SSR-страница /models/<slug> (26.11.2026): «Toyota Camry с аукционов США — цены продаж и доставка в Молдову».
 // Данные — реальные продажи из нашей базы (action=modelstats, без запросов к провайдеру). Цифры не выдумываем:
@@ -200,7 +201,8 @@ module.exports = async function(req, res){
   const idx = MODELS.filter(x => x.n == null || x.n >= 60);   // ссылаемся только на страницы, которые индексируются
   const sameMake = idx.filter(x => x.makeId === m.makeId && x.slug !== m.slug).sort((a, b) => (b.n || 0) - (a.n || 0));
   const others = [...sameMake.slice(0, 8), ...idx.filter(x => x.makeId !== m.makeId).sort((a, b) => (b.n || 0) - (a.n || 0))].slice(0, 12);
-  const othersHtml = `<h2 class="vhH2V1">${escHtml(L3("Другие модели", "Alte modele", "Other models"))}</h2><p>${others.map(x => `<a href="/models/${x.slug}${langQs}" data-no-i18n="true" style="display:inline-block;margin:0 14px 8px 0">${escHtml(x.name)}</a>`).join("")}<a href="/models${langQs}" style="display:inline-block;margin:0 0 8px 0">${escHtml(L3("Все модели →", "Toate modelele →", "All models →"))}</a></p>`;
+  const othersHtml = `<h2 class="vhH2V1">${escHtml(L3("Другие модели", "Alte modele", "Other models"))}</h2><p>${others.map(x => `<a href="/models/${x.slug}${langQs}" data-no-i18n="true" style="display:inline-block;margin:0 14px 8px 0">${escHtml(x.name)}</a>`).join("")}<a href="/models${langQs}" style="display:inline-block;margin:0 0 8px 0">${escHtml(L3("Все модели →", "Toate modelele →", "All models →"))}</a></p>
+    <p style="margin-top:4px">${MAKE_BY_ID.get(m.makeId) ? `<a href="/makes/${MAKE_BY_ID.get(m.makeId).slug}${langQs}" style="margin-right:16px" data-no-i18n="true">${escHtml(L3(`Все ${m.make} с аукционов →`, `Toate ${m.make} de la licitații →`, `All ${m.make} from auctions →`))}</a>` : ""}<a href="/states${langQs}" style="margin-right:16px">${escHtml(L3("Аукционы по штатам →", "Licitații pe state →", "Auctions by state →"))}</a><a href="/damage${langQs}">${escHtml(L3("Типы повреждений →", "Tipuri de daune →", "Damage types →"))}</a></p>`;
 
   const body = `${crumbs}
     <h1 data-no-i18n="true">${escHtml(h1)}</h1>
