@@ -2209,6 +2209,21 @@ async function attachVinHistory(lot){
       // VIN-ветка не должна обнулять их финал (фид по VIN отстаёт от факта закрытия Timed).
       if(!lot.soldByBuyNow && !lot.soldOnTimed) lot.finalBid = sold ? fb : 0;
     }
+    // 22.12.2026 (Федор, Copart 70602346 BMW X7: «почему предлагаешь купить сейчас, если лот реально продан»): основная запись лота (/search-lot) устарела — «в продаже» со ставкой
+    // $20 600 и Buy Now $21 500, дата торгов 30.09, — а по VIN есть раунд «продан по Buy Now $21 500» от 28.09 17:32:20 (секунды ≠ 0, ставка = цене выкупа). normalizeLot такое замечает только
+    // по истории самого /search-lot; здесь — по истории, пересобранной по VIN. Нет более позднего захода (relisted) и поле ставки у лота старше продажи → лот продан по Buy Now.
+    try{
+      const bnNow = Number(lot.buyNow) || 0;
+      if(!lot.soldByBuyNow && !lot.soldOnTimed && Number(lot.statusId) !== 6 && bnNow > 0 && !lot.relisted){
+        const bnE = (lot.priceHistory || []).find(e => e.status === "sold" && e.bn === true && String(e.lot || "").replace(/~.*/, "") === String(lot.lot) && Math.abs(e.bid - bnNow) <= bnNow * 0.01);
+        const t = bnE ? Date.parse(bnE.date) : NaN;
+        const bidUpd = Date.parse(lot.bidUpdatedAt || "");
+        if(Number.isFinite(t) && t < Date.now() && (!Number.isFinite(bidUpd) || bidUpd <= t + 10 * 60e3)){
+          lot.soldByBuyNow = true; lot.statusId = 6; lot.lotStatus = "sold"; lot.statusName = "sold";
+          lot.auctionDate = bnE.date; lot.currentBid = bnE.bid; lot.finalBid = bnE.bid; lot.buyNow = 0;
+        }
+      }
+    }catch(_){}
     // Проданный Timed — финал = РЕАЛЬНЫЙ молоток. Касается и soldOnTimed (наша инференция), и
     // feed-sold (statusId 6): фид часто кладёт в финал/историю устаревшую/заниженную ставку.
     // Берём максимум из: финал, текущая ставка, лучший раунд истории того же лота в окне ±14 дней,
@@ -7947,7 +7962,7 @@ const handlerInner = async function handler(request, response){
   // lotQualityScore / окна выборки доходят до людей с опозданием. Поднимать при
   // изменении этой логики.
   const SEARCH_CACHE_VER = "46";   // 04.12.2026: архив — цена/сортировка по final_bid; 38: 28.10.2026: клампим total снизу числом реально вернувшихся строк (broadCountP-занижение)
-  const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g64" : "";   // g64: Timed закрыт со ставкой ≥ резерва при будущей дате основного аукциона → продан на Timed; g63: тип торгов on_approval → подпись «На утверждении»; g62: bidUpdatedAt у лота; g61: Timed — финал не поднимается до резерва в пределах допуска $50–200; g60: прошлая продажа без цены — цена из закрывающего раунда, история по VIN у лота из базы; g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
+  const GEN_CACHE_SALT = (action === "generations" || action === "detail" || action === "vin") ? "|g65" : "";   // g65: Buy Now по истории VIN → лот продан; g64: Timed закрыт со ставкой ≥ резерва при будущей дате основного аукциона → продан на Timed; g63: тип торгов on_approval → подпись «На утверждении»; g62: bidUpdatedAt у лота; g61: Timed — финал не поднимается до резерва в пределах допуска $50–200; g60: прошлая продажа без цены — цена из закрывающего раунда, история по VIN у лота из базы; g59: timed_sale_date — эффективная дата Timed/основного; g58: переиспользованный номер лота IAAI — марка из title, чужая продажа убрана; g57: Timed/Buy Now не кэшируем на 3 ч; g56: мусорный резерв (>3×ACV) игнорируем, Buy Now без пола Timed; g55: BMW X5 G65 с 2027; g54: список поколений вне таблицы — свежие первыми, верх открыт; GLC X253/X254. бамп при смене таблицы поколений и формы detail (g53: сессии линии учитывают номер заезда; g52: дата по линии для лотов без sale_date; g51: поиск не в api_cache; g50: тяжёлые поля 360/копии фото не пишем в payload; g49: тег/копии фото/«Ao» в detail; g48: tags, imagesDl, скрыт «Ao»; g47: локальная проверка номера лота; g46: медиа youtube/360-кадры/интерьер, buyerCountry, флаги продавца; g45: покупка по Buy Now до аукциона по полям фида; g44: выбор текущего лота из lots[] по номеру/площадке/created_at; g43: проданный лот с final_bid=null → финал из bid; g42: штат IAAI по координатам, note; g41: pre_accident_price -1 больше не «$1»; g40: IAAI Канада — .km без .mi трактуем как мили, 4 новых подтверждённых лота)
   const key = cacheKey(action, query) + (action === "search" ? `|sv${SEARCH_CACHE_VER}` : "") + GEN_CACHE_SALT;
   if(freshMode && Date.now() - (freshStamp.get(key) || 0) < FRESH_MIN_MS) freshMode = false;
   const cached = getCached(key);
