@@ -7,13 +7,17 @@
 
   function setLinks(content){
     const phone = content.phone || "068-832-032";
-    const phoneHref = `tel:${phone.replace(/[^\d+]/g, "")}`;
+    // 23.12.2026 (аудит моб. версии, клиенты из-за границы): `tel:068832032` из Италии/Германии/Румынии набирал местный номер без кода страны — всегда международный +373…
+    const rawDigits = phone.replace(/[^\d+]/g, "");
+    const intl = rawDigits.startsWith("+") ? rawDigits : /^0\d{7,8}$/.test(rawDigits) ? "+373" + rawDigits.slice(1) : /^373\d{8}$/.test(rawDigits) ? "+" + rawDigits : rawDigits;
+    const phoneHref = `tel:${intl}`;
+    const phoneShown = (document.documentElement.lang && document.documentElement.lang !== "ru" && /^\+373\d{8}$/.test(intl)) ? intl.replace(/^\+373(\d{2})(\d{3})(\d{3})$/, "+373 $1 $2 $3") : phone;   // RO/EN-страницы — номер с кодом страны
     const whatsapp = content.whatsapp || "https://wa.me/37368832032";
     const telegram = content.telegram || "https://t.me/fedukusa";
 
     document.querySelectorAll('a[href^="tel:"]').forEach(link => {
       link.href = phoneHref;
-      if(/^\+?\d|068/.test(link.textContent.trim())) link.textContent = phone;
+      if(/^\+?\d|068/.test(link.textContent.trim())) link.textContent = phoneShown;
     });
     document.querySelectorAll('a[href*="wa.me"]').forEach(link => {
       link.href = whatsapp;

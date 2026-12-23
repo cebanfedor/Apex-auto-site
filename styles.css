@@ -3002,3 +3002,9 @@ body .guideMain { padding-bottom: 40px; }
 .faqAllV1 { text-align: center; margin: 14px 0 0; font-size: 14.5px; font-weight: 600; }
 .faqAllV1 a { color: var(--red); text-decoration: none; }
 .faqAllV1 a:hover { text-decoration: underline; }
+
+/* 23.12.2026 (аудит моб. версии, экраны 320 px — iPhone SE 1-го поколения и узкие Android): кнопки «Telegram / WhatsApp» полосы «Нужен точный расчёт?» вылезали на 11 px вправо и давали горизонтальную прокрутку всей главной — на узких экранах в столбик */
+@media (max-width: 360px){
+  .layout > .calcAskWideV1 .calcAskRowV1, .calcAskRowV1 { grid-template-columns: 1fr; }
+  .calcAskBtnV1 { min-width: 0; }
+}
