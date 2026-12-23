@@ -256,6 +256,7 @@ async function notifyTelegram(data){
     `👤 <b>Имя:</b> ${esc(data.name) || "—"}`,
     `📞 <b>Телефон:</b> ${esc(data.phone) || "—"}${data.phoneRaw && data.phoneRaw !== data.phone ? ` <i>(клиент ввёл: ${esc(data.phoneRaw)})</i>` : ""}`,
   ];
+  if(data.contactMethod) lines.push(`📲 <b>Как связаться (выбрал клиент):</b> ${({telegram:"Telegram", whatsapp:"WhatsApp", phone:"звонок", email:"email"})[data.contactMethod]}`);
   if(data.email) lines.push(`✉️ <b>Email:</b> ${esc(data.email)}`);
   if(data.waLink) lines.push(`🟢 <b>WhatsApp:</b> ${esc(data.waLink)}`);
   if(data.clientLang || data.clientCountry) lines.push(`🌐 <b>Язык сайта у клиента:</b> ${esc(String(data.clientLang || "—").toUpperCase())}${data.clientCountry ? ` · страна по IP: ${esc(data.clientCountry)}` : ""}`);
@@ -2460,22 +2461,27 @@ async function handleLead(request, response){
     }
     // 15.12.2026: имя необязательно (форма на лоте: людей открывало 29, отправляло 4) — нужен только контакт; без имени пишем «Без имени».
     const name = String(body.name || "").trim().slice(0, 120) || "Без имени";
-    const phone = String(body.phone || "").trim().slice(0, 60);
+    // 23.12.2026: контакт может быть и просто email (страница «Удалить данные по VIN»: Telegram / WhatsApp / телефон / email) — тогда он же идёт в поле «телефон» CRM
+    const emailEarlyRaw = String(body.email || "").trim().slice(0, 120);
+    const emailEarly = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(emailEarlyRaw) ? emailEarlyRaw : "";
+    let phone = String(body.phone || "").trim().slice(0, 60);
+    const emailOnly = !phone && !!emailEarly;
+    if(emailOnly) phone = emailEarly;
     if(!phone){
-      sendJson(response, 400, {ok:false,error:"Укажите телефон или Telegram"});
+      sendJson(response, 400, {ok:false,error:"Укажите телефон, Telegram или email"});
       return;
     }
     // Контакт валиден, если телефон (≥8 цифр: +373/+40/+7) или Telegram (@username /
     // t.me). Мусор "aaaaa"/"00000" отсекаем — не плодим грязных клиентов. P2-3.
-    if(!isValidContact(phone)){
+    if(!emailOnly && !isValidContact(phone)){
       sendJson(response, 400, {ok:false,error:"Укажите телефон (+373…, +40…, +7…) или Telegram (@username)"});
       return;
     }
 
     // 23.12.2026 (Федор: «заявка из Ганы — телефон 0244767512 без кода страны, связи с клиентом нет; на каком языке клиент и откуда?»):
     // сайт шлёт email (необязательный), язык интерфейса и страну по IP; в Telegram — всё это + ссылка WhatsApp, если номер международный.
-    const emailRaw = String(body.email || "").trim().slice(0, 120);
-    const email = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(emailRaw) ? emailRaw : "";
+    const email = emailEarly;
+    const contactMethod = /^(telegram|whatsapp|phone|email)$/.test(String(body.contact_method || "")) ? String(body.contact_method) : "";
     const clientLang = /^(ru|ro|en)$/.test(String(body.lang || "")) ? String(body.lang) : "";
     const clientCountry = /^[A-Z]{2}$/.test(String(body.country || "").toUpperCase()) ? String(body.country).toUpperCase() : "";
     const phoneRaw = String(body.phone_raw || "").trim().slice(0, 60);
@@ -2511,7 +2517,7 @@ async function handleLead(request, response){
     // колонка message, у customers — UNIQUE на phone → запись в CRM падала и
     // блокировала всю заявку.)
     const tgComment = source === "Скрыть VIN" && vin.length === 17 ? `${comment}${comment ? "\n" : ""}Скрыть в админке: https://apexauto.md/admin/#vinhide=${vin.toUpperCase()}` : comment;
-    const tgOk = await notifyTelegram({name, phone, comment:tgComment, lot, vin, auction, lotUrl, source, page, channel, campaign, landing, email, clientLang, clientCountry, waLink, phoneRaw}).catch(() => false);
+    const tgOk = await notifyTelegram({name, phone, comment:tgComment, lot, vin, auction, lotUrl, source, page, channel, campaign, landing, email, clientLang, clientCountry, waLink, phoneRaw, contactMethod}).catch(() => false);
     // Заявка от человека, который уже в кабинете (подтверждённый номер): менеджеру — отдельная короткая строка с кнопкой на его карточку.
     // Жёсткий лимит 3 с: заявка уже ушла, это приятное дополнение, а не критичный канал.
     await Promise.race([leadCabinetNote(phone, name, body.ref), new Promise(r => setTimeout(r, 3000))]).catch(() => {});

@@ -19,7 +19,7 @@
       link.href = phoneHref;
       if(/^\+?\d|068/.test(link.textContent.trim())) link.textContent = phoneShown;
     });
-    document.querySelectorAll('a[href*="wa.me"]').forEach(link => {
+    document.querySelectorAll('a[href*="wa.me"]:not([data-keep])').forEach(link => {
       link.href = whatsapp;
       if(link.textContent.includes("WhatsApp")) link.textContent = `WhatsApp: ${phone}`;
     });

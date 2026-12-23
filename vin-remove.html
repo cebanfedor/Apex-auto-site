@@ -37,7 +37,7 @@
   <link rel="preload" href="/assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/fonts/onest-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/styles.css?v=v615">
-  <link rel="stylesheet" href="/auctions.css?v=v750">
+  <link rel="stylesheet" href="/auctions.css?v=v751">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#ed0012">
   <meta name="mobile-web-app-capable" content="yes">
@@ -141,12 +141,28 @@
     <form id="vinRmForm" class="vinRmFormV1" novalidate>
       <label>VIN-код<input id="vrVin" name="vin" maxlength="17" autocomplete="off" placeholder="5YMTS0C04L9B55115" required></label>
       <label>Ваше имя<input id="vrName" name="name" maxlength="120" autocomplete="name" required></label>
-      <label>Телефон или Telegram<input id="vrContact" name="contact" maxlength="60" autocomplete="tel" placeholder="+373… или @username" required></label>
+      <fieldset class="vrMethodV1" id="vrMethod">
+        <legend>Как с вами связаться</legend>
+        <label class="vrChipV1"><input type="radio" name="method" value="telegram" checked><span>Telegram</span></label>
+        <label class="vrChipV1"><input type="radio" name="method" value="whatsapp"><span>WhatsApp</span></label>
+        <label class="vrChipV1"><input type="radio" name="method" value="email"><span>Email</span></label>
+        <label class="vrChipV1"><input type="radio" name="method" value="phone"><span>Звонок</span></label>
+      </fieldset>
+      <label><span id="vrContactLbl">Ваш Telegram</span><input id="vrContact" name="contact" maxlength="80" autocomplete="off" placeholder="@username" required></label>
       <label>Почему хотите убрать данные <i>(по желанию)</i><textarea id="vrNote" name="note" rows="3" maxlength="600"></textarea></label>
       <input type="text" name="hp_website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0">
       <button type="submit" class="dbBtnPrimary" id="vrSubmit">Отправить заявку</button>
       <p class="vinRmMsgV1" id="vrMsg" role="status"></p>
     </form>
+    <div class="vrDirectV1">
+      <b>Или напишите нам сами</b>
+      <p>Пришлите VIN и пару слов — ответим в том же мессенджере.</p>
+      <div class="vrDirectBtnsV1">
+        <a class="vrDirTg" id="vrDirTg" href="https://t.me/fedukusa" target="_blank" rel="noopener">Telegram</a>
+        <a class="vrDirWa" id="vrDirWa" data-keep="1" href="https://wa.me/37368832032" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="vrDirMail" id="vrDirMail" href="mailto:apexauto.import@gmail.com">Email</a>
+      </div>
+    </div>
     <p class="vinRmNoteV1">Данные скрываются только после проверки менеджером. Мы не публикуем ваши контакты и используем их только для ответа по заявке.</p>
   </section>
 </div>
@@ -189,14 +205,14 @@
       </div>
     </div>
   </footer>
-  <script src="/site-content.js?v=admin-v169" defer></script>
-  <script src="/i18n.js?v=multilang-v708" defer></script>
+  <script src="/site-content.js?v=admin-v170" defer></script>
+  <script src="/i18n.js?v=multilang-v709" defer></script>
 <script src="/analytics.js?v=4" defer></script>
 <script src="/cookie-consent.js?v=2" defer></script>
 <script src="/site-nav.js?v=v34" defer></script>
 <script src="/cab-ping.js?v=v1" defer></script>
 <script src="/mobile-bar.js?v=v10" defer></script>
 <script src="/site-bg.js?v=v5" defer></script>
-<script src="/vin-remove.js?v=v1" defer></script>
+<script src="/vin-remove.js?v=v2" defer></script>
 </body>
 </html>
