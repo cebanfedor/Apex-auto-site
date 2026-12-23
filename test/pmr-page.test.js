@@ -7,7 +7,7 @@ async function page(slug, lang){
   await handler({query:{slug, lang}}, res);
   return res;
 }
-test("страницы Приднестровья: 200, FAQ, hreflang; неизвестный город — 404", async () => {
+test("страницы ПМР: 200, FAQ, hreflang; неизвестный город — 404", async () => {
   for(const slug of ["", ...handler.SLUGS]) for(const lang of ["", "ro", "en"]){
     const r = await page(slug, lang);
     assert.strictEqual(r.c, 200, slug + lang);

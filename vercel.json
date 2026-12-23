@@ -41,6 +41,8 @@
     { "path": "/api/cron/caarchive", "schedule": "5-59/10 * * * *" }
   ],
   "redirects": [
+    { "source": "/pridnestrovie", "destination": "/pmr", "permanent": true },
+    { "source": "/pridnestrovie/:slug", "destination": "/pmr/:slug", "permanent": true },
     { "source": "/", "has": [{ "type": "query", "key": "lang", "value": "(?<lang>ro|en)" }], "destination": "/:lang", "permanent": true },
     { "source": "/:lang(ro|en)/", "destination": "/:lang", "permanent": true },
     { "source": "/:lang(ro|en)/:p(about|contacts|in-transit|tracking|korea|canada|auctions)", "destination": "/:p?lang=:lang", "permanent": true },
@@ -136,8 +138,8 @@
     { "source": "/states/:slug", "destination": "/api/hub-page?kind=state&slug=:slug" },
     { "source": "/damage", "destination": "/api/hub-page?kind=damage" },
     { "source": "/damage/:slug", "destination": "/api/hub-page?kind=damage&slug=:slug" },
-    { "source": "/pridnestrovie", "destination": "/api/pmr-page" },
-    { "source": "/pridnestrovie/:slug", "destination": "/api/pmr-page?slug=:slug" },
+    { "source": "/pmr", "destination": "/api/pmr-page" },
+    { "source": "/pmr/:slug", "destination": "/api/pmr-page?slug=:slug" },
     { "source": "/import", "destination": "/api/import-page" },
     { "source": "/import/:slug", "destination": "/api/import-page?slug=:slug" },
     { "source": "/sitemap-hubs.xml", "destination": "/api/hubs-sitemap" },

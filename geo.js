@@ -93,7 +93,7 @@
     var el = document.getElementById("heroIntlTxtV1"); if(!el || !geo.country) return;
     var l = curLang(), t = "";
     if(geo.pmr){
-      t = l === "ro" ? "— livrăm și în Transnistria: Tiraspol, Bender, Rîbnița" : l === "en" ? "— we also deliver to Transnistria: Tiraspol, Bender, Rybnitsa" : "— доставляем и в Приднестровье: Тирасполь, Бендеры, Рыбница";
+      t = l === "ro" ? "— livrăm și în Transnistria: Tiraspol, Bender, Rîbnița" : l === "en" ? "— we also deliver to Transnistria: Tiraspol, Bender, Rybnitsa" : "— доставляем и в ПМР: Тирасполь, Бендеры, Рыбница";
     } else if(geo.country === "MD"){ return; }
     else if(IMPORT_OF[geo.country]){
       var n = RIBBON[l].n[geo.country];
@@ -107,13 +107,13 @@
   }
 
   function ribbon(){
-    var slug = geo.pmr ? "pridnestrovie" : IMPORT_OF[geo.country];
+    var slug = geo.pmr ? "pmr" : IMPORT_OF[geo.country];
     if(!slug || !/^\/((index\.html)|(en|ro)\/?)?$/.test(location.pathname)) return;
     try{ if(sessionStorage.getItem("apexRibbonX")) return; }catch(e){}
     var anchor = document.getElementById("calculator");
     if(!anchor || document.getElementById("geoRibbonV1")) return;
     var l = curLang();
-    var R = RIBBON[l], name = geo.pmr ? (l === "ro" ? "Transnistria" : l === "en" ? "Transnistria" : "в Приднестровье") : R.n[geo.country];
+    var R = RIBBON[l], name = geo.pmr ? (l === "ro" ? "Transnistria" : l === "en" ? "Transnistria" : "в ПМР") : R.n[geo.country];
     if(geo.pmr) R = {t:l === "ro" ? "Livrăm mașini din SUA și în " : l === "en" ? "We also deliver cars from the USA to " : "Возим авто из США ", b:l === "ro" ? "vezi cum funcționează și prețul" : l === "en" ? "see how it works and the price" : "как это работает и сколько стоит"};
     var qs = l === "ru" ? "" : "?lang=" + l;
     var box = document.createElement("div");
