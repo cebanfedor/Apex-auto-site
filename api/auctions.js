@@ -7039,7 +7039,9 @@ const handlerInner = async function handler(request, response){
   if(action === "geo"){
     const c = String(request.headers["x-vercel-ip-country"] || "").trim().toUpperCase();
     response.setHeader("Cache-Control", "no-store");
-    sendJson(response, 200, {ok:true, country:/^[A-Z]{2}$/.test(c) ? c : ""});
+    // город (x-vercel-ip-city, в URL-кодировке) — для плашки «Приднестровье» (geo.js); только буквы/пробел/дефис
+    let city = ""; try{ city = decodeURIComponent(String(request.headers["x-vercel-ip-city"] || "")).replace(/[^\p{L} \-']/gu, "").slice(0, 40); }catch(_){}
+    sendJson(response, 200, {ok:true, country:/^[A-Z]{2}$/.test(c) ? c : "", city});
     return;
   }
 

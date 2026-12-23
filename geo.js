@@ -85,28 +85,52 @@
   }, true);
 
   // Плашка на главной для посетителей из стран со своей страницей (текст без цифр — цены живут на странице страны)
+  // Приднестровье: геобазы относят его к Молдове, но по городу (Тирасполь, Бендеры…) часто видно — best-effort
+  var PMR_RE = /tiraspol|bender|tighina|bendery|r[iî]bni[tț]a|ribnitsa|dub[aă]sari|dubossary|slobozia|grigoriopol|camenca|kamenka/i;
+  function curLang(){ return window.APEX_LANG === "ro" || window.APEX_LANG === "en" ? window.APEX_LANG : "ru"; }
+  // Строка «Международная доставка» в шапке героя: по умолчанию «— в Молдову, Европу и Грузию»; для гостя из другой страны — с его страной
+  function heroLine(){
+    var el = document.getElementById("heroIntlTxtV1"); if(!el || !geo.country) return;
+    var l = curLang(), t = "";
+    if(geo.pmr){
+      t = l === "ro" ? "— livrăm și în Transnistria: Tiraspol, Bender, Rîbnița" : l === "en" ? "— we also deliver to Transnistria: Tiraspol, Bender, Rybnitsa" : "— доставляем и в Приднестровье: Тирасполь, Бендеры, Рыбница";
+    } else if(geo.country === "MD"){ return; }
+    else if(IMPORT_OF[geo.country]){
+      var n = RIBBON[l].n[geo.country];
+      t = l === "ro" ? "— livrăm din SUA și Canada în " + n : l === "en" ? "— we deliver from the USA and Canada to " + n : "— доставим из США и Канады " + n;
+    } else {
+      var nm = ""; try{ nm = new Intl.DisplayNames([l], {type:"region"}).of(geo.country) || ""; }catch(e){}
+      if(!nm) return;
+      t = l === "ro" ? "— livrăm din SUA și Canada până în portul țării dvs. (" + nm + "): scrieți-ne, calculăm" : l === "en" ? "— from the USA and Canada to the port of your country (" + nm + "): message us and we will calculate" : "— довезём из США и Канады до порта вашей страны (" + nm + "): напишите, посчитаем";
+    }
+    el.setAttribute("data-no-i18n", "true"); el.textContent = t;
+  }
+
   function ribbon(){
-    var slug = IMPORT_OF[geo.country];
+    var slug = geo.pmr ? "pridnestrovie" : IMPORT_OF[geo.country];
     if(!slug || !/^\/((index\.html)|(en|ro)\/?)?$/.test(location.pathname)) return;
     try{ if(sessionStorage.getItem("apexRibbonX")) return; }catch(e){}
     var anchor = document.getElementById("calculator");
     if(!anchor || document.getElementById("geoRibbonV1")) return;
-    var l = window.APEX_LANG === "ro" || window.APEX_LANG === "en" ? window.APEX_LANG : "ru";
-    var R = RIBBON[l], name = R.n[geo.country];
+    var l = curLang();
+    var R = RIBBON[l], name = geo.pmr ? (l === "ro" ? "Transnistria" : l === "en" ? "Transnistria" : "в Приднестровье") : R.n[geo.country];
+    if(geo.pmr) R = {t:l === "ro" ? "Livrăm mașini din SUA și în " : l === "en" ? "We also deliver cars from the USA to " : "Возим авто из США ", b:l === "ro" ? "vezi cum funcționează și prețul" : l === "en" ? "see how it works and the price" : "как это работает и сколько стоит"};
     var qs = l === "ru" ? "" : "?lang=" + l;
     var box = document.createElement("div");
     box.id = "geoRibbonV1"; box.setAttribute("data-no-i18n", "true");
     box.style.cssText = "max-width:1180px;margin:10px auto;padding:12px 16px;border:1px solid #dde2ea;border-radius:14px;background:#f2f4f8;color:#2b3340;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14.5px;line-height:1.45";
-    box.innerHTML = '<span><b>' + R.t + name + '</b> — ' + R.b + '.</span><span style="display:flex;gap:8px;align-items:center"><a href="/import/' + slug + qs + '" style="background:#ed0012;color:#fff;border-radius:10px;padding:8px 14px;text-decoration:none;font-weight:600;white-space:nowrap">' + (l === "ro" ? "Detalii" : l === "en" ? "Details" : "Подробнее") + ' →</a><button type="button" aria-label="×" style="background:none;border:0;font-size:20px;line-height:1;color:#6b7280;cursor:pointer">×</button></span>';
+    box.innerHTML = '<span><b>' + R.t + name + '</b> — ' + R.b + '.</span><span style="display:flex;gap:8px;align-items:center"><a href="/' + (geo.pmr ? "" : "import/") + slug + qs + '" style="background:#ed0012;color:#fff;border-radius:10px;padding:8px 14px;text-decoration:none;font-weight:600;white-space:nowrap">' + (l === "ro" ? "Detalii" : l === "en" ? "Details" : "Подробнее") + ' →</a><button type="button" aria-label="×" style="background:none;border:0;font-size:20px;line-height:1;color:#6b7280;cursor:pointer">×</button></span>';
     box.querySelector("button").addEventListener("click", function(){ try{ sessionStorage.setItem("apexRibbonX", "1"); }catch(e){} box.remove(); });
     anchor.parentNode.insertBefore(box, anchor);
   }
 
-  function ready(code){
+  function ready(code, city){
     code = /^[A-Z]{2}$/.test(code || "") ? code : "";
     if(!code) return;
-    geo.country = code; if(!geo.explicit) geo.dest = PORT_OF[code] || "";
+    geo.country = code; geo.city = city || ""; geo.pmr = code === "MD" && PMR_RE.test(geo.city);
+    if(!geo.explicit) geo.dest = PORT_OF[code] || "";
     applyLang();
+    setTimeout(heroLine, 300); setTimeout(heroLine, 1500);   // i18n может перерисовать текст после загрузки словаря
     setTimeout(ribbon, 600);
     if(geo.dest){
       schedule();
@@ -124,10 +148,10 @@
     schedule();
     if(/^\/auctions\//.test(location.pathname) || /^\/((index\.html)|(en|ro)\/?)?$/.test(location.pathname)) new MutationObserver(schedule).observe(document.body, {childList:true, subtree:true});
   }
-  if(forced){ ready(forced); return; }
+  if(forced){ ready(forced, String(q.get("city") || "")); return; }
   var cached = ""; try{ cached = sessionStorage.getItem("apexGeoC") || ""; }catch(e){}
-  if(cached){ ready(cached); return; }
+  if(cached){ var cp = cached.split("|"); ready(cp[0], cp[1] || ""); return; }
   fetch("/api/auctions?action=geo", {cache:"no-store"}).then(function(r){ return r.json(); }).then(function(j){
-    var c = j && j.country || ""; try{ if(c) sessionStorage.setItem("apexGeoC", c); }catch(e){} ready(c);
+    var c = j && j.country || "", city = j && j.city || ""; try{ if(c) sessionStorage.setItem("apexGeoC", c + "|" + city); }catch(e){} ready(c, city);
   }).catch(function(){});
 })();

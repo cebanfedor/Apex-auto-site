@@ -7,11 +7,7 @@ const {LOCATIONS} = require("../locations.js");
 // Только страны, для которых у нас есть порт с ценой моря (calc-core.js DEST_PORTS): Румыния, Германия, Литва, Нидерланды, Грузия.
 // Все цифры считает тот же calc-core, что и калькулятор сайта (пример: седан с Copart в Техасе → порт Хьюстон), поэтому не расходятся с ним.
 // Налоги регистрации страны (CO₂/BPM/акциз) не упоминаем нигде — правило Федора. Шаблон — vin.html (как у /makes).
-const escAttr = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const escHtml = s => String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-const safeJson = o => JSON.stringify(o).replace(/</g, "\\u003c");
-const num = n => Math.round(Number(n) || 0).toLocaleString("en-US").replace(/,/g, " ");
-const usd = n => "$" + num(n);
+const {escAttr, escHtml, safeJson, num, usd, render} = require("../server/page-shell");
 
 const COUNTRIES = {
   // via — машина идёт морем в порт ports[0] (решение Федора 24.12.2026: Румыния — через Роттердам, Польша — через Клайпеду; Канада → Констанца не имеет смысла: только целый контейнер),
@@ -37,22 +33,6 @@ function sample(port, lotPrice, customs){
   return {lot:lotPrice, toPort:r.totalUsd, customs:cu ? cu.totalUsd : null, total:r.totalWithCustomsUsd, cu};
 }
 
-function render(html, {lang, title, description, canonical, alts, ogImage, body, robots, ld}){
-  return html
-    .replace(/<title>[^<]*<\/title>/, `<title>${escHtml(title)}</title>`)
-    .replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`)
-    .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${escAttr(canonical)}">${alts}`)
-    .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escAttr(description)}">`)
-    .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${escAttr(title)}">`)
-    .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${escAttr(description)}">`)
-    .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${escAttr(canonical)}">`)
-    .replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${escAttr(ogImage)}">`)
-    .replace(/<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${escAttr(title)}">`)
-    .replace(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${escAttr(description)}">`)
-    .replace(/<meta name="twitter:image"[^>]*>/, `<meta name="twitter:image" content="${escAttr(ogImage)}">`)
-    .replace(`<section id="vinDetailV1" class="vinDetailV1"></section>`, `<section id="vinDetailV1" class="vinDetailV1"><div data-no-i18n="true">${body}</div></section>`)
-    .replace("</head>", `${robots ? `<meta name="robots" content="${robots}">\n` : ""}${(ld || []).map(o => `<script type="application/ld+json">${safeJson(o)}</script>\n`).join("")}</head>`);
-}
 
 module.exports = async function(req, res){
   let html;
