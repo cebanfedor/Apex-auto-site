@@ -63,10 +63,12 @@ test("страница модели: данные, JSON-LD, hreflang, не noind
   stubStats(stats);
   const r = await run(handler, {slug:"toyota-camry"});
   assert.strictEqual(r.code, 200);
-  assert.match(r.body, /<title>Toyota Camry с аукционов США: цены продаж/);
+  assert.match(r.body, /<title>Toyota Camry из США: цена под ключ в Молдове/);
   assert.match(r.body, /медианная цена продажи \$[\d ]+/);
   assert.match(r.body, /hreflang="ro" href="https:\/\/apexauto\.md\/models\/toyota-camry\?lang=ro"/);
   assert.match(r.body, /FAQPage/);
+  assert.match(r.body, /Сколько стоит привезти Toyota Camry под ключ/);
+  assert.match(r.body, /Цена лота<\/th><th>2\.5 л<\/th><th>3\.5 л<\/th>/);
   assert.match(r.body, /BreadcrumbList/);
   assert.doesNotMatch(r.body, /noindex/);
   assert.match(r.body, /href="\/auctions\?make=140&model=872"/);
@@ -77,10 +79,10 @@ test("страница модели RO/EN: язык и тексты", async () =
   stubStats(summarize(sales(60)));
   const ro = await run(handler, {slug:"honda-civic", lang:"ro"});
   assert.match(ro.body, /<html lang="ro"/);
-  assert.match(ro.body, /de la licitațiile din SUA/);
+  assert.match(ro.body, /Honda Civic din SUA: preț la cheie/);
   const en = await run(handler, {slug:"honda-civic", lang:"en"});
   assert.match(en.body, /<html lang="en"/);
-  assert.match(en.body, /from US auctions/);
+  assert.match(en.body, /Honda Civic from the USA: turnkey price/);
 });
 
 test("мало данных → 200 + noindex; сбой базы → 503; неизвестная модель → 404", async () => {
