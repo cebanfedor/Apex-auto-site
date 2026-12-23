@@ -2955,6 +2955,7 @@ body .guideMain { padding-bottom: 40px; }
 /* телефон: подсказка (i) в строках расчёта раскрывается на ширину строки и не обрезается краем карточки */
 @media (max-width:600px) {
   .breakdown .row { position:relative; }
+  .breakdown .row small { display:block; margin-left:0; }
   .breakdown .row .rowTipV1 { position:static; }
   .breakdown .row .rowTipV1.rowTipV1:hover::after, .breakdown .row .rowTipV1.rowTipV1:focus::after { left:0; right:0; top:auto; bottom:calc(100% + 6px); transform:none; width:auto; max-width:none; }
 }
