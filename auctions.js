@@ -6247,7 +6247,8 @@ function alertable(lot){
     }
   }catch(e){}
 
-  window.addEventListener("popstate", () => {
+  window.addEventListener("popstate", ev => {
+    if(window.ApexBack && window.ApexBack.handled(ev)) return;   // «назад» закрыл окно (фото на весь экран, ставка, фильтры…) — страницу не трогаем
     // Вернулись на каталог, а он ещё в DOM (лот открывали из него без перезагрузки) — без перезагрузки и на том же месте
     if(!parseSlug(currentSlug()) && state.backSnap && (state.items || []).length && $("#auctionCatalog")){ showCatalogAgain(); return; }
     try{ sessionStorage.setItem(BACK_FLAG, "1"); }catch(e){}   // после перезагрузки вернём прокрутку

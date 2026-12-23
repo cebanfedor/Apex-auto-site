@@ -401,7 +401,7 @@ function esc(s){
     route();
   });
   document.addEventListener("apex-dict-ready", function(){ if(ITEMS && ITEMS.length){ renderList(); route(); } });
-  window.addEventListener("popstate", route);
+  window.addEventListener("popstate", function(ev){ if(window.ApexBack && window.ApexBack.handled(ev)) return; route(); });
 
   // Серверная страница объявления уже вшила список в HTML — второй запрос не нужен.
   var ssrEl = document.getElementById("ssrTransitV1"), ssr = null;

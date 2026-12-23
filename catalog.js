@@ -1389,7 +1389,8 @@
   });
 
   // ---- Back/Forward ----
-  window.addEventListener("popstate", function(){
+  window.addEventListener("popstate", function(ev){
+    if(window.ApexBack && window.ApexBack.handled(ev)) return;   // «назад» закрыл окно (лайтбокс, фильтры) — каталог не перерисовываем
     stateFromParams(new URLSearchParams(location.search));
     renderSections(); renderSortMenu(); renderHeadControls(); updateCrumbs(); updateHeroHeading();
     syncShareUrl();

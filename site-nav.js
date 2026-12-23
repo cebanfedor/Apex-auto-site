@@ -411,12 +411,14 @@
 (function(){
   "use strict";
   if(!window.history || !history.pushState || !window.MutationObserver) return;
-  var stack = [], skip = 0;
+  var stack = [], skip = 0, prevRestoration = null;
   function openEntry(id, close){
     if(stack.some(function(e){ return e.id === id; })) return;
     try{
       var st = {}; try{ var cur = history.state; if(cur && typeof cur === "object") for(var k in cur) st[k] = cur[k]; }catch(e){}
       st.apexBackV1 = id;
+      // пока окно открыто, браузер не «восстанавливает» прокрутку при переходе по истории — иначе страница подпрыгивала при закрытии окна
+      if(!stack.length){ try{ prevRestoration = history.scrollRestoration; history.scrollRestoration = "manual"; }catch(e){} }
       history.pushState(st, "", location.href);
       stack.push({id:id, close:close});
     }catch(e){}
@@ -426,15 +428,26 @@
     if(i < 0) return;
     stack.splice(i, 1);
     // назад в истории идём, только если наша запись всё ещё сверху (приложение могло её заменить через replaceState — например, при смене фильтров каталога)
-    if(!(history.state && history.state.apexBackV1 === id)) return;
+    if(!(history.state && history.state.apexBackV1 === id)){ leaveManual(); return; }
     skip++;
     try{ history.back(); }catch(e){ skip--; }
   }
-  window.addEventListener("popstate", function(e){
-    if(skip > 0){ skip--; e.stopImmediatePropagation(); return; }
-    if(stack.length){ var t = stack.pop(); e.stopImmediatePropagation(); try{ t.close(); }catch(_){} return; }
-    if(history.state && history.state.apexBackV1) e.stopImmediatePropagation();   // «вперёд» на запись уже закрытого окна — ничего не делаем
-  }, true);
+  // Обработка «назад» для окон. Вызывается из нашего capture-слушателя И из popstate-обработчиков самого приложения (auctions.js, catalog.js, …):
+  // приложение регистрирует свои раньше, а на window слушатели срабатывают в порядке регистрации — иначе они успевали перезагрузить страницу.
+  // Результат кэшируется на событии, второй вызов ничего не делает и возвращает тот же ответ.
+  function leaveManual(){ if(!stack.length && prevRestoration){ try{ history.scrollRestoration = prevRestoration; }catch(e){} prevRestoration = null; } }
+  function handlePop(e){
+    if(e && e.__apexBack !== undefined) return e.__apexBack;
+    var r = false;
+    if(skip > 0){ skip--; r = true; }
+    else if(stack.length){ var t = stack.pop(); r = true; try{ t.close(); }catch(_){} }
+    else if(history.state && history.state.apexBackV1) r = true;   // «вперёд» на запись уже закрытого окна — ничего не делаем
+    leaveManual();
+    if(e) e.__apexBack = r;
+    return r;
+  }
+  window.ApexBack = {handled: handlePop};
+  window.addEventListener("popstate", function(e){ if(handlePop(e)) e.stopImmediatePropagation(); }, true);
   var q = function(s){ return document.querySelector(s); };
   var OVERLAYS = [
     {id:"lb",     open:function(){ return document.body.classList.contains("lbOpenV1"); },

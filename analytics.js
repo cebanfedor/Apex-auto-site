@@ -83,7 +83,7 @@
     var orig = history[fn];
     history[fn] = function(){ var r = orig.apply(this, arguments); try{ view(); }catch(e){} return r; };
   });
-  window.addEventListener("popstate", view);
+  window.addEventListener("popstate", function(ev){ if(window.ApexBack && window.ApexBack.handled(ev)) return; view(); });
   setInterval(function(){ if(!document.hidden) send({p:location.pathname, hb:1}); }, 45000);
   // Событие дублируется в Google Analytics (gtag) и в dataLayer для Tag Manager — но только после согласия на cookie.
   // Главная конверсия отправляется под стандартным именем GA4 generate_lead — её достаточно отметить как «ключевое событие».
