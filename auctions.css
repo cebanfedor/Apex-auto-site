@@ -2929,3 +2929,6 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
   .dbCard:not(.dbOpenV1) .dbChecks li.dbSellerV1 { display:flex !important; }
   .dbCard .dbExpandV1 { display:none !important; }
 }
+
+/* 23.12.2026: панель «Предыдущий · N из M · Следующий» на странице лота убрана (на случай кэша старого JS) */
+.lotSeqV1 { display:none !important; }

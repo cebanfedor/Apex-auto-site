@@ -2233,6 +2233,9 @@ function alertable(lot){
   }
   function seqMount(lot){
     document.querySelectorAll(".lotSeqV1").forEach(n => n.remove());
+    // 23.12.2026 (Федор: «это надо убрать и с мобильной, и с ПК версии»): панель «Предыдущий · 3 из 3 · Следующий» (и свайп по шапке, и ←/→)
+    // над лотом больше не показываем. Код оставлен, чтобы вернуть одной строкой: убрать этот return.
+    return;
     const seq = seqRead(), i = seqIndex(seq, lot);
     if(i < 0) return;
     const panel = document.querySelector("#auctionDetail .auctionDetailPanelV1");
