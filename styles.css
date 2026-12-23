@@ -2945,3 +2945,7 @@ body .guideMain { padding-bottom: 40px; }
 
 /* 24.12.2026: «Таможенная стоимость» — справочная строка (не платёж), приглушена */
 .rowInfoV1 b { font-weight:600; opacity:.7; }
+/* 24.12.2026: длинная подпись («1,422 € · от таможенной стоимости 14,224 €») не выталкивает сумму за край карточки на узких телефонах */
+.breakdown .row > span:first-child { min-width:0; flex:1 1 auto; }
+.breakdown .row small { overflow-wrap:anywhere; }
+.breakdown .row > b { flex:0 0 auto; }
