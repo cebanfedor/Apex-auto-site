@@ -4022,7 +4022,7 @@ function alertable(lot){
     // ≈USD (карточка «Продано» и текущая ставка) пересчитываем живым курсом TD
     if(calc.canada || calc.isCaPort){
       const fx = document.getElementById("bidFxUsdV1");
-      if(fx){ const v = Number($("#lotBidInput").value || 0); fx.textContent = v > 0 ? `≈ ${money(Math.round(v * calc.cadUsd))} USD` : ""; fx.title = `1 CAD = ${calc.cadUsd} USD (TD Bank)`; }
+      if(fx){ const v = Number($("#lotBidInput").value || 0); fx.innerHTML = v > 0 ? `≈ ${money(Math.round(v * calc.cadUsd))}<span class="bidFieldUsdCodeV1"> USD</span>` : ""; fx.title = `1 CAD = ${calc.cadUsd} USD (TD Bank)`; }
       const soldHint = document.getElementById("soldUsdHintV1");
       if(soldHint){
         const {finalBid} = lotSaleState(state.selectedLot);
