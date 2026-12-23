@@ -2084,6 +2084,7 @@ document.addEventListener("DOMContentLoaded", () => {
 // раз за сессию, не показываем тем, кто уже оставил заявку или сам нажал «Скопировать»/«Поделиться».
 let calcTouchedV1 = false, calcActedV1 = false, calcExitShownV1 = false;
 function markCalcTouchedV1(){
+  if(window.__apexGeoApplying) return;   // порт подставила геолокация (geo.js), а не посетитель
   // «Пользовались калькулятором» — первое реальное касание за визит (аналитика, Федор 09.10.2026:
   // «что людям интересно»); calcTouchedV1 и так уже «первое касание», просто довесили трекинг.
   if(!calcTouchedV1){ try{ if(window.apexTrack) window.apexTrack("calc_use"); }catch(e){} }
