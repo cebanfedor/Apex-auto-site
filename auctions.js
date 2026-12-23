@@ -1177,8 +1177,10 @@ function alertable(lot){
   // Цены моря до портов — в ApexCalc.DEST_SEA (пока пусто → «по запросу»); у канадских лотов море до Клайпеды уже входит в расчёт.
   const DEST_GROUPS = {eu:"Европа, до порта", cau:"Кавказ, до порта", me:"Ближний Восток, до порта", af:"Африка, до порта"};
   function destPorts(){ return (window.ApexCalc && Array.isArray(window.ApexCalc.DEST_PORTS)) ? window.ApexCalc.DEST_PORTS : []; }
-  function destSelectHtml(){
-    const ports = destPorts(); if(!ports.length) return "";
+  function destSelectHtml(lot){
+    let ports = destPorts(); if(!ports.length) return "";
+    // Лот из Канады: в списке только порты, где есть цена моря из Канады (Федор 24.12.2026: «убери, где нет цен»)
+    if(lot && findCanadaLocation(lot) && window.ApexCalc && window.ApexCalc.destSeaCaFor) ports = ports.filter(p => window.ApexCalc.destSeaCaFor(p.key, "sedan", "gasoline", 10000) != null);
     return `<label class="calcOptColV1 calcDestV1"><span>${L("Куда доставить")}</span>
             <select id="lotCalcDest" data-calc-input class="calcSelectV2">
               <option value="md" selected>${L("Молдова, Кишинёв (под ключ)")}</option>
@@ -3744,7 +3746,7 @@ function alertable(lot){
         <button type="button" data-bid-step="1" aria-label="Увеличить ставку">+</button>
       </div>
       <div class="calcOptsV2">
-        ${noCalc ? "" : destSelectHtml()}
+        ${noCalc ? "" : destSelectHtml(lot)}
         <div class="calcPairV1 calcPairV2Row1">
           <label class="calcOptColV1">
             <span>Тип кузова</span>
