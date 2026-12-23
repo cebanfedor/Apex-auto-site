@@ -254,8 +254,11 @@ async function notifyTelegram(data){
     "🚗 <b>Новая заявка — Apex Auto</b>",
     `🕒 ${esc(when)}${data.source ? ` · ${esc(data.source)}` : ""}`,
     `👤 <b>Имя:</b> ${esc(data.name) || "—"}`,
-    `📞 <b>Телефон:</b> ${esc(data.phone) || "—"}`,
+    `📞 <b>Телефон:</b> ${esc(data.phone) || "—"}${data.phoneRaw && data.phoneRaw !== data.phone ? ` <i>(клиент ввёл: ${esc(data.phoneRaw)})</i>` : ""}`,
   ];
+  if(data.email) lines.push(`✉️ <b>Email:</b> ${esc(data.email)}`);
+  if(data.waLink) lines.push(`🟢 <b>WhatsApp:</b> ${esc(data.waLink)}`);
+  if(data.clientLang || data.clientCountry) lines.push(`🌐 <b>Язык сайта у клиента:</b> ${esc(String(data.clientLang || "—").toUpperCase())}${data.clientCountry ? ` · страна по IP: ${esc(data.clientCountry)}` : ""}`);
   if(data.comment) lines.push(`💬 <b>Комментарий:</b> ${esc(data.comment)}`);
   if(data.lot) lines.push(`📋 <b>Лот:</b> ${esc(data.lot)}`);
   if(data.vin) lines.push(`🔑 <b>VIN:</b> ${esc(data.vin)}`);
@@ -2469,6 +2472,15 @@ async function handleLead(request, response){
       return;
     }
 
+    // 23.12.2026 (Федор: «заявка из Ганы — телефон 0244767512 без кода страны, связи с клиентом нет; на каком языке клиент и откуда?»):
+    // сайт шлёт email (необязательный), язык интерфейса и страну по IP; в Telegram — всё это + ссылка WhatsApp, если номер международный.
+    const emailRaw = String(body.email || "").trim().slice(0, 120);
+    const email = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']{2,}$/.test(emailRaw) ? emailRaw : "";
+    const clientLang = /^(ru|ro|en)$/.test(String(body.lang || "")) ? String(body.lang) : "";
+    const clientCountry = /^[A-Z]{2}$/.test(String(body.country || "").toUpperCase()) ? String(body.country).toUpperCase() : "";
+    const phoneRaw = String(body.phone_raw || "").trim().slice(0, 60);
+    const phoneDigits = String(phone).replace(/\D/g, "");
+    const waLink = /^\+\d{8,15}$/.test(String(phone).replace(/[\s().-]/g, "")) ? `https://wa.me/${phoneDigits}` : "";
     // Источник заявки: с формы аукционов по умолчанию, но формы главной
     // (подбор / контакт) передают свой source, чтобы различать в CRM.
     const source = String(body.source || "").trim().slice(0, 40) || "Аукционы";
@@ -2499,7 +2511,7 @@ async function handleLead(request, response){
     // колонка message, у customers — UNIQUE на phone → запись в CRM падала и
     // блокировала всю заявку.)
     const tgComment = source === "Скрыть VIN" && vin.length === 17 ? `${comment}${comment ? "\n" : ""}Скрыть в админке: https://apexauto.md/admin/#vinhide=${vin.toUpperCase()}` : comment;
-    const tgOk = await notifyTelegram({name, phone, comment:tgComment, lot, vin, auction, lotUrl, source, page, channel, campaign, landing}).catch(() => false);
+    const tgOk = await notifyTelegram({name, phone, comment:tgComment, lot, vin, auction, lotUrl, source, page, channel, campaign, landing, email, clientLang, clientCountry, waLink, phoneRaw}).catch(() => false);
     // Заявка от человека, который уже в кабинете (подтверждённый номер): менеджеру — отдельная короткая строка с кнопкой на его карточку.
     // Жёсткий лимит 3 с: заявка уже ушла, это приятное дополнение, а не критичный канал.
     await Promise.race([leadCabinetNote(phone, name, body.ref), new Promise(r => setTimeout(r, 3000))]).catch(() => {});
@@ -2528,13 +2540,15 @@ async function handleLead(request, response){
         const found = await supabase.list("customers", {phone:`eq.${phone}`, select:"*", order:"id.desc", limit:1});
         if(Array.isArray(found) && found[0]) customer = found[0];
       }catch(_){ /* чтение не критично */ }
-      if(!customer) customer = await insertLenient("customers", {name, phone, status:"Новый", source});
+      if(!customer) customer = await insertLenient("customers", {name, phone, email:email || null, status:"Новый", source});
 
       lead = await insertLenient("leads", {
         customer_id:customer?.id || null,
         title:`Заявка по лоту ${auction} ${lot}`.trim(),
         message:[
           comment,
+          email ? `Email: ${email}` : "",
+          clientLang ? `Язык сайта: ${clientLang.toUpperCase()}${clientCountry ? " · страна по IP: " + clientCountry : ""}` : "",
           vin ? `VIN: ${vin}` : "",
           lot ? `LOT: ${lot}` : "",
           auction ? `Аукцион: ${auction.toUpperCase()}` : "",

@@ -478,3 +478,102 @@
   new MutationObserver(sched).observe(document.documentElement, {attributes:true, subtree:true, attributeFilter:["class","hidden"]});
   document.addEventListener("change", function(e){ if(e.target && e.target.id === "navToggleV210") sched(); }, true);
 })();
+
+/* 23.12.2026 (Федор: «заявка из Ганы — телефон 0244767512 без кода страны, связи с клиентом нет; нужен формат страны и, может, почта»):
+   во всех формах заявок (лот, главная «Подбор», контакты, Корея/Канада, «Авто в пути») —
+   (1) телефон: подсказка «с кодом страны», автоподстановка кода по стране из IP (0244767512 + GH → +233244767512; клиент видит результат и может поправить),
+       проверка «+ и 8–15 цифр» (или Telegram @username); исходный ввод уходит менеджеру отдельно;
+   (2) необязательное поле Email под телефоном;
+   (3) в заявку добавляются язык сайта у клиента и страна по IP (менеджер видит, на каком языке писать). */
+(function(){
+  "use strict";
+  if(/^\/(admin|cabinet)/.test(location.pathname)) return;
+  var DIAL = {MD:"373",RO:"40",UA:"380",RU:"7",KZ:"7",BY:"375",GE:"995",AM:"374",AZ:"994",TR:"90",PL:"48",DE:"49",IT:"39",ES:"34",FR:"33",GB:"44",IE:"353",NL:"31",BE:"32",PT:"351",GR:"30",BG:"359",LT:"370",LV:"371",EE:"372",FI:"358",SE:"46",NO:"47",DK:"45",CH:"41",AT:"43",CZ:"420",SK:"421",HU:"36",HR:"385",RS:"381",SI:"386",CY:"357",US:"1",CA:"1",GH:"233",NG:"234",KE:"254",ZA:"27",EG:"20",MA:"212",IL:"972",AE:"971",SA:"966",UZ:"998",KG:"996",TJ:"992",TM:"993",MN:"976",IN:"91",CN:"86",JP:"81",KR:"82",AU:"61",NZ:"64",BR:"55",MX:"52",AR:"54",CL:"56",CO:"57"};
+  var T = {
+    ru:{ph:"Телефон с кодом страны: +373 68 123 456", em:"Email (по желанию — чтобы мы могли вам написать)", bad:"Укажите номер с кодом страны, например +373 68 123 456 (или Telegram @username)", hint:"Номер записан как %s. Если он из другой страны — введите его с «+» и кодом."},
+    ro:{ph:"Telefon cu prefix: +373 68 123 456", em:"Email (opțional — ca să vă putem scrie)", bad:"Introduceți numărul cu prefixul țării, de ex. +373 68 123 456 (sau Telegram @username)", hint:"Numărul este înregistrat ca %s. Dacă este din altă țară, introduceți-l cu «+» și prefix."},
+    en:{ph:"Phone with country code: +44 7700 900123", em:"Email (optional — so we can write to you)", bad:"Please enter the number with country code, e.g. +44 7700 900123 (or Telegram @username)", hint:"Saved as %s. If the number is from another country, enter it with «+» and the country code."}
+  };
+  function lang(){ var l = (document.documentElement.lang || "ru").slice(0, 2); return l === "ro" || l === "en" ? l : "ru"; }
+  function tx(){ return T[lang()]; }
+  function dial(){ var c = (window.ApexGeo && window.ApexGeo.country) || ""; return DIAL[c] || ""; }
+  function isTg(v){ return /(^|\s)@[a-z0-9_]{3,}|t\.me\//i.test(v); }
+  function digitsOnly(v){ return String(v || "").replace(/[\s().-]/g, ""); }
+  function valid(v){ v = String(v || "").trim(); return isTg(v) || /^\+\d{8,15}$/.test(digitsOnly(v)); }
+  function normalize(v){
+    v = String(v || "").trim();
+    if(!v || isTg(v) || /[a-z]/i.test(v)) return v;
+    var d = v.replace(/[^\d+]/g, ""); if(d.indexOf("+") > 0) d = d.replace(/\+/g, "");
+    if(d.charAt(0) === "+") return d;
+    if(d.slice(0, 2) === "00") return "+" + d.slice(2);
+    var dl = dial(); if(!dl || d.length < 6) return v;
+    if(d.charAt(0) === "0") return "+" + dl + d.slice(1);
+    if(d.indexOf(dl) === 0 && d.length >= dl.length + 7) return "+" + d;
+    return "+" + dl + d;
+  }
+  var CODES = {}; for(var k in DIAL) CODES[DIAL[k]] = 1;
+  function pretty(n){   // +233244767512 → +233 244 767 512 (код страны — по таблице, остальное тройками с конца)
+    var d = String(n).replace(/\D/g, ""), cc = "";
+    for(var l = 3; l >= 1; l--){ if(CODES[d.slice(0, l)]){ cc = d.slice(0, l); break; } }
+    if(!cc) cc = d.slice(0, 3);
+    var rest = d.slice(cc.length).replace(/(\d)(?=(\d{3})+$)/g, "$1 ");
+    return "+" + cc + " " + rest;
+  }
+  var rawMap = {};   // как телефон ввёл клиент до автоподстановки кода: «+233 244 767 512» → «0244767512»
+  var SEL = 'input[type=tel], input#leadContact, input#contactPhone';
+  function enhance(inp){
+    if(inp.__leadFx || !inp.form) return; inp.__leadFx = true;
+    var t = tx();
+    if(!inp.placeholder || /^(Телефон|Phone|Telefon)/i.test(inp.placeholder) || /068 123 456/.test(inp.placeholder)){ inp.__ownPh = true; inp.placeholder = phText(inp); }
+    var hint = document.createElement("small"); hint.className = "leadPhoneHintV1"; hint.hidden = true; hint.style.cssText = "display:block;margin:4px 2px 0;font-size:12px;line-height:1.3;color:#6b7280";
+    var host = inp.closest("label") || inp; host.parentNode.insertBefore(hint, host.nextSibling);
+    var check = function(){ var v = normalize(inp.value); inp.setCustomValidity(inp.value.trim() && !valid(v) ? tx().bad : ""); };
+    inp.addEventListener("input", check);
+    inp.addEventListener("blur", function(){
+      var raw = inp.value.trim(), n = normalize(raw);
+      if(raw && n !== raw && valid(n)){ rawMap[pretty(n)] = raw; inp.value = pretty(n); hint.textContent = tx().hint.replace("%s", pretty(n)); hint.hidden = false; }
+      else hint.hidden = true;
+      check();
+    });
+    // email — необязательное поле под телефоном
+    var f = inp.form;
+    if(!f.querySelector("input[type=email]") && !f.hasAttribute("data-no-email")){
+      var em = document.createElement("input"); em.type = "email"; em.name = "email"; em.setAttribute("autocomplete", "email"); em.setAttribute("inputmode", "email"); em.placeholder = T.ru.em; em.className = inp.className; em.__ownPh = true; em.id = "leadEmailV1_" + Math.random().toString(36).slice(2, 7);
+      var anchor = hint, lab = inp.closest("label");
+      if(lab){ var l2 = document.createElement("label"); l2.className = lab.className; var sp = document.createElement("span"); sp.textContent = "Email"; sp.style.cssText = "opacity:.75"; l2.appendChild(sp); l2.appendChild(em); lab.parentNode.insertBefore(l2, hint.nextSibling); }
+      else anchor.parentNode.insertBefore(em, anchor.nextSibling);
+      em.addEventListener("input", function(){ window.__apexLeadEmail = em.value.trim(); });
+    }
+    check();
+  }
+  // подсказки-placeholder задаём ИСХОДНЫМ русским текстом — i18n.js сам переводит их по словарю (иначе он затирал наш перевод русским)
+  function phText(inp){ return isTgForm(inp) ? "Телефон с кодом страны: +373 68 123 456 / @username" : T.ru.ph; }
+  function isTgForm(inp){ return inp.id === "leadContact" || inp.id === "contactPhone" || /Telegram/i.test(inp.placeholder || ""); }
+  function scan(root){ (root || document).querySelectorAll(SEL).forEach(enhance); }
+  new MutationObserver(function(ms){ for(var i = 0; i < ms.length; i++){ if(ms[i].addedNodes && ms[i].addedNodes.length){ scan(); break; } } }).observe(document.documentElement, {childList:true, subtree:true});
+  if(document.readyState !== "loading") scan(); else document.addEventListener("DOMContentLoaded", function(){ scan(); });
+  // язык страницы мог смениться после нашего прохода (автовыбор по стране, переключатель) — обновляем подсказки в полях
+  new MutationObserver(function(){
+    var t = tx();
+    document.querySelectorAll("input[type=tel], #leadContact, #contactPhone").forEach(function(i){ if(i.__leadFx) i.setCustomValidity(i.value.trim() && !valid(normalize(i.value)) ? t.bad : ""); });
+  }).observe(document.documentElement, {attributes:true, attributeFilter:["lang"]});
+  // в тело заявки: нормализованный телефон (+ как ввели), email, язык, страна
+  var of = window.fetch;
+  window.fetch = function(u, o){
+    try{
+      if(o && typeof o.body === "string" && String(o.method || "").toUpperCase() === "POST" && /action=lead/.test(String(u && u.url || u))){
+        var b = JSON.parse(o.body);
+        if(b && typeof b === "object"){
+          if(b.phone){
+            var raw = String(b.phone), n = normalize(raw), orig = rawMap[raw] || (n !== raw && digitsOnly(n) !== digitsOnly(raw) ? raw : "");
+            if(valid(n) && n.charAt(0) === "+"){ b.phone = digitsOnly(n); if(orig) b.phone_raw = orig; }
+          }
+          if(!b.email && window.__apexLeadEmail && /@.+\./.test(window.__apexLeadEmail)) b.email = window.__apexLeadEmail;
+          b.lang = lang(); var c = (window.ApexGeo && window.ApexGeo.country) || ""; if(c) b.country = c;
+          o = Object.assign({}, o, {body: JSON.stringify(b)});
+        }
+      }
+    }catch(e){}
+    return of.call(this, u, o);
+  };
+})();
