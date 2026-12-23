@@ -1593,7 +1593,7 @@ function alertable(lot){
   }
   function dbSpec(icon, value){
     if(!value) return "";
-    return `<li>${dbIco(icon)}<span>${value}</span></li>`;
+    return `<li class="dbSpec-${icon}">${dbIco(icon)}<span>${value}</span></li>`;
   }
   // 28.09.2026 (Федор: «иконки смущают… у нас все разные, не в один ряд» — сравнение с DreamBid, у них
   // в колонке чеков один и тот же кружок-галочка/восклицание, отличается только цвет). Раньше в чеках
@@ -1622,7 +1622,7 @@ function alertable(lot){
     else if(lot && /hybrid|гибрид/i.test(String(raw)) && !/plug|phev/i.test(String(raw)) && window.ApexCalc && window.ApexCalc.isPluginHybrid && window.ApexCalc.isPluginHybrid(lot.make, lot.model, lot.title, lot.year)) val = "Plug-in гибрид";
     // Топливо — не проблема сама по себе, зелёная галочка для любого типа (Федор 29.09.2026: раньше бензин/дизель
     // шли серым «нейтральным» кружком, а электро/гибрид — цветными — бессистемно, будто с бензином что-то не так.
-    return `<li class="dbCheck good">${dbIco(toneIcon("good"))}<span><b>${L("Топливо:")}</b> ${escapeHtml(L(val))}</span></li>`;
+    return `<li class="dbCheck good dbFuelV1">${dbIco(toneIcon("good"))}<span><b>${L("Топливо:")}</b> ${escapeHtml(L(val))}</span></li>`;
   }
   function dbCheckSeller(raw){
     const val = raw ? tc(raw) : "";
@@ -1901,7 +1901,7 @@ function alertable(lot){
       <div class="dbBody">
         <a class="dbTitle" href="${detailHref(lot)}">${escapeHtml(title)}</a>
         <div class="dbMobMetaV1">
-          <span class="dbMobDateV1${lot.auctionDate ? "" : " dbNoDateV1"}">${dbIco("calendar")}${escapeHtml(dbDate(lot.auctionDate))}${(() => { if(!isSold) return ""; const ago = timeAgoRu(lot.auctionDate); return ago ? ` <i class="dAgoV1">${escapeHtml(ago)}</i>` : ""; })()}</span>
+          <span class="dbMobDateV1${lot.auctionDate ? "" : " dbNoDateV1"}">${dbIco("calendar")}${escapeHtml(dbDate(lot.auctionDate))}${(() => { if(!isSold) return ""; const ago = timeAgoRu(lot.auctionDate); return ago ? ` <i class="dAgoV1">${escapeHtml(ago)}</i>` : ""; })()}${(() => { const lt = lotLocationText(lot); return lt ? `<span class="dbMobLocV1" title="${escapeHtml(lt)}">${dbIco("pin")}<span>${escapeHtml(lt)}</span></span>` : ""; })()}</span>
           <div class="dbMobPanelV1">
           ${Number(priceVal) > 0 || lot.auctionDate || isSold ? `<span class="dbMobPriceV1">${L(priceLabel)}: <b>${Number(priceVal) > 0 ? price : isSold ? L(bidExistsUnknown(lot) ? "цена не опубликована" : "ставок не было") : L("ставок пока нет")}</b></span>` : ""}
           ${Number(lot.sellerReserve) > 0 && !isSold ? `<span class="dbMobReserveV1">${L("Резерв продавца")}: <b>${findCanadaLocation(lot) ? moneyCad(lot.sellerReserve) : money(lot.sellerReserve)}</b></span>` : ""}

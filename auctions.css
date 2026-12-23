@@ -2908,3 +2908,17 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
   .dHeadActionsV1 .dFavBtnV1.is-fav span { font-size:11px !important; }
   .dHeadActionsV1 svg, .dHeadActionsV1 .dbIco { width:14px !important; height:14px !important; }
 }
+
+/* 23.12.2026 (Федор: «локацию поставим сверху; топливо дублируется; документы лишние — с телефона это лишняя информация»):
+   на телефоне локация — справа от даты торгов в верхней строке карточки (длинная обрезается «…», полное — в подсказке и на странице лота);
+   из раскрытого списка убраны «тип документа», «локация» и «Топливо: …» (оно уже есть в строке двигателя) */
+.dbMobLocV1 { display:none; }
+@media (max-width:640px){
+  .dbMobMetaV1 .dbMobDateV1 { gap:0; }
+  .dbMobMetaV1 .dbMobDateV1 .dbMobLocV1 { display:inline-flex; align-items:center; gap:4px; min-width:0; flex:0 1 auto; margin-left:auto; padding-left:10px; font-weight:500; font-size:13px; color:var(--aMuted); white-space:nowrap; }
+  .dbMobMetaV1 .dbMobDateV1 .dbMobLocV1 .dbIco { margin:0; width:13px; height:13px; flex:none; }
+  .dbMobMetaV1 .dbMobDateV1 .dbMobLocV1 > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dbMobMetaV1 .dbMobDateV1 { white-space:nowrap; }
+  .dbMobMetaV1 .dbMobDateV1 > .dbIco { flex:none; }
+  .dbCard .dbSpecs li.dbSpec-doc, .dbCard .dbSpecs li.dbSpec-pin, .dbCard .dbChecks li.dbFuelV1 { display:none !important; }
+}
