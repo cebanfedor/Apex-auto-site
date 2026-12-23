@@ -2889,3 +2889,22 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
   .calcRowV2 .rowTipV1 { position:static; }
   .calcRowV2 .rowTipV1.rowTipV1:hover::after, .calcRowV2 .rowTipV1.rowTipV1:focus::after { left:0; right:0; top:auto; bottom:calc(100% + 6px); transform:none; width:auto; max-width:none; }
 }
+
+/* 23.12.2026 (Федор, телефон: «кнопки разного размера и большие; где масса — не по размеру, блоки наезжают») */
+@media (max-width:640px){
+  /* «Масса, кг» (электро, правила 2027): высота как у соседних селектов (36), иначе подписи ряда «Масса/Год» уезжали на разную высоту */
+  .lotCalcV2 .calcPairV1 { align-items:start; }
+  .lotCalcV2 .calcPairV1 #lotCalcEvMass { height:36px !important; font-size:13px !important; padding:0 8px !important; }
+  /* плитки «Экспорт-документы / Offsite / Оплата в MDL»: одинаковые, невысокие, галочка слева от подписи (были по ~75 px с галочкой сверху) */
+  .calcPairRowV1 { align-items:stretch; gap:6px; }
+  .calcPairRowV1 .calcOptV2 { flex-direction:row !important; justify-content:flex-start !important; text-align:left !important; gap:6px !important; min-height:42px; padding:4px 7px !important; font-size:11px !important; line-height:1.15 !important; }
+  .calcPairRowV1 .calcOptV2 span { flex:1 1 auto !important; width:auto !important; }
+  .calcPairRowV1 .calcOptV2 { padding:4px 5px !important; gap:4px !important; }
+  .calcPairRowV1 .calcOptV2 input { width:13px !important; height:13px !important; margin:0 !important; flex:none; }
+  .calcPairRowV1 .calcOptV2 span { min-width:0; overflow-wrap:normal; word-break:normal; hyphens:manual; }
+  /* кнопки под заголовком лота: «Избранное / Следить / VIN отчёт» — ниже и в одну строку «значок + текст» */
+  .dHeadActionsV1 { gap:6px !important; margin-top:8px !important; margin-bottom:10px !important; }
+  .dHeadActionsV1 .dFavBtnV1, .dHeadActionsV1 .dVinBtn { height:36px !important; min-height:36px !important; flex-direction:row !important; gap:5px !important; padding:0 4px !important; font-size:12px !important; border-radius:10px !important; }
+  .dHeadActionsV1 .dFavBtnV1.is-fav span { font-size:11px !important; }
+  .dHeadActionsV1 svg, .dHeadActionsV1 .dbIco { width:14px !important; height:14px !important; }
+}
