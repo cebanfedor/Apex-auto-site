@@ -7,7 +7,7 @@ const {isAuthenticated} = require("../server/auth");
 const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pingdom|uptime|monitor|curl\/|wget|python|axios|node-fetch|go-http|vercel|GTmetrix|Chrome-Lighthouse/i;
 const EVENTS = new Set(["fav_add", "save_search", "alert_search", "alert_lot", "alert_connected", "lead_open", "calc_use",
   // 27.11.2026 (воронка заявок): lead_sent:<откуда> · calc_result · contact_click:<tg|wa|phone|email> · calc_share:<tg|copy> · wizard_start · wizard_done · hero_cta:<calc|catalog|transit|match>
-  "past_auctions_open", "reco_click", "newbie_open", "newbie_hide", "newbie_q", "newbie_click", "lead_sent", "calc_result", "contact_click", "calc_share", "wizard_start", "wizard_done", "hero_cta",
+  "past_auctions_open", "reco_click", "newbie_open", "newbie_hide", "newbie_q", "newbie_click", "lead_sent", "calc_result", "contact_click", "dest_pick", "calc_share", "wizard_start", "wizard_done", "hero_cta",
   // 04.12.2026: спрос — поиски в каталогах: search_q (нашлось) / search_zero (ничего не нашлось); подпись и число результатов — в x
   "search_q", "search_zero"]);
 const SEARCH_EV = new Set(["search_q", "search_zero"]);
@@ -118,7 +118,10 @@ module.exports = async function handler(request, response){
       const hit = dashCache.get(dd);
       if(hit && Date.now() - hit.t < 60e3 && query.get("fresh") !== "1"){ sendJson(response, 200, hit.v, {"cache-control":"no-store"}); return; }
       try{
+        // 24.12.2026: страны (кто заходит / считает / пишет, какие порты выбирают) — отдельной функцией; нет SQL — просто нет карточки
+        const cxP = sb("/rpc/site_countries", {method:"POST", body:JSON.stringify({days:dd === 1 ? 7 : dd})}, 15000).catch(() => null);
         const dash = await sb("/rpc/site_dashboard", {method:"POST", body:JSON.stringify({days:dd})}, 28000);
+        const cx = await cxP;
         let leads = null;
         try{
           const since = Date.parse(dash && dash.since) || (Date.now() - dd * 864e5);
@@ -142,7 +145,7 @@ module.exports = async function handler(request, response){
         if(deals){ const open = deals.filter(r => r.stage !== "done"); biz.deals = {open:open.length, total:Math.round(open.reduce((a, r) => a + (Number(r.total_usd) || 0), 0)), debt:Math.round(open.reduce((a, r) => a + Math.max(0, (Number(r.total_usd) || 0) - (Number(r.paid_usd) || 0)), 0))}; }
         if(unread) biz.unread = {msgs:unread.length, clients:new Set(unread.map(r => r.chat_id)).size};
         if(openLeads) biz.openLeads = openLeads.length;
-        const out = {ok:true, dash, leads, biz, days:dd, at:new Date().toISOString()};
+        const out = {ok:true, dash, leads, biz, cx, days:dd, at:new Date().toISOString()};
         dashCache.set(dd, {t:Date.now(), v:out});
         sendJson(response, 200, out, {"cache-control":"no-store"});
       }catch(e){

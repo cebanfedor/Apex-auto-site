@@ -6,6 +6,7 @@
     "api/model-page.js": { "maxDuration": 45 },
     "api/hub-page.js": { "maxDuration": 30 },
     "api/hubs-sitemap.js": { "maxDuration": 30 },
+    "api/import-page.js": { "maxDuration": 15 },
     "api/track.js": { "maxDuration": 30 }
   },
   "images": {
@@ -134,6 +135,8 @@
     { "source": "/states/:slug", "destination": "/api/hub-page?kind=state&slug=:slug" },
     { "source": "/damage", "destination": "/api/hub-page?kind=damage" },
     { "source": "/damage/:slug", "destination": "/api/hub-page?kind=damage&slug=:slug" },
+    { "source": "/import", "destination": "/api/import-page" },
+    { "source": "/import/:slug", "destination": "/api/import-page?slug=:slug" },
     { "source": "/sitemap-hubs.xml", "destination": "/api/hubs-sitemap" },
     { "source": "/invoice/:token", "destination": "/api/invoice?token=:token" },
     { "source": "/sitemap-vin.xml", "destination": "/api/vin-sitemap" },

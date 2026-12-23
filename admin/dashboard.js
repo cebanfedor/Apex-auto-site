@@ -10,7 +10,7 @@
   const DOW = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
   const DEV = {m:["📱", "Телефон", "#4f46e5"], d:["💻", "Компьютер", "#f59e0b"], t:["📟", "Планшет", "#0d9488"]};
   const EVN = {search_q:"Поиск в каталоге", search_zero:"Поиск без результата", fav_add:"Добавили в избранное", alert_lot:"Подписались на лот", alert_search:"Подписались на поиск",
-    alert_connected:"Подключили Telegram", save_search:"Сохранили поиск", calc_use:"Считали в калькуляторе", calc_result:"Получили расчёт", calc_share:"Поделились расчётом",
+    alert_connected:"Подключили Telegram", save_search:"Сохранили поиск", calc_use:"Считали в калькуляторе", dest_pick:"Выбрали порт доставки", calc_result:"Получили расчёт", calc_share:"Поделились расчётом",
     lead_open:"Открыли форму заявки", lead_sent:"Отправили заявку", contact_click:"Нажали на контакт", wizard_start:"Начали «Подбери мне»", wizard_done:"Прошли «Подбери мне»",
     hero_cta:"Кнопка на первом экране", newbie_open:"Открыли «Я новичок»", past_auctions_open:"Открыли «Прошлые торги» на лоте", reco_click:"Клик по рекомендации «по вашим просмотрам»", newbie_hide:"Скрыли «Я новичок»", newbie_q:"Вопрос в «Я новичок»", newbie_click:"Ссылка в «Я новичок»"};
   const EVS = {tg:"Telegram", wa:"WhatsApp", phone:"звонок", email:"e-mail", copy:"копия", home:"главная", lot:"лот", catalog:"каталог", transit:"в пути", carcat:"Корея/Канада",
@@ -157,6 +157,20 @@
     const rows = d.countries || [], mx = Math.max(1, ...rows.map(r => r.visitors));
     return rows.map(r => `<div class="dhDRow"><span>${flag(r.c)} ${e(r.c === "—" ? "Не определено" : cname(r.c))}</span><div class="dhTrack">${bar(r.visitors, mx, "#0d9488")}</div><b>${N(r.visitors)}</b></div>`).join("");
   }
+  // 24.12.2026: страны — кто заходит, кто считает, кому нужен контакт, кто оставил заявку; какие порты выбирают (SQL site_countries)
+  const PORTN = {klaipeda:"Клайпеда", bremerhaven:"Бремерхафен", rotterdam:"Роттердам", constanta:"Констанца", poti:"Поти", md:"Молдова"};
+  function countryTable(cx){
+    if(!cx) return `<p class="muted">Не подключено: выполните SQL site_countries в Supabase (файл supabase/migrations/20261224_site_countries.sql).</p>`;
+    const rows = cx.countries || [];
+    if(!rows.length) return `<p class="muted">Пока нет данных</p>`;
+    const pct = (a, b) => b ? Math.round(a / b * 100) + "%" : "—";
+    const tr = rows.map(r => `<tr><td>${flag(r.c)} ${e(r.c === "—" ? "Не определено" : cname(r.c))}</td><td>${N(r.visitors)}</td><td>${N(r.calc)} <small class="muted">${pct(r.calc, r.visitors)}</small></td><td>${N(r.contact)}</td><td>${N(r.lead)}</td><td>${N(r.import)}</td></tr>`).join("");
+    const dest = {}; (cx.dest || []).forEach(r => { (dest[r.c] = dest[r.c] || []).push(`${e(PORTN[r.d] || r.d)} ×${r.n}`); });
+    const dl = Object.keys(dest).map(c => `<li>${flag(c)} ${e(cname(c))}: ${dest[c].join(", ")}</li>`).join("");
+    return `<div style="overflow-x:auto"><table class="dhTbl"><thead><tr><th>Страна</th><th>Посетители</th><th>Считали</th><th>Контакт</th><th>Заявки</th><th>Страница «Импорт»</th></tr></thead><tbody>${tr}</tbody></table></div>
+      <h3 class="dhH3">Какие порты выбирают сами (ручной выбор)</h3>${dl ? `<ul class="dhLeg">${dl}</ul>` : `<p class="muted">Пока никто не менял порт вручную</p>`}
+      <p class="muted dhNote">Посетители — уникальные за день. «Считали» — открыли расчёт, «Контакт» — нажали Telegram/WhatsApp/телефон или открыли заявку.</p>`;
+  }
   function topList(rows, kind){
     if(!rows || !rows.length) return `<p class="muted">Пока нет просмотров</p>`;
     const mx = Math.max(1, ...rows.map(r => r.views));
@@ -228,6 +242,7 @@
         <div class="panel"><div class="panelHead"><h2>Страницы входа</h2></div>${landing(d)}<p class="muted dhNote">Отказ — ушёл, посмотрев одну страницу. Красным — выше 65%.</p></div>
         <div class="panel"><div class="panelHead"><h2>Устройства и страны</h2></div>${devices(d)}<h3 class="dhH3">Страны</h3>${countries(d)}</div>
       </div>
+      <div class="panel"><div class="panelHead"><h2>Страны: кто заходит и кто пишет</h2></div>${countryTable(data.cx)}</div>
       <p class="muted dhFoot">Обновлено ${new Date(data.at || Date.now()).toLocaleTimeString("ru-RU", {hour:"2-digit", minute:"2-digit", second:"2-digit"})}${data.stale ? " (показаны прошлые данные: база не ответила)" : ""} · данные анонимны, без cookie; боты и ваши заходы не считаются. Подробнее — вкладка «Аналитика».</p>`;
   }
 
