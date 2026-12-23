@@ -23,11 +23,11 @@
   };
   var PORTS = ["klaipeda", "bremerhaven", "rotterdam", "constanta", "poti"];
   // Страны со своей страницей «Авто из США в …» (api/import-page.js): плашка на главной
-  var IMPORT_OF = {RO:"romania", DE:"germany", LT:"lithuania", NL:"netherlands", GE:"georgia"};
+  var IMPORT_OF = {RO:"romania", PL:"poland", DE:"germany", LT:"lithuania", NL:"netherlands", GE:"georgia"};
   var RIBBON = {
-    ro:{t:"Livrăm mașini din SUA și în ", b:"vezi prețul până în port și vămuirea", n:{RO:"România", DE:"Germania", LT:"Lituania", NL:"Țările de Jos", GE:"Georgia"}},
-    en:{t:"We also deliver cars from the USA to ", b:"see the price to the port and customs", n:{RO:"Romania", DE:"Germany", LT:"Lithuania", NL:"the Netherlands", GE:"Georgia"}},
-    ru:{t:"Возим авто из США ", b:"цена до порта и растаможка", n:{RO:"в Румынию", DE:"в Германию", LT:"в Литву", NL:"в Нидерланды", GE:"в Грузию"}}
+    ro:{t:"Livrăm mașini din SUA și în ", b:"vezi prețul până în port și vămuirea", n:{RO:"România", PL:"Polonia", DE:"Germania", LT:"Lituania", NL:"Țările de Jos", GE:"Georgia"}},
+    en:{t:"We also deliver cars from the USA to ", b:"see the price to the port and customs", n:{RO:"Romania", PL:"Poland", DE:"Germany", LT:"Lithuania", NL:"the Netherlands", GE:"Georgia"}},
+    ru:{t:"Возим авто из США ", b:"цена до порта и растаможка", n:{RO:"в Румынию", PL:"в Польшу", DE:"в Германию", LT:"в Литву", NL:"в Нидерланды", GE:"в Грузию"}}
   };
   var RU_C = {RU:1, BY:1, KZ:1, KG:1, UA:1, UZ:1, TJ:1, TM:1};
   var q = new URLSearchParams(location.search), forced = String(q.get("geo") || "").toUpperCase();

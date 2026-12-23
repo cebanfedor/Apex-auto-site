@@ -540,8 +540,9 @@
   };
   const EU_DUTY_CAR = 10, EU_DUTY_PICKUP = 22;
   function destCustomsFor(dest, o){
-    const rule = DEST_CUSTOMS[dest]; if(!rule) return null;
     o = o || {};
+    // ruleOverride — машина едет через порт dest, а растаможивается в другой стране (Польша через Клайпеду, Румыния через Роттердам): подменяем страну/НДС/брокера
+    const rule = (DEST_CUSTOMS[dest] || o.ruleOverride) ? Object.assign({}, DEST_CUSTOMS[dest], o.ruleOverride) : null; if(!rule) return null;
     const usdEur = Number(o.usdEur) > 0 ? Number(o.usdEur) : 0.86;
     const type = o.vehicleType || "sedan";
     const pickup = type==="pickup"||type==="pickupLarge"||type==="pickupOversized";
@@ -577,7 +578,7 @@
     const company = companyFeeFor(lot, auctionFee) + Number(input.marginUsd || 0);
     const known = lot + auctionFee + land + exportDocs + insurance + company;
     const usdEur = (Number(input.usdMdl) > 0 && Number(input.eurMdl) > 0) ? Number(input.usdMdl) / Number(input.eurMdl) : 0;
-    const customs = (sea != null && input.customs !== false) ? destCustomsFor(input.dest, {baseUsd:lot + auctionFee + land + sea, vehicleType:type, usdEur, madeInUsa:!!input.madeInUsa}) : null;
+    const customs = (sea != null && input.customs !== false) ? destCustomsFor(input.dest, {baseUsd:lot + auctionFee + land + sea, vehicleType:type, usdEur, madeInUsa:!!input.madeInUsa, ruleOverride:input.customsRule}) : null;
     const totalUsd = sea == null ? null : known + sea;
     return {
       lot, auctionFee, auctionDetail:afd.detail, land, sea, exportDocs, insurance, company,

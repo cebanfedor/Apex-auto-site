@@ -108,3 +108,14 @@ test("Канада → порты ЕС: себестоимость 950/750/750 +
 test("в списке портов только те, где есть цены (Федор 24.12.2026)", () => {
   assert.deepStrictEqual(calc.DEST_PORTS.map(p => p.key), ["klaipeda", "bremerhaven", "rotterdam", "constanta", "poti"]);
 });
+
+test("растаможка в другой стране, чем порт: ruleOverride (Польша через Клайпеду, 24.12.2026)", () => {
+  const loc2 = {autoPort:"houston", landPrice:490};
+  const own = calc.computePort({lotPrice:10000, dest:"klaipeda", location:loc2, usdMdl:0.86, eurMdl:1});
+  const pl = calc.computePort({lotPrice:10000, dest:"klaipeda", location:loc2, usdMdl:0.86, eurMdl:1, customsRule:{country:"PL", name:"Польша", vat:23}});
+  assert.strictEqual(own.customs.vatPct, 21);
+  assert.strictEqual(pl.customs.vatPct, 23);
+  assert.strictEqual(pl.customs.brokerEur, 300);   // брокер/порт — по порту Клайпеда
+  assert.strictEqual(pl.totalUsd, own.totalUsd);
+  assert.ok(pl.customs.totalUsd > own.customs.totalUsd);
+});
