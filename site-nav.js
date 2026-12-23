@@ -404,3 +404,64 @@
     var list = document.images; for(var i = 0; i < list.length; i++){ var im = list[i]; if(im.complete && im.naturalWidth === 0 && im.getAttribute("onerror")) fix(im); }
   });
 })();
+
+/* 23.12.2026 (аудит моб. версии, Android/iPhone): кнопка «Назад» (Android) и жест «назад» (iOS) при открытом фото на весь экран, форме ставки, фильтрах,
+   меню, мастере подбора и окне «Связь» уводили со страницы (на каталог), а окно оставалось/пропадало вместе со страницей. Теперь открытие такого окна
+   добавляет запись в историю, а «Назад» его закрывает. Окна не переписываем — следим за их классами/атрибутами (MutationObserver), закрываем их же способом. */
+(function(){
+  "use strict";
+  if(!window.history || !history.pushState || !window.MutationObserver) return;
+  var stack = [], skip = 0;
+  function openEntry(id, close){
+    if(stack.some(function(e){ return e.id === id; })) return;
+    try{
+      var st = {}; try{ var cur = history.state; if(cur && typeof cur === "object") for(var k in cur) st[k] = cur[k]; }catch(e){}
+      st.apexBackV1 = id;
+      history.pushState(st, "", location.href);
+      stack.push({id:id, close:close});
+    }catch(e){}
+  }
+  function doneEntry(id){
+    var i = -1; for(var j = 0; j < stack.length; j++) if(stack[j].id === id){ i = j; break; }
+    if(i < 0) return;
+    stack.splice(i, 1);
+    // назад в истории идём, только если наша запись всё ещё сверху (приложение могло её заменить через replaceState — например, при смене фильтров каталога)
+    if(!(history.state && history.state.apexBackV1 === id)) return;
+    skip++;
+    try{ history.back(); }catch(e){ skip--; }
+  }
+  window.addEventListener("popstate", function(e){
+    if(skip > 0){ skip--; e.stopImmediatePropagation(); return; }
+    if(stack.length){ var t = stack.pop(); e.stopImmediatePropagation(); try{ t.close(); }catch(_){} return; }
+    if(history.state && history.state.apexBackV1) e.stopImmediatePropagation();   // «вперёд» на запись уже закрытого окна — ничего не делаем
+  }, true);
+  var q = function(s){ return document.querySelector(s); };
+  var OVERLAYS = [
+    {id:"lb",     open:function(){ return document.body.classList.contains("lbOpenV1"); },
+                  close:function(){ var b = q("#lotLightbox [data-lb-close]"); if(b) b.click(); else document.body.classList.remove("lbOpenV1"); }},
+    {id:"lead",   open:function(){ return document.body.classList.contains("leadModalOpenV1"); },
+                  close:function(){ var m = q("#leadModal"); if(m) m.hidden = true; document.body.classList.remove("leadModalOpenV1"); }},
+    {id:"filt",   open:function(){ return document.body.classList.contains("filtersOpenV1"); },
+                  close:function(){ document.body.classList.remove("filtersOpenV1"); }},
+    {id:"kclb",   open:function(){ var e = q(".lot-lb"); return !!e && !e.hidden; },
+                  close:function(){ var b = q(".lot-lb__close"); if(b) b.click(); }},
+    {id:"wiz",    open:function(){ return !!q(".wizV1.isOpenV1"); },
+                  close:function(){ var r = q(".wizV1.isOpenV1"); if(r){ r.classList.remove("isOpenV1"); document.documentElement.style.overflow = ""; } }},
+    {id:"sheet",  open:function(){ return !!q(".mSheetV1.isOpenV1"); },
+                  close:function(){ if(window.apexSheetClose) window.apexSheetClose(); }},
+    {id:"burger", open:function(){ var c = q("#navToggleV210"); return !!c && c.checked; },
+                  close:function(){ var c = q("#navToggleV210"); if(c) c.checked = false; }}
+  ];
+  var was = {};
+  function scan(){
+    OVERLAYS.forEach(function(o){
+      var now = false; try{ now = !!o.open(); }catch(e){}
+      if(now && !was[o.id]){ was[o.id] = true; openEntry(o.id, o.close); }
+      else if(!now && was[o.id]){ was[o.id] = false; doneEntry(o.id); }
+    });
+  }
+  var raf = 0;
+  function sched(){ if(raf) return; raf = requestAnimationFrame(function(){ raf = 0; scan(); }); }
+  new MutationObserver(sched).observe(document.documentElement, {attributes:true, subtree:true, attributeFilter:["class","hidden"]});
+  document.addEventListener("change", function(e){ if(e.target && e.target.id === "navToggleV210") sched(); }, true);
+})();
