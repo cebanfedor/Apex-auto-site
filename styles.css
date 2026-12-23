@@ -2959,3 +2959,5 @@ body .guideMain { padding-bottom: 40px; }
   .breakdown .row .rowTipV1 { position:static; }
   .breakdown .row .rowTipV1.rowTipV1:hover::after, .breakdown .row .rowTipV1.rowTipV1:focus::after { left:0; right:0; top:auto; bottom:calc(100% + 6px); transform:none; width:auto; max-width:none; }
 }
+/* самые узкие телефоны: чуть мельче строки разбивки, чтобы значок (i) не уезжал на отдельную строку */
+@media (max-width:380px) { .breakdown .row { font-size:15px; } .breakdown .row b { font-size:15px; } }
