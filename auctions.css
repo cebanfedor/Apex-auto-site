@@ -2877,3 +2877,7 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
   .bidFieldUsdV1 { padding-left:6px; font-size:11px; }
   .bidFieldUsdCodeV1 { display:none; }
 }
+/* 24.12.2026: длинная подпись («10,823 € · от таможенной стоимости 108,227 €») не должна выталкивать сумму за край карточки на телефоне */
+.calcRowV2 > span { min-width:0; flex:1 1 auto; }
+.calcRowV2 small { overflow-wrap:anywhere; }
+.calcRowV2 b { flex:0 0 auto; }
