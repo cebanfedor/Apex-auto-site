@@ -8,6 +8,7 @@
     "api/hubs-sitemap.js": { "maxDuration": 30 },
     "api/import-page.js": { "maxDuration": 15 },
     "api/pmr-page.js": { "maxDuration": 15 },
+    "api/faq-page.js": { "maxDuration": 15, "includeFiles": "faq-data.json" },
     "api/track.js": { "maxDuration": 30 }
   },
   "images": {
@@ -138,6 +139,7 @@
     { "source": "/states/:slug", "destination": "/api/hub-page?kind=state&slug=:slug" },
     { "source": "/damage", "destination": "/api/hub-page?kind=damage" },
     { "source": "/damage/:slug", "destination": "/api/hub-page?kind=damage&slug=:slug" },
+    { "source": "/faq", "destination": "/api/faq-page" },
     { "source": "/pmr", "destination": "/api/pmr-page" },
     { "source": "/pmr/:slug", "destination": "/api/pmr-page?slug=:slug" },
     { "source": "/import", "destination": "/api/import-page" },
