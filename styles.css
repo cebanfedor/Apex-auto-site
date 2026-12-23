@@ -2949,3 +2949,12 @@ body .guideMain { padding-bottom: 40px; }
 .breakdown .row > span:first-child { min-width:0; flex:1 1 auto; }
 .breakdown .row small { overflow-wrap:anywhere; }
 .breakdown .row > b { flex:0 0 auto; }
+/* 24.12.2026 (Федор: «светлый блок слишком яркий, неприятный глазам»): примечание под расчётом порта — спокойные тона вместо жёлтого */
+.destAskV1 { background:rgba(255,255,255,.055); border-color:rgba(255,255,255,.14); color:rgba(255,255,255,.74); }
+.destAskV1 b { color:#fff; }
+/* телефон: подсказка (i) в строках расчёта раскрывается на ширину строки и не обрезается краем карточки */
+@media (max-width:600px) {
+  .breakdown .row { position:relative; }
+  .breakdown .row .rowTipV1 { position:static; }
+  .breakdown .row .rowTipV1.rowTipV1:hover::after, .breakdown .row .rowTipV1.rowTipV1:focus::after { left:0; right:0; top:auto; bottom:calc(100% + 6px); transform:none; width:auto; max-width:none; }
+}

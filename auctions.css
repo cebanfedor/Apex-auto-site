@@ -2881,3 +2881,11 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 .calcRowV2 > span { min-width:0; flex:1 1 auto; }
 .calcRowV2 small { overflow-wrap:anywhere; }
 .calcRowV2 b { flex:0 0 auto; }
+/* 24.12.2026: примечание под расчётом порта — спокойный серо-голубой вместо яркого жёлтого */
+.calcDestAskV1 { background:#f2f4f8; border-color:#dde2ea; color:#4b5565; }
+.calcDestAskV1 b { color:var(--aInk); }
+@media (max-width:600px) {
+  .calcRowV2 { position:relative; }
+  .calcRowV2 .rowTipV1 { position:static; }
+  .calcRowV2 .rowTipV1.rowTipV1:hover::after, .calcRowV2 .rowTipV1.rowTipV1:focus::after { left:0; right:0; top:auto; bottom:calc(100% + 6px); transform:none; width:auto; max-width:none; }
+}
