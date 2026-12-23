@@ -1631,7 +1631,7 @@ function alertable(lot){
     if(rental) display = display.replace(/\s*·\s*(Страховая|Прокат)\s*$/i, "") + " · Прокат";
     const isInsurance = rental || isFleetName(display) || /страховая|insurance|geico|progressive|allstate|usaa|state farm|farmers|nationwide|liberty mutual|travelers|erie|metlife|kemper|csaa/i.test(display);
     const tone = isInsurance ? "good" : "neutral";
-    return `<li class="dbCheck ${tone}">${dbIco(toneIcon(tone))}<span><b>${L("Продавец:")}</b> ${escapeHtml(L(display).replace(/Страховая/g, L("Страховая")).replace(/Прокат/g, L("Прокат")).replace(/^Неизвестен$/, L("Неизвестен")))}</span></li>`;
+    return `<li class="dbCheck dbSellerV1 ${tone}">${dbIco(toneIcon(tone))}<span><b>${L("Продавец:")}</b> ${escapeHtml(L(display).replace(/Страховая/g, L("Страховая")).replace(/Прокат/g, L("Прокат")).replace(/^Неизвестен$/, L("Неизвестен")))}</span></li>`;
   }
   function dbCheckKey(raw){
     if(!raw) return "";
@@ -1936,7 +1936,6 @@ function alertable(lot){
             </ul>
           </div>
         </div>
-        <button class="dbExpandV1" type="button">Развернуть</button>
       </div>
       <aside class="dbAside">
         <div class="dbWhen">
