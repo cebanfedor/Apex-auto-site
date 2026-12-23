@@ -5,7 +5,9 @@
   if(v === '1' || v === '0') return;
   var lang;
   try{
-    var k='apexAutoLang', q=new URLSearchParams(location.search).get('lang')||'', s=localStorage.getItem(k)||'', raw=(q||s).toLowerCase();
+    // 23.12.2026 (аудит моб. версии): на отдельных RO/EN-страницах (/ro/…, /en/…) баннер был русским — язык брался только из ?lang и localStorage.
+    // Теперь: ?lang → префикс адреса /ro|/en → <html lang> (ro/en) → сохранённый выбор.
+    var k='apexAutoLang', q=new URLSearchParams(location.search).get('lang')||'', pm=(location.pathname.match(/^\/(ro|en)(\/|$)/)||[])[1]||'', hl=(document.documentElement.lang||'').toLowerCase().slice(0,2), s=localStorage.getItem(k)||'', raw=(q||pm||(hl==='ro'||hl==='en'?hl:'')||s).toLowerCase();
     lang = raw.indexOf('ro')===0||raw.indexOf('mo')===0 ? 'ro' : raw.indexOf('en')===0 ? 'en' : 'ru';
   }catch(e){ lang='ru'; }
   var DICT = {

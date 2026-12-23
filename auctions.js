@@ -2581,6 +2581,13 @@ function alertable(lot){
   let pgIO = null;
 
   function renderCards(){
+    // 23.12.2026 (аудит моб. версии, RO/EN): список лотов часто рисовался раньше, чем пришёл словарь переводов (i18n-dict.js ~250 КБ грузится
+    // параллельно), и подписи карточек оставались русскими («Текущая цена:», «Резерв продавца:», «💎 Выгодно», «Страница 1 из 400»).
+    // Как только словарь готов — перерисовываем список и пагинацию один раз.
+    if(window.APEX_LANG && window.APEX_LANG !== "ru" && !window.__APEX_DICT && !window.__dictRerenderV1 && typeof window.__apexEnsureDict === "function"){
+      window.__dictRerenderV1 = true;
+      window.__apexEnsureDict(() => { try{ renderCards(); renderPagination(); }catch(e){} });
+    }
     const box = $("#auctionCards");
     const sale     = [...document.querySelectorAll('input[name="saleStatus"]:checked')].map(x => x.value);
     const dateFrom = document.querySelector('input[name="auctionDateFrom"]')?.value || "";
