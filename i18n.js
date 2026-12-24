@@ -324,6 +324,16 @@
     const alt = altPath(currentLang);
     if(alt){ try{ location.replace(alt + location.hash); }catch(e){} }
   }
+  // 25.12.2026 (аудит): серверные страницы на шаблоне vin.html (/pmr, /customs-table, /faq, /import/*, /models/*, /makes…) текст отдают
+  // на языке из ?lang=. Раньше при сохранённом EN/RO без ?lang= сервер отдавал русский, а клиент лишь дописывал ?lang=en в адрес —
+  // человек видел русский текст под английским адресом. Теперь, если язык отрисованной страницы != выбранному, перезагружаем с ?lang=.
+  if(currentLang !== "ru" && document.getElementById && document.getElementById("vinDetailV1") && !/^\/(en|ro)(\/|$)/.test(location.pathname)){
+    try{
+      var _srv = (document.documentElement.getAttribute("lang") || "ru").slice(0, 2).toLowerCase();
+      var _cu = new URL(location.href);
+      if(_srv !== currentLang && _cu.searchParams.get("lang") !== currentLang){ _cu.searchParams.set("lang", currentLang); location.replace(_cu.href); }
+    }catch(e){}
+  }
   // Язык — в адресе: скопированная/отправленная ссылка откроется и получит превью (Telegram, WhatsApp) на том же языке
   try{ if(currentLang !== "ru"){ var _u = new URL(location.href);
     if(IS_HOME){ if(_u.pathname !== "/" + currentLang || _u.searchParams.has("lang")){ _u.pathname = "/" + currentLang; _u.searchParams.delete("lang"); history.replaceState(history.state, "", _u.toString()); } }
