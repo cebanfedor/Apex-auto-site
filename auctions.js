@@ -1422,6 +1422,11 @@ function alertable(lot){
     if(Number.isNaN(then.getTime())) return "";
     const now = new Date();
     if(then.getTime() > now.getTime()) return "";
+    // 25.12.2026 (аудит): разница по календарным суткам давала «1 дн. назад» для лота, сыгравшего 5 часов назад (вчера 21:00 → сегодня 02:00)
+    if(now.getTime() - then.getTime() < 86400000){
+      const h = Math.floor((now.getTime() - then.getTime()) / 3600000);
+      return h > 0 ? `${h} ${L("ч.")} ${L("назад")}` : L("только что");
+    }
     let years = now.getFullYear() - then.getFullYear();
     let months = now.getMonth() - then.getMonth();
     let days = now.getDate() - then.getDate();
@@ -4174,7 +4179,7 @@ function alertable(lot){
       if(!blob) throw new Error("no blob");
       const lot = state.selectedLot;
       const file = new File([blob], `apex-auto-${lot.auction}-${lot.lot}.png`, {type:"image/png"});
-      const text = `${lotTitle(lot)} — ${L("Расчёт под ключ")}\n${location.origin}${detailHref(lot)}`;
+      const text = `${lotTitle(lot)} — ${L("Расчёт под ключ")}\n${location.origin}${withLang(detailHref(lot))}`;
       if(navigator.canShare && navigator.canShare({files:[file]})){
         try{ await navigator.share({files:[file], title:lotTitle(lot), text}); }catch(e){ if(e && e.name === "AbortError") return; throw e; }
       }else{
@@ -4198,7 +4203,7 @@ function alertable(lot){
     const place = titleCaseLoc(lot.location);
     const landRoute = calc.canada ? calc.dispatchRoute : calc.landRoute;
     const locParts = [place, landRoute && landRoute !== place ? landRoute : ""].filter(Boolean);
-    const siteUrl = `${location.origin}${detailHref(lot)}`;
+    const siteUrl = `${location.origin}${withLang(detailHref(lot))}`;
     const aucName = String(lot.auction || "").toLowerCase() === "iaai" ? "IAAI" : "Copart";
     return [
       `APEX AUTO | ${L("Расчёт под ключ")}`, "",
@@ -4520,7 +4525,7 @@ function alertable(lot){
     if(!url) return;
     navigator.clipboard?.writeText(url);
     const btn = document.querySelector("[data-lb-copy]");
-    if(btn){ btn.textContent = "Скопировано"; setTimeout(() => { btn.textContent = "Скопировать ссылку"; }, 1500); }
+    if(btn){ btn.textContent = L("Скопировано"); setTimeout(() => { btn.textContent = L("Скопировать ссылку"); }, 1500); }
   }
 
   function renderSimilarCard(lot){
@@ -5430,7 +5435,7 @@ function alertable(lot){
     // «Отчёт истории VIN» — раньше уводил в гугл-поиск по VIN (тупик, никак не связан с нами).
     // 07.10.2026, Федор: сделать так, чтобы люди писали ему в Telegram — диплинк с предзаполненным
     // сообщением (тот же приём, что у «Отправить заявку» на главной, index.html).
-    const vinReport = lot.vin ? `https://t.me/fedukusa?text=${encodeURIComponent(`Здравствуйте! Хочу получить отчёт истории VIN.\n\nАвтомобиль: ${title}\nVIN: ${lot.vin}\nЛот: ${String(lot.auction || "").toUpperCase()} ${lot.lot || ""}\n\nСсылка: ${tgLotUrl(lot)}`)}` : "";
+    const vinReport = lot.vin ? `https://t.me/fedukusa?text=${encodeURIComponent(`${L("Здравствуйте! Хочу получить отчёт истории VIN.")}\n\n${L("Автомобиль")}: ${title}\nVIN: ${lot.vin}\n${L("Лот")}: ${String(lot.auction || "").toUpperCase()} ${lot.lot || ""}\n\n${L("Ссылка")}: ${tgLotUrl(lot)}`)}` : "";
     // History summary for Главное section
     // Запись текущих торгов (h.current) — не история: впервые выставленная
     // машина не должна выглядеть как «продавалась ранее»
@@ -7135,7 +7140,7 @@ function alertable(lot){
         if(navigator.share){ await navigator.share({title:document.title, url}); return; }
         await navigator.clipboard.writeText(url);
         const label = btn.querySelector("span");
-        if(label){ const t = label.textContent; label.textContent = "Скопировано"; setTimeout(() => { label.textContent = t; }, 1400); }
+        if(label){ const t = label.textContent; label.textContent = L("Скопировано"); setTimeout(() => { label.textContent = t; }, 1400); }
       }catch(_){}
     });
     // Инфо-баннер: показываем, пока пользователь не закрыл
@@ -7630,7 +7635,7 @@ function alertable(lot){
             if(navigator.share){ await navigator.share({title:document.title, url}); return; }
             await navigator.clipboard.writeText(url);
             const label = shareBtn.querySelector("span");
-            if(label){ const old = label.textContent; label.textContent = "Скопировано"; setTimeout(() => { label.textContent = old; }, 1600); }
+            if(label){ const old = label.textContent; label.textContent = L("Скопировано"); setTimeout(() => { label.textContent = old; }, 1600); }
           }catch(e){}
         })();
       }

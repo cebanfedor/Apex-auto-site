@@ -30,7 +30,7 @@ module.exports = async function(req, res){
   if(!t || !/^[A-HJ-NPR-Z0-9]{17}$/.test(t.vin)){
     if(lang){
       const {PAGES} = require("../server/og-pages"); const tr = PAGES.tracking[lang], u = `https://apexauto.md/tracking?lang=${lang}`, im = `https://apexauto.md/assets/og/tracking-${lang}.jpg?v=5`;
-      html = html.replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`).replace(/<title>[^<]*<\/title>/, `<title>${esc(tr.t)}</title>`).replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(tr.d)}">`)
+      html = html.replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`).replace(/<meta property="og:locale"[^>]*>/, `<meta property="og:locale" content="${({ro:"ro_RO",en:"en_US"})[lang]||"ru_RU"}">`).replace(/<title>[^<]*<\/title>/, `<title>${esc(tr.t)}</title>`).replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(tr.d)}">`)
         .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(tr.t)}">`).replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(tr.d)}">`)
         .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${esc(u)}">`).replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${esc(im)}">`)
         .replace(/<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${esc(tr.t)}">`).replace(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${esc(tr.d)}">`).replace(/<meta name="twitter:image"[^>]*>/, `<meta name="twitter:image" content="${esc(im)}">`);
@@ -48,7 +48,7 @@ module.exports = async function(req, res){
   const img = `https://apexauto.md/og/track/${t.vin}?v=2${lang ? "&lang=" + lang : ""}`;
   const url = `https://apexauto.md/tracking?vin=${t.vin}${lang ? "&lang=" + lang : ""}`;
   html = html
-    .replace(/<html lang="[a-z-]*"/, `<html lang="${lang || "ru"}"`)
+    .replace(/<html lang="[a-z-]*"/, `<html lang="${lang || "ru"}"`).replace(/<meta property="og:locale"[^>]*>/, `<meta property="og:locale" content="${({ro:"ro_RO",en:"en_US"})[lang]||"ru_RU"}">`)
     .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(desc)}">`)
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(title)}">`)

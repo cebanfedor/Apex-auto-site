@@ -20,7 +20,7 @@ const statBox = (k, v) => `<div style="flex:1 1 150px;min-width:140px;padding:14
 function render(html, {lang, title, description, canonical, alts, ogImage, body, robots, ld}){
   return html
     .replace(/<title>[^<]*<\/title>/, `<title>${escHtml(title)}</title>`)
-    .replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`)
+    .replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`).replace(/<meta property="og:locale"[^>]*>/, `<meta property="og:locale" content="${({ro:"ro_RO",en:"en_US"})[lang]||"ru_RU"}">`)
     .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${escAttr(canonical)}">${alts}`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escAttr(description)}">`)
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${escAttr(title)}">`)

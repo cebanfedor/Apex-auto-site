@@ -112,7 +112,7 @@ module.exports = async function(req, res){
   html = html
     .replace(/<title>[^<]*<\/title>/, `<title>${escHtml(title)}</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escAttr(desc)}">`)
-    .replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`)
+    .replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`).replace(/<meta property="og:locale"[^>]*>/, `<meta property="og:locale" content="${({ro:"ro_RO",en:"en_US"})[lang]||"ru_RU"}">`)
     .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${escAttr(url)}">\n  <link rel="alternate" hreflang="ru" href="${escAttr(baseUrl)}">\n  <link rel="alternate" hreflang="ro" href="${escAttr(baseUrl)}?lang=ro">\n  <link rel="alternate" hreflang="en" href="${escAttr(baseUrl)}?lang=en">\n  <link rel="alternate" hreflang="x-default" href="${escAttr(baseUrl)}">`)
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${escAttr(title)}">`)
     .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${escAttr(desc)}">`)

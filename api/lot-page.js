@@ -161,7 +161,7 @@ module.exports = async function(req, res){
 
   html = html
     .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(ogTitle)}</title>`)
-    .replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`)
+    .replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`).replace(/<meta property="og:locale"[^>]*>/, `<meta property="og:locale" content="${({ro:"ro_RO",en:"en_US"})[lang]||"ru_RU"}">`)
     .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${escapeAttr(ogUrl)}">\n  <link rel="alternate" hreflang="ru" href="${escapeAttr(baseUrl)}">\n  <link rel="alternate" hreflang="ro" href="${escapeAttr(baseUrl)}?lang=ro">\n  <link rel="alternate" hreflang="en" href="${escapeAttr(baseUrl)}?lang=en">\n  <link rel="alternate" hreflang="x-default" href="${escapeAttr(baseUrl)}">`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escapeAttr(ogDesc)}">`)
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${escapeAttr(ogTitle)}">`)

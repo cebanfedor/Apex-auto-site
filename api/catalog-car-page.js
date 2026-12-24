@@ -71,7 +71,7 @@ module.exports = async function(req, res){
         `<meta name="twitter:image" content="${escAttr(img)}">`
       ].join("\n  ");
       html = html
-        .replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`)
+        .replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`).replace(/<meta property="og:locale"[^>]*>/, `<meta property="og:locale" content="${({ro:"ro_RO",en:"en_US"})[lang]||"ru_RU"}">`)
         .replace(/<title([^>]*)>[^<]*<\/title>/, (m, a) => `<title${a}>${escHtml(t)}</title>\n  ${meta}`);
     }
   }
