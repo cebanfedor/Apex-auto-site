@@ -4294,7 +4294,7 @@ async function searchFromDb(query){
         if(r2 && (r2.ok || r2.status === 416)){
           const undated = Number((r2.headers.get("content-range") || "*/0").split("/").pop()) || 0;
           if(r2.ok && need > 0){ const extra = await r2.json(); rows = rows.concat(extra.slice(0, need)); }
-          if(!totalIsFull) total += undated;
+          if(!totalIsFull) total = datedCount >= 0 ? datedCount + undated : total + undated;   // датированные известны точно — total не «плывёт» по страницам (368 → 388 → 418…)
           undatedCountCache.set(tailKey, {n:undated, at:Date.now()});
           if(undatedCountCache.size > 200) undatedCountCache.delete(undatedCountCache.keys().next().value);
         }
