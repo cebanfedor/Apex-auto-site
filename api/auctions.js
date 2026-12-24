@@ -4132,7 +4132,10 @@ async function searchFromDb(query){
   const dateCap = (datedOnly && sortQ === "date_desc" && !query.get("auctionDateFrom") && !query.get("auctionDateTo")) ? new Date(Date.now() + 120 * 86400e3).toISOString() : "";
   if(dateCap) ands.push(`sale_date.lte.${dateCap}`);
   if(ands.length) p.set("and", `(${ands.join(",")})`);
-  p.set("order", `${sortMap[query.get("sort") || "soon"] || sortMap.soon},id.asc`);
+  // 25.12.2026: «Дата аукциона 9-1» по большой модели (Honda Civic, 16k лотов) падала в 8-секундный таймаут: индекс (make_id, model_id, sale_date, id) читается
+  // назад только с `id DESC`, а мы просили `id ASC` → полная сортировка выборки. Для датированного набора берём `id.desc` — тот же индекс, но без сортировки.
+  const idTie = (sortQ === "date_desc" && datedOnly) ? "id.desc" : "id.asc";
+  p.set("order", `${sortMap[query.get("sort") || "soon"] || sortMap.soon},${idTie}`);
 
   // Полный VIN (17 знаков): точное совпадение по индексу вместо ilike '%vin%' (seq-scan 600k строк → 8с → live-фолбэк с
   // пустым ответом), и БЕЗ ограничений вкладки — покупатель ищет машину, показываем все её заходы: живые и проданные, новые первыми
