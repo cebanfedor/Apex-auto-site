@@ -359,3 +359,9 @@ CLAUDE.md весил ~1 МБ и съедал ≈250k токенов контек
 - `server/model-class.js`: добавлены правила классов для Mercedes (C/E/S/A/CLA/GLA/GLC/GLE/GLS), BMW (2–7er, X1, X5, X6), Audi (A3–A8, Q3, Q5, Q7), Porsche (Panamera, Macan, Cayenne), VW Atlas; классифицировано 142 из 206 моделей (было 112).
 - Двигатели для Mercedes/BMW/Audi/Porsche — столбцы 2.0 и 3.0 л (по слову Федора). VW Atlas 2.0/3.6 — моя добавка (проверить с Федором).
 - Таблица «сколько стоит привезти X под ключ» на `/models/<slug>` теперь появляется и у этих моделей.
+
+## Трекинг: пропал номер контейнера (24.12.2026)
+Федор: у VIN YV4H60JB1S1370952 на w8shipping.com контейнер есть, у нас — нет. Причина: W8 поменял разметку страницы — «Container number» стал не строкой, а ссылкой на Maersk
+(`"value":["$","$L3d",…,"children":"MRKU2475816"],"isCopyable":true,"copyValue":"MRKU2475816"`), а `extractLabel` в `api/w8-tracking.js` ждал `"value":"…"`.
+Теперь `extractLabel` умеет оба вида (берёт `copyValue`/`children`). Заодно дата этапа «Arrival» приходила строкой `"$undefined"` → теперь `null`.
+Проверено живым запросом: контейнер MRKU2475816, booking 282798898, ETA Клайпеда 2027-02-20. Если снова пропадёт какое-то поле — сначала сравнить RSC-ответ `dc.w8shipping.ua/ru/cargo-tracking?vin=…` с `extractLabel`.

@@ -293,7 +293,17 @@ module.exports = async function handler(req, res) {
   function extractLabel(key) {
     const rx = new RegExp(`"label":"${key}","value":"([^"]+)"`, "i");
     const m = rx.exec(rsc);
-    return m ? m[1] : null;
+    if(m) return m[1];
+    // 24.12.2026: W8 сменил разметку — «Container number» теперь не строка, а ссылка на Maersk:
+    // "value":["$","$L3d",null,{...,"children":"MRKU2475816"}],"isCopyable":true,"copyValue":"MRKU2475816".
+    // Берём copyValue, иначе children первой вложенной ссылки (до следующей пары label/value).
+    const rl = new RegExp(`"label":"${key}","value":\\[`, "i").exec(rsc);
+    if(!rl) return null;
+    const tail = rsc.slice(rl.index, rl.index + 1200);
+    const cut = tail.indexOf('"label":"', 20);
+    const seg = cut > 0 ? tail.slice(0, cut) : tail;
+    const cv = /"copyValue":"([^"]+)"/.exec(seg) || /"children":"([^"$][^"]*)"/.exec(seg);
+    return cv ? cv[1] : null;
   }
 
   function extractLabelAlt(key) {
@@ -313,7 +323,7 @@ module.exports = async function handler(req, res) {
   const stagesMatch = rsc.match(/"items":\[(\{"title":"[^}]+\}(?:,\{"title":"[^}]+\})*)\]/);
   if (stagesMatch) {
     try {
-      stages = JSON.parse("[" + stagesMatch[1] + "]");
+      stages = JSON.parse("[" + stagesMatch[1] + "]").map(st => st && st.date === "$undefined" ? {...st, date: null} : st);
     } catch (_) {}
   }
 
