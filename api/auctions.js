@@ -4210,7 +4210,9 @@ async function searchFromDb(query){
   // «searchFromDb fallback: 416» в логах и лишний медленный live-запрос (60 раз
   // за 15 минут в алерте Vercel 14.09.2026).
   const total416 = response.status === 416 ? (Number((response.headers.get("content-range") || "*/0").split("/").pop()) || 0) : 0;
-  if(response.status === 416 && !datedOnly){
+  // 25.12.2026: при сортировке с «хвостом» (цена/год/пробег: лоты без значения идут после годных) страница за пределами основной выборки — не пустая, а начало хвоста
+  // (раньше Lincoln Nautilus по цене: 18 лотов со ставкой, 350 без — страницы 2+ приходили пустыми при total 368)
+  if(response.status === 416 && !datedOnly && !tailSpec){
     return {_db:true, items:[], total:total416 || (broadCountP ? await broadCountP.catch(() => 0) : 0), page, perPage, _source:"db"};
   }
   if(!response.ok && response.status !== 416) throw new Error(`lots db search failed: ${response.status}`);
