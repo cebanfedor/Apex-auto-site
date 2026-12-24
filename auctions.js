@@ -3340,6 +3340,7 @@ function alertable(lot){
       await enrichBeforeRender(nextItems);
       if(reqId !== state.loadSeq) return;
       state.hasMore = Boolean(payload.hasMore);
+      state._okPage = state.page;   // последняя страница, которая реально загрузилась (откат номера при сбое)
       state.total = payload.total || 0;
       state.totalApprox = payload.totalApprox || false;   // «1000+»: настоящее число подтянется фоном (refineTotal)
       if(append){
@@ -3408,7 +3409,10 @@ function alertable(lot){
           state._errRetries = (state._errRetries || 0) + 1;
           if(state._errRetries <= 3) setTimeout(() => { if(!state.items.length && !state.loading && reqId === state.loadSeq) loadLots({_retry:true, append}); }, 20000);
         }else{
-          setMessage("Не удалось обновить данные. Показаны последние загруженные лоты.");
+          // 25.12.2026 (Федор: «страницы добавляются, а машины те же»): при сбое запроса номер страницы уже был увеличен, а карточки остались
+          // старые — пагинация росла (1…5), контент не менялся. Откатываем номер к последней реально загруженной странице.
+          if(state._okPage && state.page > state._okPage){ state.page = state._okPage; try{ renderPagination(); }catch(_){} }
+          setMessage("Не удалось загрузить эту страницу — сервис занят. Показаны последние загруженные лоты, попробуйте ещё раз через минуту.");
         }
       }
     }finally{
