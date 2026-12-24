@@ -4259,7 +4259,20 @@ async function searchFromDb(query){
       p2.set("and", `(${ands2.join(",")})`);
       p2.set("order", "id.asc");
       const need = Math.max(0, perPage - rows.length);
-      const off2 = Math.max(0, offset - total);
+      // 25.12.2026 (Федор: «страницы 2, 3, 4 — одни и те же машины», Lincoln Nautilus): смещение хвоста = номер строки МИНУС число лотов ОСНОВНОЙ выборки
+      // (датированных). Раньше брали `total`, но он бывает полным числом (с хвостом, из кэша счёта) или просто `offset + rows.length` (count=none) —
+      // на страницах 3+ смещение выходило ≤ 0, и хвост каждый раз читался с начала: те же 30 лотов под разными номерами страниц.
+      let datedCount = -1;
+      if(rows.length > 0 && rows.length < perPage) datedCount = offset + rows.length;      // основная выборка кончилась на этой странице — число точное
+      else if(rows.length === 0 && offset === 0) datedCount = 0;
+      else if(rows.length === 0){                                                           // страница целиком за пределами основной выборки — считаем её отдельно
+        try{
+          const pcm = new URLSearchParams(p); pcm.delete("order"); pcm.set("select", "id");
+          const cm = await countRowsX(url, key, pcm, 4000);
+          if(cm.exact && cm.n >= 0) datedCount = cm.n;
+        }catch(_){}
+      }
+      const off2 = datedCount >= 0 ? Math.max(0, offset - datedCount) : Math.max(0, offset - total);
       // Хвост нужен только на глубоких страницах; счётчик недатированных кэшируем на 6ч
       // (ключ = набор фильтров) — иначе второй запрос добавлял 1–4с к каждой странице.
       const tailKey = p2.toString();
