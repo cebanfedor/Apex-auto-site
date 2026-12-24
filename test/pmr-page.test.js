@@ -21,3 +21,12 @@ test("страницы ПМР: 200, FAQ, hreflang; неизвестный гор
   assert.doesNotMatch(ru, /приднестровск(ие|ий|ая|ое) (номера|растаможк)/i);
   assert.strictEqual((await page("narnia", "")).c, 404);
 });
+test("цены довоза из Кишинёва (Федор 25.12.2026): Тирасполь/Бендеры $120, Рыбница $150", async () => {
+  const hub = (await page("", "")).b;
+  assert.match(hub, /Довоз готовой машины из Кишинёва/);
+  assert.match(hub, /\$\s?120/); assert.match(hub, /\$\s?150/);
+  const rib = (await page("ribnita", "")).b;
+  assert.match(rib, /Довоз из Кишинёва в Рыбницу — \$\s?150/);
+  assert.match(rib, /Авто из США и Канады в Рыбницу/);
+  assert.match((await page("tiraspol", "ro")).b, /120/);
+});
