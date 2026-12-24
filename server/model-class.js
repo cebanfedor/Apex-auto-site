@@ -2,6 +2,10 @@
 // (24.12.2026). Объём двигателя у модели не один, поэтому колонки — по типичным объёмам класса; неизвестная модель → таблицы нет
 // (ничего не выдумываем). Для пикапов растаможка = только НДС (объём не важен), для электро — своя логика calc-core.
 const RULES = [
+  // немецкие премиум (Федор 24.12.2026: «стандартные двигатели у немцев — 2 и 3 л»; объёмы — в ENGINES ниже)
+  [/mercedes-benz (c|e|s|a|cla)-klasse|bmw (2er|4er|5er|6er|7er)|audi (a3|a4|a5|a6|a8|s5)\b|porsche panamera/i, {type:"sedan", fuel:"gasoline"}],
+  [/mercedes-benz (gle|gls|gl-klasse|m-klasse)|\bgle\b|\bgls\b|bmw x6|audi q7|porsche cayenne|volkswagen atlas/i, {type:"suv", fuel:"gasoline"}],
+  [/mercedes-benz (gla|glk)|bmw x1\b|audi q3|porsche macan/i, {type:"crossover", fuel:"gasoline"}],
   // электро / гибрид
   [/model y|model x/i, {type:"crossover", fuel:"electric"}],
   [/^tesla /i, {type:"sedan", fuel:"electric"}],
@@ -23,6 +27,8 @@ const RULES = [
 ];
 // Типичные объёмы двигателя по самым частым моделям (общеизвестные версии; на странице подписано «типичные объёмы»).
 const ENGINES = [
+  [/volkswagen atlas/i, [2.0, 3.6]],
+  [/^(mercedes-benz|bmw|audi|porsche) /i, [2.0, 3.0]],
   [/toyota camry/i, [2.5, 3.5]], [/honda civic/i, [1.5, 2.0]], [/toyota corolla/i, [1.8, 2.0]], [/hyundai elantra/i, [1.6, 2.0]],
   [/honda accord/i, [1.5, 2.0, 2.4]], [/nissan altima/i, [2.5, 3.5]], [/nissan sentra/i, [1.8, 2.0]], [/hyundai sonata/i, [2.0, 2.4]],
   [/chevrolet malibu/i, [1.5, 2.0]], [/ford fusion/i, [1.5, 2.0, 2.5]], [/honda cr-v/i, [1.5, 2.4]], [/toyota rav4/i, [2.0, 2.5]],
