@@ -54,6 +54,9 @@
 .sortDropV1.openV1 .sortDropChevV1 { transform:rotate(180deg); }
 .sortDropChevV1 { transition:transform .2s; flex-shrink:0; }
 .sortDropMenuV1 { max-height:min(56vh, 420px); overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; position:absolute; top:calc(100% + 6px); left:0; min-width:220px; background:var(--aSurf); border:1px solid var(--aLine); border-radius:14px; box-shadow:0 8px 24px rgba(0,0,0,.12); padding:6px; z-index:200; list-style:none; margin:0; }
+.sortDropMenuV1.sortMenuRightV1 { left:auto; right:0; }
+.sortDropMenuV1.sortMenuUpV1 { top:auto; bottom:calc(100% + 6px); }
+.sortDropMenuV1 { max-width:calc(100vw - 16px); }
 .sortOptV1 { display:flex; align-items:center; justify-content:space-between; padding:9px 12px; border-radius:9px; font-size:13px; color:var(--aInk); cursor:pointer; transition:background .12s; }
 .sortOptV1:hover { background:var(--aSoft); }
 .sortOptV1.sortOptActiveV1 { color:var(--red); font-weight:600; }

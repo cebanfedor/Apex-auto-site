@@ -7172,7 +7172,19 @@ function alertable(lot){
       }
       const urlSort = new URLSearchParams(location.search).get("sort");
       if(urlSort) setSort(urlSort, true);
-      trig.addEventListener("click", e => { e.stopPropagation(); drop.classList.toggle("openV1"); menu.hidden = !menu.hidden; });
+      // 25.12.2026 (Федор: «окно сортировки заходит за пределы экрана»): меню ставим по месту — прижимаем к правому краю, если не влезает вправо,
+      // и ограничиваем высоту доступным местом (при нехватке места снизу открываем вверх), чтобы последние пункты не уезжали за экран.
+      const placeSortMenu = () => {
+        menu.classList.remove("sortMenuRightV1", "sortMenuUpV1"); menu.style.maxHeight = "";
+        const vw = document.documentElement.clientWidth, vh = window.innerHeight, tr = trig.getBoundingClientRect();
+        const mw = menu.offsetWidth || 240;
+        if(tr.left + mw > vw - 8) menu.classList.add("sortMenuRightV1");
+        const below = vh - tr.bottom - 14, above = tr.top - 14;
+        if(below < 260 && above > below){ menu.classList.add("sortMenuUpV1"); menu.style.maxHeight = Math.max(180, Math.min(420, above)) + "px"; }
+        else menu.style.maxHeight = Math.max(180, Math.min(420, below)) + "px";
+      };
+      trig.addEventListener("click", e => { e.stopPropagation(); drop.classList.toggle("openV1"); menu.hidden = !menu.hidden; if(!menu.hidden) placeSortMenu(); });
+      window.addEventListener("resize", () => { if(!menu.hidden) placeSortMenu(); });
       document.addEventListener("click", e => { if(!drop.contains(e.target)){ drop.classList.remove("openV1"); menu.hidden = true; } });
       menu.addEventListener("click", e => {
         const opt = e.target.closest(".sortOptV1");
