@@ -28,8 +28,8 @@
     s.textContent =
       ".mBarV1,.mSheetV1{display:none}" +
       "@media (max-width:820px){" +
-      ".mBarV1{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;position:fixed;left:0;right:0;bottom:0;z-index:var(--z-fab,9000);padding:4px 4px calc(4px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid #e6eaf0;box-shadow:0 -6px 22px rgba(17,20,26,.08);transition:transform .18s ease;view-transition-name:apexbar}" +
-      ".mBarV1 a,.mBarV1 button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;height:48px;padding:0;border:0;border-radius:12px;background:none;font:600 10.5px/1.1 var(--font-body,Onest,system-ui,sans-serif);color:#667080;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+      ".mBarV1{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;position:fixed;left:0;right:0;bottom:0;z-index:var(--z-fab,9000);padding:3px 4px calc(1px + env(safe-area-inset-bottom));background:rgba(255,255,255,.97);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid #e6eaf0;box-shadow:0 -6px 22px rgba(17,20,26,.08),0 26px 0 0 rgba(255,255,255,.97);transition:transform .18s ease;view-transition-name:apexbar}" +
+      ".mBarV1 a,.mBarV1 button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;height:46px;padding:0;border:0;border-radius:12px;background:none;font:600 10.5px/1.1 var(--font-body,Onest,system-ui,sans-serif);color:#667080;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
       ".mBarV1 span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
       ".mBarV1 svg{width:22px;height:22px;flex:none}" +
       ".mBarV1 a:active,.mBarV1 button:active{transform:scale(.94)}" +
@@ -41,10 +41,10 @@
       ".mBarV1 .mbCalcV1 span{margin-top:1px}" +
       ".mBarV1 b{position:absolute;top:2px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:#ed0012;color:#fff;font:800 10px/16px var(--font-body,Onest,system-ui,sans-serif);text-align:center}" +
       ".mBarV1 b[hidden]{display:none}" +
-      "body.mBarOnV1{padding-bottom:calc(58px + env(safe-area-inset-bottom))}" +
+      "body.mBarOnV1{padding-bottom:calc(52px + env(safe-area-inset-bottom))}" +
       "body.mBarOnV1 .fabContactV341{display:none}" +
       /* Cookie-баннер на телефоне — компактный и НАД панелью */
-      "body.mBarOnV1 .cookieConsentV1{bottom:calc(58px + env(safe-area-inset-bottom));padding:6px 8px}" +
+      "body.mBarOnV1 .cookieConsentV1{bottom:calc(52px + env(safe-area-inset-bottom));padding:6px 8px}" +
       "body.mBarOnV1 .cookieConsentBoxV1{padding:10px 12px;gap:8px;border-radius:14px}" +
       "body.mBarOnV1 .cookieConsentBoxV1 p{font-size:12px;line-height:1.4}" +
       "body.mBarOnV1 .cookieConsentBtnsV1 button{min-height:38px;padding:8px 14px;font-size:13px}" +
