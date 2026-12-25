@@ -1,0 +1,124 @@
+{
+  "readMin": 5,
+  "meta": {
+    "title": "Mileage on a lot: Actual, Not Actual, Exempt, miles and km | Apex Auto",
+    "description": "How to read mileage on a Copart or IAAI lot card: the Actual, Not Actual and Exempt statuses, converting miles to kilometres, Canadian lots and how to check for rollback.",
+    "ogTitle": "Mileage on a lot: Actual, Not Actual, Exempt",
+    "ogDesc": "What the odometer statuses mean at auction, how to convert miles to km and check for rollback."
+  },
+  "tag": "Mileage",
+  "kicker": "Buying and delivery · Mileage",
+  "h1": "Mileage on a lot: Actual, Not Actual, Exempt, miles and km",
+  "lead": "Mileage on a lot card is one of the first fields buyers look at. But it has a status, a unit and quirks that mean the number cannot be read at face value. We explain what the labels mean and how to check the mileage is real.",
+  "card": {
+    "tag": "Mileage",
+    "title": "Mileage on a lot: Actual, Not Actual, Exempt, miles and km",
+    "text": "The odometer statuses Actual, Not Actual and Exempt, converting miles to kilometres, Canadian specifics and checking for rollback."
+  },
+  "og": {
+    "k": "MILEAGE",
+    "h": "Mileage on a lot",
+    "s": "Actual, Not Actual, Exempt, miles and km"
+  },
+  "summary": [
+    "In the USA and at US auctions mileage is given **in miles**; 1 mile ≈ 1.609 km.",
+    "On Canadian lots mileage is usually in **kilometres** — always check the unit.",
+    "**Actual** — the odometer is considered accurate; **Not Actual** — the reading is unreliable; **Exempt** — mileage is not disclosed (older cars).",
+    "An odometer reading is **not a guarantee** of real mileage: check the VIN history.",
+    "After a crash the odometer may not work: go by the service and auction history."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Odometer statuses"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Status",
+        "Meaning",
+        "What a buyer does"
+      ],
+      "rows": [
+        [
+          "Actual",
+          "The reading is considered to match the real mileage",
+          "Compare with the VIN history; not an absolute guarantee"
+        ],
+        [
+          "Not Actual",
+          "The reading is unreliable: for example a replaced or faulty odometer",
+          "Assume real mileage is higher; the price should reflect it"
+        ],
+        [
+          "Exempt",
+          "Mileage is not disclosed, usually on older cars",
+          "Judge the condition from photos and history"
+        ],
+        [
+          "TMU / unknown",
+          "Real mileage is unknown",
+          "Plan for the worse case and check the history"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Miles and kilometres"
+    },
+    {
+      "t": "p",
+      "x": "To convert miles to kilometres, multiply by 1.609. For example, 60,000 miles is about 96,500 km. US lots are in miles; Canadian ones usually in kilometres, and on our site we show both. More on Canada: [[cars from Canada|canada-cars]]."
+    },
+    {
+      "t": "h2",
+      "x": "How to check for rollback"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Request the [[auction and sales history by VIN|resale-check]]: mileage at earlier auctions and in reports should not exceed the current figure.",
+        "Compare interior and pedal wear with the stated mileage.",
+        "Look at the odometer photo: any signs of tampering?",
+        "Remember: after a crash the odometer may not work, and readings can be zero."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "How mileage affects the price"
+    },
+    {
+      "t": "p",
+      "x": "Mileage is one of the main price factors, but not the only one: take damage, title and condition into account. Read all fields together — [[the lot card|lot-card-guide]]."
+    }
+  ],
+  "faq": [
+    {
+      "q": "How do I convert miles to kilometres?",
+      "a": "Multiply miles by 1.609. 100,000 miles ≈ 160,900 km."
+    },
+    {
+      "q": "Why is mileage in km on Canadian lots?",
+      "a": "Canada uses kilometres. We show kilometres plus approximate miles to avoid confusion."
+    },
+    {
+      "q": "Can I trust “Actual”?",
+      "a": "It is a good sign, but not a guarantee. Check mileage against the auction history and reports."
+    }
+  ],
+  "cta": {
+    "h": "Suspicious mileage on a lot?",
+    "p": "Send the link or VIN — we will check the history and mileage at earlier auctions.",
+    "b1": "Send the lot on Telegram",
+    "b2": "VIN check",
+    "b2slug": "resale-check"
+  },
+  "related": [
+    "resale-check",
+    "lot-card-guide",
+    "canada-cars"
+  ],
+  "slug": "odometer-on-lots",
+  "group": "guides",
+  "date": "2026-12-25"
+}

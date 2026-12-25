@@ -1,0 +1,128 @@
+{
+  "readMin": 5,
+  "meta": {
+    "title": "Container sau Ro-Ro: cum se transportă mașinile din SUA | Apex Auto",
+    "description": "Prin ce diferă transportul maritim al unei mașini în container de cel pe nave Ro-Ro: condiții, restricții, protecție împotriva intemperiilor și avariilor, când se potrivește fiecare.",
+    "ogTitle": "Container sau Ro-Ro: cum se transportă mașinile din SUA",
+    "ogDesc": "Două scheme de transport maritim: diferențe și când alegi fiecare."
+  },
+  "tag": "Livrare",
+  "kicker": "Cumpărare și livrare · Transport maritim",
+  "h1": "Container sau Ro-Ro: cum se transportă mașinile din SUA",
+  "lead": "O mașină din SUA ajunge în Europa pe mare în două moduri: în container sau pe o navă Ro-Ro, pe care mașina urcă singură. Explicăm cum diferă, ce trebuie să știe cumpărătorul și de ce depinde alegerea.",
+  "card": {
+    "tag": "Livrare",
+    "title": "Container sau Ro-Ro: cum se transportă mașinile din SUA",
+    "text": "Container și Ro-Ro: cum se face transportul, prin ce diferă condițiile și ce iei în calcul la alegere, mai ales pentru mașinile care nu pornesc."
+  },
+  "og": {
+    "k": "LIVRARE",
+    "h": "Container sau Ro-Ro",
+    "s": "Cum se transportă mașinile pe mare"
+  },
+  "summary": [
+    "**Container** — mașina se fixează în interiorul unui container maritim; într-un container încap adesea mai multe mașini.",
+    "**Ro-Ro** — „urcă și pleacă”: mașina urcă singură pe nava-transportor și se fixează pe punte.",
+    "Pentru mașinile care nu pornesc se potrivește mai des containerul: Ro-Ro cere de regulă ca mașina să se poată deplasa.",
+    "Containerul protejează mai bine de intemperii și de persoane străine; Ro-Ro e mai simplu la încărcare.",
+    "Alegerea depinde de mașină, rută și condițiile transportatorului — clarificați pentru lotul concret."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Cum funcționează"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Criteriu",
+        "Container",
+        "Ro-Ro"
+      ],
+      "rows": [
+        [
+          "Încărcarea",
+          "Mașina este încărcată și fixată în container",
+          "Mașina urcă pe navă singură"
+        ],
+        [
+          "Mașină care nu pornește",
+          "Poate fi încărcată cu ajutorul utilajelor",
+          "De regulă e nevoie de o mașină care se deplasează"
+        ],
+        [
+          "Protecție",
+          "Închis: mai puțină influență a vremii și a persoanelor străine",
+          "Mașina este pe puntea navei: condițiile depind de transportator"
+        ],
+        [
+          "Număr de mașini",
+          "Adesea mai multe într-un container",
+          "Fiecare mașină se tratează separat"
+        ],
+        [
+          "Obiecte personale",
+          "Regulile depind de transportator; de regulă nu se recomandă obiecte în mașină",
+          "De regulă nu se lasă obiecte în mașină"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Ce contează pentru un lot de la licitație"
+    },
+    {
+      "t": "p",
+      "x": "Multe loturi sunt avariate și nu pornesc, așa că schema în container se potrivește mai des. Statusul lotului arată dacă mașina se deplasează — [[Run and Drive și alte mențiuni|run-and-drive]]. Etapele drumului de la platformă până în Moldova sunt descrise în [[etapele livrării|delivery-stages]]."
+    },
+    {
+      "t": "h2",
+      "x": "Cum influențează prețul"
+    },
+    {
+      "t": "p",
+      "x": "Costul părții maritime depinde de schemă, port și tipul de caroserie; cifra exactă o arată calculatorul „la cheie”. Cum se formează suma totală — în articolul despre [[costul importului|import-cost]]."
+    },
+    {
+      "t": "h2",
+      "x": "Ce faci înainte de expediere"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Asigurați-vă că în mașină nu sunt obiecte personale sau lucruri în plus.",
+        "Faceți sau cereți poze ale mașinii înainte de încărcare.",
+        "Întrebați-ne cum va fi transportat lotul dumneavoastră și ce etape urmează."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Ce e mai ieftin — containerul sau Ro-Ro?",
+      "a": "Depinde de mașină, port și încărcare. Nu există un răspuns unic, de aceea urmăriți calculul pentru lotul concret."
+    },
+    {
+      "q": "Pot trimite o mașină care nu pornește?",
+      "a": "Da, de regulă în container: este încărcată cu utilaje. Pentru Ro-Ro, în general, e nevoie de o mașină care se deplasează."
+    },
+    {
+      "q": "Unde văd cum circulă mașina mea?",
+      "a": "Statusul după VIN este disponibil pe pagina de [[urmărire|tracking]]."
+    }
+  ],
+  "cta": {
+    "h": "Vrei să afli cum va circula lotul tău?",
+    "p": "Trimite-ne linkul — îți spunem despre rută, etape și calculăm prețul la cheie.",
+    "b1": "Trimite lotul pe Telegram",
+    "b2": "Etapele livrării",
+    "b2slug": "delivery-stages"
+  },
+  "related": [
+    "delivery-stages",
+    "import-cost",
+    "how-to-buy-from-usa"
+  ],
+  "slug": "container-vs-roro",
+  "group": "guides",
+  "date": "2026-12-25"
+}

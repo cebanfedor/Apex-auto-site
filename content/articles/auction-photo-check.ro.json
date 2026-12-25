@@ -1,0 +1,100 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "Cum te uiți la pozele lotului: 10 semne de daune ascunse | Apex Auto",
+    "description": "Ce cauți în pozele unui lot Copart și IAAI: urme de apă, airbaguri declanșate, revopsire, daune la podea și cadru, erori ale odometrului. Listă de verificare cu 10 puncte.",
+    "ogTitle": "Cum te uiți la pozele lotului: 10 semne",
+    "ogDesc": "Listă de verificare: ce cauți în pozele unui lot de licitație ca să nu cumperi probleme ascunse."
+  },
+  "tag": "Poze",
+  "kicker": "Cumpărare și livrare · Pozele lotului",
+  "h1": "Cum te uiți la pozele lotului: 10 semne de daune ascunse",
+  "lead": "Pozele sunt aproape tot ce vezi înainte să cumperi un lot de la licitație. Din ele poți observa mult mai mult decât pare, dacă știi unde să te uiți. Am adunat o listă de 10 puncte și am explicat ce poate însemna fiecare.",
+  "card": {
+    "tag": "Poze",
+    "title": "Cum te uiți la pozele lotului: 10 semne de daune ascunse",
+    "text": "Listă de 10 puncte: urme de apă, airbaguri, revopsire, podea, roți, odometru și alte semne în pozele lotului."
+  },
+  "og": {
+    "k": "POZELE LOTULUI",
+    "h": "Cum te uiți la pozele lotului",
+    "s": "10 semne de daune ascunse"
+  },
+  "summary": [
+    "Deschideți **toate** pozele și nu vă uitați doar la zona impactului: podea, interior, roți, compartimentul motor.",
+    "Urmele de apă și airbagurile declanșate sunt principalele motive de renunțare.",
+    "Pozele sunt făcute la licitație: lumina, murdăria și unghiul pot ascunde detalii — nu excludeți daunele ascunse.",
+    "Comparați pozele cu tipul daunei, titlul și istoricul după VIN.",
+    "Nu ești sigur — trimite-ne linkul, ne uităm noi."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Lista de verificare: 10 puncte"
+    },
+    {
+      "t": "ol",
+      "x": [
+        "**Zona impactului și „vecinii”.** Daunele rar se limitează la o singură piesă: priviți aripile, farurile, suporturile, capota.",
+        "**Rosturile dintre panouri.** Rosturi neuniforme sunt semn de caroserie deplasată sau reparație anterioară.",
+        "**Airbagurile.** Airbaguri declanșate și bord deschis — reparația costă mai mult: [[cum funcționează airbagul|airbag]].",
+        "**Urme de apă.** Linie de nămol, umezeală în interior, rugină la fixările scaunelor.",
+        "**Podeaua și cadrul.** Dacă există poze de jos, căutați îndoituri, crăpături, sudură proaspătă: [[lonjeroane|frame-rails]].",
+        "**Roțile și trenul de rulare.** Roți răsucite, brațe rupte, dezaliniere — semne de impact la suspensie.",
+        "**Compartimentul motor.** Urme de ulei și lichid de răcire, crăpături, radiator avariat.",
+        "**Interiorul.** Starea scaunelor și a bordului; mirosul nu se vede în poze, dar căutați urme de fum și funingine.",
+        "**Odometrul și bordul.** Kilometraj, martori, erori — [[kilometrajul pe lot|odometer-on-lots]].",
+        "**Poze în condiții diferite.** Dacă în poze e asfalt ud, noapte sau noroi — cereți mai multe unghiuri sau încredeți-vă doar în ce se vede clar."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Ce nu se vede în poze"
+    },
+    {
+      "t": "p",
+      "x": "Pozele nu arată starea motorului și a cutiei, daunele ascunse ale cadrului, mirosurile, funcționarea electronicii. De aceea urmăriți statusul lotului — [[Run and Drive și alte mențiuni|run-and-drive]], tipul titlului — [[ce înseamnă Salvage și Rebuilt|title-types]] — și istoricul după VIN — [[verificare după VIN|resale-check]]."
+    },
+    {
+      "t": "h2",
+      "x": "Când e mai bine să renunți"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Urme de apă sau foc în interior și în compartimentul motor.",
+        "Daune puternice la cadru și la podea.",
+        "Puține poze, calitate slabă sau zone de impact acoperite."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Câte poze are de obicei un lot?",
+      "a": "Depinde de platformă și de lot: unele au zeci, altele puține. Cu cât sunt mai puține poze, cu atât necunoscutul e mai mare — lăsați o rezervă."
+    },
+    {
+      "q": "Se vede apa în poze?",
+      "a": "Uneori: după linia de nămol, umezeală și rugină. Dar adesea urmele sunt ascunse. Pentru astfel de cazuri contează istoricul după VIN și tipul daunei."
+    },
+    {
+      "q": "Ne ajutați cu evaluarea pozelor?",
+      "a": "Da, trimiteți linkul lotului — ne uităm la poze și vă spunem dacă există motive de renunțare."
+    }
+  ],
+  "cta": {
+    "h": "Vrei să ne uităm noi la pozele lotului?",
+    "p": "Trimite-ne linkul — analizăm pozele, daunele și istoricul și calculăm prețul la cheie.",
+    "b1": "Trimite lotul pe Telegram",
+    "b2": "Cum citești fișa lotului",
+    "b2slug": "lot-card-guide"
+  },
+  "related": [
+    "lot-card-guide",
+    "resale-check",
+    "title-types"
+  ],
+  "slug": "auction-photo-check",
+  "group": "guides",
+  "date": "2026-12-25"
+}

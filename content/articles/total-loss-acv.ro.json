@@ -1,0 +1,131 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "Daună totală, ACV și estimarea reparației: ce înseamnă pe lot | Apex Auto",
+    "description": "Ce înseamnă ACV, Estimated Repair Cost și „daună totală” în fișa unui lot Copart și IAAI, cum decide asigurătorul că o mașină este Salvage și cum citești aceste cifre la cumpărare.",
+    "ogTitle": "Daună totală, ACV și estimarea reparației",
+    "ogDesc": "Cum decide asigurătorul că o mașină este Salvage și ce înseamnă ACV și Repair Cost pe lot."
+  },
+  "tag": "ACV",
+  "kicker": "Cumpărare și livrare · ACV",
+  "h1": "Daună totală, ACV și estimarea reparației: ce înseamnă pe lot",
+  "lead": "În fișa lotului apar alături două sume: ACV și estimarea reparației. Din compararea lor rezultă statutul Salvage. Explicăm cum decide asigurătorul că o mașină este „totală” și cum citești cifrele fără să le confunzi cu prețul exact al reparației.",
+  "card": {
+    "tag": "ACV",
+    "title": "Daună totală, ACV și estimarea reparației: ce înseamnă pe lot",
+    "text": "Ce sunt ACV și estimarea reparației, cum declară asigurătorul o mașină daună totală și de ce cifrele sunt un reper, nu o factură exactă."
+  },
+  "og": {
+    "k": "ACV",
+    "h": "Daună totală și ACV",
+    "s": "Cum decide asigurătorul că o mașină e Salvage"
+  },
+  "summary": [
+    "**ACV (Actual Cash Value)** — valoarea de piață a mașinii înainte de avarie, așa cum o vede asigurătorul.",
+    "**Estimated Repair Cost** — estimarea preliminară a reparației; este o estimare, nu o factură.",
+    "Dacă reparația este „prea scumpă” față de ACV, asigurătorul declară mașina **daună totală** (total loss) și o vinde la licitație.",
+    "Pragul de daună totală depinde de stat și de companie — nu există o cifră unică.",
+    "ACV și costul reparației sunt un reper, dar reparația reală poate costa altfel."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Ce este ACV"
+    },
+    {
+      "t": "p",
+      "x": "ACV este valoarea la care asigurătorul estimează mașina chiar înainte de accident: ținând cont de an, kilometraj, dotări și stare. De la ea se calculează despăgubirea proprietarului și decizia: se repară sau se casează."
+    },
+    {
+      "t": "h2",
+      "x": "Cum devine o mașină „totală”"
+    },
+    {
+      "t": "p",
+      "x": "Asigurătorul compară costul estimat al reparației cu valoarea mașinii. Dacă reparația e prea scumpă față de ACV, mașina este declarată daună totală: proprietarul primește despăgubirea, iar mașina ajunge la licitație. Pragul concret este stabilit de regulile statului și de politica companiei — de aceea poate diferi la mașini asemănătoare. Statutul juridic se reflectă apoi în titlu — [[tipuri de titlu|title-types]]."
+    },
+    {
+      "t": "h2",
+      "x": "Cum citești cifrele de pe lot"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Câmp",
+        "Ce înseamnă",
+        "La ce să fii atent"
+      ],
+      "rows": [
+        [
+          "ACV",
+          "Estimarea valorii de piață înainte de avarie",
+          "Este estimarea asigurătorului; prețul de piață din Moldova poate diferi"
+        ],
+        [
+          "Estimated Repair Cost",
+          "Estimarea preliminară a reparației la tarife americane",
+          "Reparația reală poate costa mai puțin sau mai mult; daunele ascunse nu se văd în poze"
+        ],
+        [
+          "Primary / Secondary Damage",
+          "Dauna principală și cea secundară",
+          "Urmăriți zona impactului și pozele — [[cum citești fișa lotului|lot-card-guide]]"
+        ],
+        [
+          "Oferta curentă",
+          "Prețul la licitație fără taxe",
+          "Prețul final e mai mare: taxe, transport, vămuire"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "De ce estimarea reparației nu este exactă"
+    },
+    {
+      "t": "p",
+      "x": "Evaluatorul calculează după tarifele pieței americane, nu după prețurile service-ului dumneavoastră, și nu vede daunele ascunse. De aceea nu comparați „ACV minus reparație”, ci prețul real la cheie cu prețul unui analog din Moldova și lăsați o rezervă. Tipurile de daune și riscurile lor — în explicația despre [[daunele periculoase|damages]]."
+    },
+    {
+      "t": "h2",
+      "x": "Ce faci cu aceste cifre"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Comparați ACV cu prețurile de vânzare ale unor mașini identice — vedeți [[istoricul după VIN|resale-check]].",
+        "Evaluați zona impactului după poze și lăsați o rezervă pentru reparație.",
+        "Nu luați un procent mic al reparației din ACV drept garanția unei reparații ușoare."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "ACV este prețul cu care pot vinde mașina în Moldova?",
+      "a": "Nu. Este estimarea asigurătorului pentru piața americană. Prețul real în Moldova depinde de cerere, dotări și starea după reparație."
+    },
+    {
+      "q": "Salvage înseamnă întotdeauna daune grave?",
+      "a": "Nu. Este un statut juridic: asigurătorul a considerat reparația neavantajoasă față de ACV. Starea reală o arată pozele și tipul daunei."
+    },
+    {
+      "q": "De ce mașini asemănătoare au statut diferit?",
+      "a": "Pentru că pragul depinde de stat și de asigurător, iar ACV și costul reparației sunt diferite la fiecare mașină."
+    }
+  ],
+  "cta": {
+    "h": "Nu ești sigur cum să evaluezi lotul?",
+    "p": "Trimite-ne linkul — analizăm ACV, daunele și calculăm prețul la cheie.",
+    "b1": "Trimite lotul pe Telegram",
+    "b2": "Cum citești fișa lotului",
+    "b2slug": "lot-card-guide"
+  },
+  "related": [
+    "title-types",
+    "lot-card-guide",
+    "resale-check"
+  ],
+  "slug": "total-loss-acv",
+  "group": "guides",
+  "date": "2026-12-25"
+}

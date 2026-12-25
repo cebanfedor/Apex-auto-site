@@ -1,0 +1,100 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "How to read auction lot photos: 10 signs of hidden damage | Apex Auto",
+    "description": "What to look for in Copart and IAAI lot photos: signs of water, deployed airbags, repainting, underbody and frame damage, odometer issues. A 10-point checklist.",
+    "ogTitle": "How to read auction lot photos: 10 signs",
+    "ogDesc": "A checklist: what to look for in auction lot photos so you do not buy hidden problems."
+  },
+  "tag": "Photos",
+  "kicker": "Buying and delivery · Lot photos",
+  "h1": "How to read auction lot photos: 10 signs of hidden damage",
+  "lead": "Photos are almost everything you see before buying an auction lot. You can spot far more in them than it seems, if you know where to look. We put together a 10-point checklist and explain what each point can mean.",
+  "card": {
+    "tag": "Photos",
+    "title": "How to read auction lot photos: 10 signs of hidden damage",
+    "text": "A 10-point checklist: signs of water, airbags, repainting, underbody, wheels, odometer and other clues in lot photos."
+  },
+  "og": {
+    "k": "LOT PHOTOS",
+    "h": "How to read lot photos",
+    "s": "10 signs of hidden damage"
+  },
+  "summary": [
+    "Open **all** the photos and look beyond the impact zone: underbody, interior, wheels, engine bay.",
+    "Signs of water and deployed airbags are the main reasons to walk away.",
+    "The photos are taken at the auction: light, dirt and angle can hide details — do not rule out hidden damage.",
+    "Match the photos with the damage type, title and VIN history.",
+    "Not sure — send us the link and we will take a look."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Checklist: 10 points"
+    },
+    {
+      "t": "ol",
+      "x": [
+        "**The impact zone and its neighbours.** Damage rarely stays within one part: check fenders, headlights, brackets, the bonnet.",
+        "**Panel gaps.** Uneven gaps point to a shifted body or earlier repair.",
+        "**Airbags.** Deployed airbags and an open dashboard mean a costlier repair: [[how an airbag works|airbag]].",
+        "**Signs of water.** A silt line, dampness inside, rust at the seat mounts.",
+        "**Underbody and frame.** If underbody photos exist, look for bends, cracks, fresh welds: [[frame rails|frame-rails]].",
+        "**Wheels and running gear.** Turned-out wheels, broken arms, misalignment — signs of a suspension hit.",
+        "**Engine bay.** Traces of oil and coolant, cracks, a damaged radiator.",
+        "**Interior.** Condition of the seats and dashboard; smell does not show in photos, but look for smoke and soot marks.",
+        "**Odometer and instrument cluster.** Mileage, warning lights, errors — [[mileage on a lot|odometer-on-lots]].",
+        "**Photos in different conditions.** If the photos show wet asphalt, night or mud, ask for more angles or trust only what is clearly visible."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "What photos do not show"
+    },
+    {
+      "t": "p",
+      "x": "Photos do not show the state of the engine and gearbox, hidden frame damage, smells or how the electronics work. So read the lot status — [[Run and Drive and other labels|run-and-drive]], the title type — [[what Salvage and Rebuilt mean|title-types]] — and the VIN history — [[VIN check|resale-check]]."
+    },
+    {
+      "t": "h2",
+      "x": "When to walk away"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Signs of water or fire in the interior and engine bay.",
+        "Serious frame and underbody damage.",
+        "Few photos, poor quality or covered impact zones."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "How many photos does a lot usually have?",
+      "a": "It depends on the auction and the lot: some have dozens, others few. The fewer the photos, the bigger the unknown — keep a reserve."
+    },
+    {
+      "q": "Can you see water damage in photos?",
+      "a": "Sometimes: from a silt line, dampness and rust. But the signs are often hidden. For such cases the VIN history and damage type matter."
+    },
+    {
+      "q": "Do you help assess the photos?",
+      "a": "Yes, send us the lot link — we will go through the photos and tell you whether there are reasons to walk away."
+    }
+  ],
+  "cta": {
+    "h": "Want us to look at the lot photos?",
+    "p": "Send the link — we will review the photos, damage and history and calculate the turnkey price.",
+    "b1": "Send the lot on Telegram",
+    "b2": "How to read the lot card",
+    "b2slug": "lot-card-guide"
+  },
+  "related": [
+    "lot-card-guide",
+    "resale-check",
+    "title-types"
+  ],
+  "slug": "auction-photo-check",
+  "group": "guides",
+  "date": "2026-12-25"
+}

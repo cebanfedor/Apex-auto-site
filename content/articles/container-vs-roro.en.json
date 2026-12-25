@@ -1,0 +1,128 @@
+{
+  "readMin": 5,
+  "meta": {
+    "title": "Container or Ro-Ro: how cars are shipped from the USA | Apex Auto",
+    "description": "How shipping a car by sea in a container differs from shipping on a Ro-Ro vessel: conditions, restrictions, protection from weather and damage, and when each fits.",
+    "ogTitle": "Container or Ro-Ro: how cars are shipped from the USA",
+    "ogDesc": "Two ways to ship a car by sea: how they differ and when to choose each."
+  },
+  "tag": "Shipping",
+  "kicker": "Buying and delivery · Sea freight",
+  "h1": "Container or Ro-Ro: how cars are shipped from the USA",
+  "lead": "A car goes from the USA to Europe by sea in one of two ways: in a container, or on a Ro-Ro vessel that the car drives onto. We explain how they differ, what a buyer needs to know and what the choice depends on.",
+  "card": {
+    "tag": "Shipping",
+    "title": "Container or Ro-Ro: how cars are shipped from the USA",
+    "text": "Container and Ro-Ro: how the shipment works, how the conditions differ and what to consider when choosing, especially for cars that do not run."
+  },
+  "og": {
+    "k": "SHIPPING",
+    "h": "Container or Ro-Ro",
+    "s": "How cars are shipped by sea"
+  },
+  "summary": [
+    "**Container** — the car is secured inside a sea container; often several cars fit in one container.",
+    "**Ro-Ro** — “roll on, roll off”: the car drives onto a car-carrier vessel and is secured on deck.",
+    "For cars that do not run a container usually fits better: Ro-Ro generally requires the car to be able to move.",
+    "A container protects better from weather and outsiders; Ro-Ro is simpler to load.",
+    "The choice depends on the car, route and carrier terms — clarify for your specific lot."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "How it works"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Aspect",
+        "Container",
+        "Ro-Ro"
+      ],
+      "rows": [
+        [
+          "Loading",
+          "The car is loaded and secured inside the container",
+          "The car drives onto the vessel"
+        ],
+        [
+          "Car that does not run",
+          "Can be loaded with equipment",
+          "A running car is usually needed"
+        ],
+        [
+          "Protection",
+          "Enclosed: less exposure to weather and outsiders",
+          "The car is on the vessel’s deck: conditions depend on the carrier"
+        ],
+        [
+          "Number of cars",
+          "Often several in one container",
+          "Each car is handled separately"
+        ],
+        [
+          "Personal belongings",
+          "Rules depend on the carrier; leaving items in the car is usually not advised",
+          "Items generally may not be left in the car"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "What matters for an auction lot"
+    },
+    {
+      "t": "p",
+      "x": "Many lots are damaged and non-running, so the container scheme fits more often. The lot status shows whether the car moves — [[Run and Drive and other labels|run-and-drive]]. The stages from the yard to Moldova are described in [[delivery stages|delivery-stages]]."
+    },
+    {
+      "t": "h2",
+      "x": "How it affects the price"
+    },
+    {
+      "t": "p",
+      "x": "The sea leg’s cost depends on the scheme, port and body type; the exact figure is shown by the turnkey calculator. How the total is built is covered in the article on [[import cost|import-cost]]."
+    },
+    {
+      "t": "h2",
+      "x": "What to do before shipping"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Make sure the car holds no personal belongings or loose items.",
+        "Take or request photos of the car before loading.",
+        "Ask us how your lot will be shipped and what stages to expect."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Which is cheaper — container or Ro-Ro?",
+      "a": "It depends on the car, port and load. There is no single answer, so look at the calculation for the specific lot."
+    },
+    {
+      "q": "Can I ship a car that does not run?",
+      "a": "Yes, usually in a container: it is loaded with equipment. Ro-Ro generally needs a car that can move."
+    },
+    {
+      "q": "Where can I see how my car is travelling?",
+      "a": "The status by VIN is available on the [[tracking|tracking]] page."
+    }
+  ],
+  "cta": {
+    "h": "Want to know how your lot will travel?",
+    "p": "Send the link — we will explain the route and stages and calculate the turnkey price.",
+    "b1": "Send the lot on Telegram",
+    "b2": "Delivery stages",
+    "b2slug": "delivery-stages"
+  },
+  "related": [
+    "delivery-stages",
+    "import-cost",
+    "how-to-buy-from-usa"
+  ],
+  "slug": "container-vs-roro",
+  "group": "guides",
+  "date": "2026-12-25"
+}

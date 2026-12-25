@@ -1,0 +1,124 @@
+{
+  "readMin": 5,
+  "meta": {
+    "title": "Kilometrajul pe lot: Actual, Not Actual, Exempt, mile și kilometri | Apex Auto",
+    "description": "Cum citești kilometrajul din fișa unui lot Copart și IAAI: statusurile Actual, Not Actual și Exempt, conversia milelor în kilometri, loturile din Canada și verificarea derulării.",
+    "ogTitle": "Kilometrajul pe lot: Actual, Not Actual, Exempt",
+    "ogDesc": "Ce înseamnă statusurile odometrului la licitație, cum convertești milele în km și verifici derularea."
+  },
+  "tag": "Kilometraj",
+  "kicker": "Cumpărare și livrare · Kilometraj",
+  "h1": "Kilometrajul pe lot: Actual, Not Actual, Exempt, mile și kilometri",
+  "lead": "Kilometrajul din fișa lotului este unul dintre primele câmpuri la care se uită cumpărătorii. Dar are un status, o unitate de măsură și nuanțe din cauza cărora cifra nu se citește „direct”. Explicăm ce înseamnă mențiunile și cum verifici că kilometrajul este real.",
+  "card": {
+    "tag": "Kilometraj",
+    "title": "Kilometrajul pe lot: Actual, Not Actual, Exempt, mile și kilometri",
+    "text": "Statusurile odometrului Actual, Not Actual și Exempt, conversia milelor în kilometri, particularitățile Canadei și verificarea derulării."
+  },
+  "og": {
+    "k": "KILOMETRAJ",
+    "h": "Kilometrajul pe lot",
+    "s": "Actual, Not Actual, Exempt, mile și km"
+  },
+  "summary": [
+    "În SUA și la licitațiile americane kilometrajul este indicat **în mile**; 1 milă ≈ 1,609 km.",
+    "La loturile canadiene kilometrajul este de obicei în **kilometri** — contează unitatea de măsură.",
+    "**Actual** — odometrul este considerat corect; **Not Actual** — indicația nu este de încredere; **Exempt** — kilometrajul nu se declară (mașini vechi).",
+    "Indicația odometrului **nu garantează** kilometrajul real: verificați istoricul după VIN.",
+    "După accident odometrul poate să nu funcționeze: orientați-vă după istoricul întreținerii și al licitațiilor."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Statusurile odometrului"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Status",
+        "Ce înseamnă",
+        "Ce face cumpărătorul"
+      ],
+      "rows": [
+        [
+          "Actual",
+          "Indicația este considerată conformă cu kilometrajul real",
+          "Comparați cu istoricul după VIN; nu este o garanție absolută"
+        ],
+        [
+          "Not Actual",
+          "Indicația nu este de încredere: de exemplu odometru înlocuit sau defect",
+          "Presupuneți că kilometrajul real este mai mare; prețul trebuie să reflecte asta"
+        ],
+        [
+          "Exempt",
+          "Kilometrajul nu se declară, de obicei la mașini vechi",
+          "Evaluați starea după poze și istoric"
+        ],
+        [
+          "TMU / unknown",
+          "Kilometrajul real este necunoscut",
+          "Calculați pentru varianta mai rea și verificați istoricul"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Mile și kilometri"
+    },
+    {
+      "t": "p",
+      "x": "Pentru a converti milele în kilometri, înmulțiți cu 1,609. De exemplu, 60 000 de mile înseamnă aproximativ 96 500 km. La loturile americane sunt mile; la cele canadiene — de obicei kilometri, iar pe site le arătăm pe amândouă. Mai multe despre Canada — [[mașini din Canada|canada-cars]]."
+    },
+    {
+      "t": "h2",
+      "x": "Cum verifici derularea"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Cereți [[istoricul licitațiilor și vânzărilor după VIN|resale-check]]: kilometrajul de la licitațiile și rapoartele anterioare nu trebuie să fie mai mare decât cel actual.",
+        "Comparați uzura interiorului și a pedalelor cu kilometrajul declarat.",
+        "Priviți în poze odometrul: există semne de intervenție?",
+        "Rețineți: după accident odometrul poate să nu funcționeze, iar indicațiile pot fi zero."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Cum influențează kilometrajul prețul"
+    },
+    {
+      "t": "p",
+      "x": "Kilometrajul este unul dintre factorii principali ai prețului, dar nu singurul: luați în calcul dauna, titlul și starea. Citiți toate câmpurile împreună — [[fișa lotului|lot-card-guide]]."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Cum convertesc milele în kilometri?",
+      "a": "Înmulțiți milele cu 1,609. 100 000 de mile ≈ 160 900 km."
+    },
+    {
+      "q": "De ce loturile canadiene au kilometrajul în km?",
+      "a": "În Canada se folosesc kilometrii. Arătăm kilometrii și kilometrajul aproximativ în mile, ca să nu apară confuzii."
+    },
+    {
+      "q": "Pot avea încredere în „Actual”?",
+      "a": "Este un semn bun, dar nu o garanție. Verificați kilometrajul după istoricul licitațiilor și rapoarte."
+    }
+  ],
+  "cta": {
+    "h": "Kilometraj suspect la un lot?",
+    "p": "Trimite-ne linkul sau VIN-ul — verificăm istoricul și kilometrajul după licitațiile anterioare.",
+    "b1": "Trimite lotul pe Telegram",
+    "b2": "Verificare după VIN",
+    "b2slug": "resale-check"
+  },
+  "related": [
+    "resale-check",
+    "lot-card-guide",
+    "canada-cars"
+  ],
+  "slug": "odometer-on-lots",
+  "group": "guides",
+  "date": "2026-12-25"
+}

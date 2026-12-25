@@ -47,13 +47,17 @@ const PAGES = {
   "how-to-buy-from-usa": { ru: "/how-to-buy-from-usa", ro: "/ro/cum-cumperi-din-sua", en: "/en/how-to-buy-from-copart-iaai" },
   "auction-sellers":     { ru: "/auction-sellers", ro: "/ro/vanzatori-licitatii", en: "/en/auction-sellers" },
   "electric-hybrid-from-usa": { ru: "/electric-hybrid-from-usa", ro: "/ro/masini-electrice-din-sua", en: "/en/electric-hybrid-from-usa" },
+  "total-loss-acv":      { ru: "/total-loss-acv", ro: "/ro/dauna-totala-acv", en: "/en/total-loss-acv-explained" },
+  "container-vs-roro":   { ru: "/container-vs-roro", ro: "/ro/container-sau-roro", en: "/en/container-vs-roro-shipping" },
+  "odometer-on-lots":    { ru: "/odometer-on-lots", ro: "/ro/kilometraj-la-licitatii", en: "/en/odometer-on-auction-lots" },
+  "auction-photo-check": { ru: "/auction-photo-check", ro: "/ro/cum-verifici-pozele-lotului", en: "/en/how-to-check-auction-photos" },
   "deal-documents":      { ru: "/deal-documents", ro: "/ro/acte-si-contract", en: "/en/deal-documents" },
   damages:               { ru: "/damages", ro: "/ro/daune-auto", en: "/damages?lang=en", old: true },
   customs:               { ru: "/customs", ro: "/ro/vamuirea-auto", en: "/customs?lang=en", old: true },
   "vin-check":           { ru: "/vin-check", ro: "/ro/verificare-vin", en: "/vin-check?lang=en", old: true },
   blog:                  { ru: "/blog", ro: "/ro/blog", en: "/blog?lang=en", old: true }
 };
-const ORDER = ["repair-guide", "body-panels", "rear-quarter", "frame-rails", "engine-transmission", "airbag", "painting", "car-electronics", "suspension", "car-interior", "how-we-work", "import-cost", "copart-vs-iaai", "lot-card-guide", "title-types", "resale-check", "delivery-stages", "korea-cars", "canada-cars", "deal-documents", "how-bidding-works", "vin-decoder", "run-and-drive", "how-to-buy-from-usa", "auction-sellers", "electric-hybrid-from-usa"];
+const ORDER = ["repair-guide", "body-panels", "rear-quarter", "frame-rails", "engine-transmission", "airbag", "painting", "car-electronics", "suspension", "car-interior", "how-we-work", "import-cost", "copart-vs-iaai", "lot-card-guide", "title-types", "resale-check", "delivery-stages", "korea-cars", "canada-cars", "deal-documents", "how-bidding-works", "vin-decoder", "run-and-drive", "how-to-buy-from-usa", "auction-sellers", "electric-hybrid-from-usa", "total-loss-acv", "container-vs-roro", "odometer-on-lots", "auction-photo-check"];
 const fileOf = (slug, lang) => lang === "ru" ? `${slug}.html` : `${lang}-${PAGES[slug][lang].split("/").pop()}.html`;
 const urlOf = (slug, lang) => SITE + PAGES[slug][lang];
 const hrefOf = (slug, lang) => PAGES[slug][lang];

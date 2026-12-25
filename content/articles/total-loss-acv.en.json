@@ -1,0 +1,131 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "Total loss, ACV and repair estimate: what they mean on a lot | Apex Auto",
+    "description": "What ACV, Estimated Repair Cost and “total loss” mean on a Copart or IAAI lot card, how an insurer decides a car is Salvage, and how to read these figures when buying.",
+    "ogTitle": "Total loss, ACV and repair estimate",
+    "ogDesc": "How an insurer decides a car is Salvage and what ACV and Repair Cost mean on a lot."
+  },
+  "tag": "ACV",
+  "kicker": "Buying and delivery · ACV",
+  "h1": "Total loss, ACV and repair estimate: what they mean on a lot",
+  "lead": "The lot card shows two amounts side by side: ACV and the repair estimate. Comparing them is what produces the Salvage status. We explain how an insurer decides a car is a total loss and how to read the figures without mistaking them for the exact repair price.",
+  "card": {
+    "tag": "ACV",
+    "title": "Total loss, ACV and repair estimate: what they mean on a lot",
+    "text": "What ACV and the repair estimate are, how an insurer declares a total loss and why the figures are a guide, not an exact bill."
+  },
+  "og": {
+    "k": "ACV",
+    "h": "Total loss and ACV",
+    "s": "How an insurer decides a car is Salvage"
+  },
+  "summary": [
+    "**ACV (Actual Cash Value)** — the car’s market value before the damage, as the insurer sees it.",
+    "**Estimated Repair Cost** — a preliminary repair estimate; an estimate, not a bill.",
+    "If repair is “too expensive” relative to ACV, the insurer declares a **total loss** and sells the car at auction.",
+    "The total-loss threshold depends on the state and the insurer — there is no single number.",
+    "ACV and repair figures are a guide, but the real repair may cost differently."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "What ACV is"
+    },
+    {
+      "t": "p",
+      "x": "ACV is the value at which the insurer prices the car just before the accident, taking year, mileage, trim and condition into account. The owner’s compensation and the decision to repair or write off are based on it."
+    },
+    {
+      "t": "h2",
+      "x": "How a car becomes a “total loss”"
+    },
+    {
+      "t": "p",
+      "x": "The insurer compares the expected repair cost with the car’s value. If repair is too expensive relative to ACV, the car is declared a total loss: the owner is compensated and the car goes to auction. The exact threshold is set by state rules and company policy, which is why it can differ for similar cars. The legal status is then recorded on the title — [[title types|title-types]]."
+    },
+    {
+      "t": "h2",
+      "x": "How to read the figures on a lot"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Field",
+        "What it means",
+        "What to keep in mind"
+      ],
+      "rows": [
+        [
+          "ACV",
+          "Estimated market value before the damage",
+          "The insurer’s estimate; the market price in Moldova may differ"
+        ],
+        [
+          "Estimated Repair Cost",
+          "A preliminary repair estimate at US rates",
+          "The real repair can cost less or more; hidden damage is not visible in photos"
+        ],
+        [
+          "Primary / Secondary Damage",
+          "Main and additional damage",
+          "Look at the impact zone and photos — [[how to read the lot card|lot-card-guide]]"
+        ],
+        [
+          "Current bid",
+          "The auction price without fees",
+          "The final price is higher: fees, delivery, customs"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Why the repair estimate is not exact"
+    },
+    {
+      "t": "p",
+      "x": "The appraiser works from US market rates, not your workshop’s prices, and cannot see hidden damage. So do not compare “ACV minus repair”; compare the real turnkey price with the price of a similar car in Moldova and keep a reserve. Damage types and their risks are covered in [[dangerous damage|damages]]."
+    },
+    {
+      "t": "h2",
+      "x": "What to do with these figures"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Compare ACV with sale prices of identical cars — see the [[VIN history|resale-check]].",
+        "Judge the impact zone from the photos and allow a repair reserve.",
+        "Do not treat a low repair-to-ACV ratio as a guarantee of an easy repair."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Is ACV the price I can sell the car for in Moldova?",
+      "a": "No. It is the insurer’s estimate for the US market. The real price in Moldova depends on demand, trim and condition after repair."
+    },
+    {
+      "q": "Does Salvage always mean serious damage?",
+      "a": "No. It is a legal status: the insurer judged repair uneconomic relative to ACV. The real condition shows in the photos and damage type."
+    },
+    {
+      "q": "Why do similar cars have different statuses?",
+      "a": "Because the threshold depends on the state and the insurer, and each car’s ACV and repair cost are different."
+    }
+  ],
+  "cta": {
+    "h": "Not sure how to assess a lot?",
+    "p": "Send the link — we will go through the ACV and damage and calculate the turnkey price.",
+    "b1": "Send the lot on Telegram",
+    "b2": "How to read the lot card",
+    "b2slug": "lot-card-guide"
+  },
+  "related": [
+    "title-types",
+    "lot-card-guide",
+    "resale-check"
+  ],
+  "slug": "total-loss-acv",
+  "group": "guides",
+  "date": "2026-12-25"
+}
