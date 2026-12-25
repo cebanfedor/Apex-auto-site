@@ -410,4 +410,4 @@ CLAUDE.md весил ~1 МБ и съедал ≈250k токенов контек
 - Дальше (идеи): ссылки на статью про VIN с `/vin/<VIN>` и `/vin-check`; IndexNow после деплоя (`node scripts/indexnow.js <url…>`); статьи под запросы «растаможка <модель/мотор>» — только по данным страницы «Растаможка».
 
 ## Ссылки на статью «Как расшифровать VIN» (25.12.2026, Федор)
-Страницы `/vin/<VIN>` (`api/vin-page.js`, строка «Что значат символы в этом VIN? → Как расшифровать VIN-код», RU/RO/EN, перед FAQ, стиль `.vhDecodeV1` в auctions.css v753) и `/vin-check` (+ `/ro/verificare-vin`, `/en/vin-check`) теперь ведут на `/vin-decoder` · `/ro/decodare-vin` · `/en/how-to-decode-vin`.
+Страницы `/vin/<VIN>` и страницы лотов (`api/lot-page.js` SEO-блок — основной вывод, `api/vin-page.js` — запасной; строка «Что значат символы в этом VIN? → Как расшифровать VIN-код», RU/RO/EN, перед FAQ, стиль `.vhDecodeV1` в auctions.css v753) и `/vin-check` (+ `/ro/verificare-vin`, `/en/vin-check`) теперь ведут на `/vin-decoder` · `/ro/decodare-vin` · `/en/how-to-decode-vin`.
