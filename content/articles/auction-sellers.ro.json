@@ -1,0 +1,125 @@
+{
+  "readMin": 5,
+  "meta": {
+    "title": "Cine vinde mașini la Copart și IAAI: asiguratori, rent-a-car, bănci | Apex Auto",
+    "description": "Cine scoate mașinile la licitațiile Copart și IAAI: companii de asigurări, parcuri de închiriere și corporative, bănci și dealeri — ce diferențe există și ce înseamnă pentru cumpărător.",
+    "ogTitle": "Cine vinde mașini la Copart și IAAI",
+    "ogDesc": "Asiguratori, închirieri, bănci, dealeri: cum diferă vânzătorii de loturi."
+  },
+  "tag": "Vânzători",
+  "kicker": "Cumpărare și livrare · Vânzători",
+  "h1": "Cine vinde mașini la Copart și IAAI: asiguratori, închirieri, bănci",
+  "lead": "În fișa lotului există câmpul „Vânzător”, iar el spune despre mașină mai mult decât pare. Proveniența lotului influențează istoricul de întreținere, tipul daunelor și gradul de necunoscut. Explicăm principalele tipuri de vânzători.",
+  "card": {
+    "tag": "Vânzători",
+    "title": "Cine vinde mașini la Copart și IAAI: asiguratori, închirieri, bănci",
+    "text": "Asiguratori, parcuri de închiriere și corporative, bănci și dealeri: ce înseamnă tipul vânzătorului pentru istoricul și starea mașinii."
+  },
+  "og": {
+    "k": "VÂNZĂTORI",
+    "h": "Cine vinde mașini la licitații",
+    "s": "Asiguratori, închirieri, bănci, dealeri"
+  },
+  "summary": [
+    "Marfa principală la Copart și IAAI sunt **mașinile companiilor de asigurări** după accident, furt, grindină sau alt eveniment asigurat.",
+    "Parcurile corporative și de închiriere scot mașinile după perioada de exploatare — de obicei cu întreținere regulată.",
+    "Băncile și companiile de leasing vând mașinile recuperate; despre întreținere se știe mai puțin.",
+    "Dealerii și persoanele private lichidează mașini care nu s-au vândut pe canalele lor.",
+    "Tipul vânzătorului este un indiciu, nu o garanție: verificați pozele, [[istoricul după VIN|resale-check]] și tipul titlului."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Principalele tipuri de vânzători"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Vânzător",
+        "Ce vinde de obicei",
+        "Ce înseamnă pentru cumpărător"
+      ],
+      "rows": [
+        [
+          "Companie de asigurări",
+          "Mașini după accident, furt, grindină, inundație etc.",
+          "Sursa principală de loturi; contează ce daună e și ce titlu are"
+        ],
+        [
+          "Închirieri și parcuri corporative",
+          "Mașini la final de exploatare",
+          "Adesea întreținere regulată, dar kilometraj mare și urme de folosire intensă"
+        ],
+        [
+          "Bancă / leasing",
+          "Mașini recuperate după credit sau leasing",
+          "Starea și întreținerea sunt necunoscute; e nevoie de o analiză atentă a pozelor"
+        ],
+        [
+          "Dealer",
+          "Mașini nevândute, adesea cu kilometraj",
+          "Pot fi și mașini greu vandabile; verificați istoricul și motivul vânzării"
+        ],
+        [
+          "Persoană privată / altele",
+          "Diverse mașini",
+          "De regulă mai puține informații; contează pozele și istoricul după VIN"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "De ce vânzătorul influențează prețul"
+    },
+    {
+      "t": "p",
+      "x": "Prețul la licitație nu depinde doar de model și daună: cumpărătorii includ riscul. Loturile de la asiguratori cu un accident clar se evaluează mai exact decât loturile „gri”, fără întreținere. Despre evaluarea unui lot — în [[fișa lotului|lot-card-guide]]."
+    },
+    {
+      "t": "h2",
+      "x": "La ce te uiți, pe lângă vânzător"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "**Tipul titlului și daunele:** [[tipuri de titlu|title-types]].",
+        "**Kilometrajul și cheile:** la închirieri kilometrajul e mai mare, dar îngrijirea e adesea mai bună.",
+        "**Istoricul după VIN:** dacă mașina a mai fost scoasă la vânzare — [[verificarea după VIN|resale-check]].",
+        "**Platforma:** [[Copart sau IAAI|copart-vs-iaai]] — au vânzători și reguli diferite."
+      ]
+    },
+    {
+      "t": "p",
+      "x": "Afișăm vânzătorul în fișa lotului și în vitrinele catalogului — ca să vedeți imediat proveniența mașinii."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Sunt mai bune loturile de la asiguratori decât cele de la dealeri?",
+      "a": "Nu neapărat. La asiguratori se știe cauza daunei, dar mașina poate fi mai avariată. Un lot se evaluează după poze, istoric și preț, nu după tipul vânzătorului."
+    },
+    {
+      "q": "Unde văd vânzătorul unui lot?",
+      "a": "În fișa lotului de pe site există câmpul „Vânzător”. La licitație el este indicat și în descrierea lotului."
+    },
+    {
+      "q": "Sunt bune mașinile de la închirieri?",
+      "a": "Pot fi avantajoase datorită întreținerii regulate, dar au kilometraj mare; verificați kilometrajul și starea după poze."
+    }
+  ],
+  "cta": {
+    "h": "Nu știi cât de sigur este un lot?",
+    "p": "Trimite-ne linkul — evaluăm vânzătorul, daunele și istoricul și îți spunem dacă merită.",
+    "b1": "Trimite lotul pe Telegram",
+    "b2": "Cum citești fișa lotului",
+    "b2slug": "lot-card-guide"
+  },
+  "related": [
+    "lot-card-guide",
+    "copart-vs-iaai",
+    "resale-check"
+  ],
+  "slug": "auction-sellers",
+  "group": "guides",
+  "date": "2026-12-25"
+}

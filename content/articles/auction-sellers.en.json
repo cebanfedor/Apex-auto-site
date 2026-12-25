@@ -1,0 +1,125 @@
+{
+  "readMin": 5,
+  "meta": {
+    "title": "Who sells cars at Copart and IAAI: insurers, rental fleets, banks | Apex Auto",
+    "description": "Who lists cars at Copart and IAAI auctions: insurance companies, rental and corporate fleets, banks and dealers — how the sellers differ and what it means for a buyer.",
+    "ogTitle": "Who sells cars at Copart and IAAI",
+    "ogDesc": "Insurers, rental fleets, banks, dealers: how lot sellers differ."
+  },
+  "tag": "Sellers",
+  "kicker": "Buying and delivery · Sellers",
+  "h1": "Who sells cars at Copart and IAAI: insurers, rental fleets, banks",
+  "lead": "The lot card has a “Seller” field, and it tells you more about the car than it seems. Where a lot comes from affects its maintenance history, damage type and the level of the unknown. We go through the main kinds of sellers.",
+  "card": {
+    "tag": "Sellers",
+    "title": "Who sells cars at Copart and IAAI: insurers, rental fleets, banks",
+    "text": "Insurers, rental and corporate fleets, banks and dealers: what the seller type means for a car’s history and condition."
+  },
+  "og": {
+    "k": "SELLERS",
+    "h": "Who sells cars at auction",
+    "s": "Insurers, rental fleets, banks, dealers"
+  },
+  "summary": [
+    "The main stock at Copart and IAAI is **insurance company cars** after a crash, theft, hail or another insured event.",
+    "Corporate and rental fleets list cars at the end of their service life — usually with regular maintenance.",
+    "Banks and leasing companies sell repossessed cars; less is known about their upkeep.",
+    "Dealers and private sellers clear cars that did not sell through their own channels.",
+    "The seller type is a hint, not a guarantee: check the photos, the [[VIN history|resale-check]] and the title type."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "The main kinds of sellers"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Seller",
+        "What they usually sell",
+        "What it means for a buyer"
+      ],
+      "rows": [
+        [
+          "Insurance company",
+          "Cars after a crash, theft, hail, flood and so on",
+          "The main source of lots; what matters is the exact damage and title"
+        ],
+        [
+          "Rental and corporate fleets",
+          "Cars at the end of service",
+          "Often regularly maintained, but high mileage and signs of heavy use"
+        ],
+        [
+          "Bank / leasing",
+          "Cars recovered after a loan or lease",
+          "Condition and upkeep are unknown; study the photos carefully"
+        ],
+        [
+          "Dealer",
+          "Unsold cars, often with mileage",
+          "Some are hard-to-sell cars; check the history and why it is being sold"
+        ],
+        [
+          "Private seller / other",
+          "Various cars",
+          "Usually less information; the photos and VIN history matter more"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Why the seller affects the price"
+    },
+    {
+      "t": "p",
+      "x": "The auction price depends on more than the model and damage: buyers price in risk. Insurer lots with a clear accident are valued more accurately than “grey” lots with no service history. On evaluating a lot, see the [[lot card|lot-card-guide]]."
+    },
+    {
+      "t": "h2",
+      "x": "What to look at besides the seller"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "**Title type and damage:** [[title types|title-types]].",
+        "**Mileage and keys:** rental cars have higher mileage but often better care.",
+        "**VIN history:** whether the car was listed before — [[VIN check|resale-check]].",
+        "**The auction:** [[Copart or IAAI|copart-vs-iaai]] — they have different sellers and rules."
+      ]
+    },
+    {
+      "t": "p",
+      "x": "We show the seller on the lot card and in the catalogue showcases, so you can see the car’s origin at once."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Are insurer lots better than dealer lots?",
+      "a": "Not necessarily. With insurers the cause of damage is known, but the car may be more badly damaged. Judge a lot by its photos, history and price, not the seller type."
+    },
+    {
+      "q": "Where can I see a lot’s seller?",
+      "a": "The lot card on our site has a “Seller” field. At the auction it is also shown in the lot description."
+    },
+    {
+      "q": "Are ex-rental cars a good choice?",
+      "a": "They can be, thanks to regular maintenance, but mileage is high; check the mileage and the condition in the photos."
+    }
+  ],
+  "cta": {
+    "h": "Not sure how reliable a lot is?",
+    "p": "Send the link — we will assess the seller, damage and history and tell you whether it is worth it.",
+    "b1": "Send the lot on Telegram",
+    "b2": "How to read the lot card",
+    "b2slug": "lot-card-guide"
+  },
+  "related": [
+    "lot-card-guide",
+    "copart-vs-iaai",
+    "resale-check"
+  ],
+  "slug": "auction-sellers",
+  "group": "guides",
+  "date": "2026-12-25"
+}

@@ -1,0 +1,122 @@
+{
+  "readMin": 7,
+  "meta": {
+    "title": "How to buy a car from Copart and IAAI in Moldova: step by step | Apex Auto",
+    "description": "A step-by-step guide to buying a car at Copart and IAAI auctions from Moldova — from picking a lot and calculating the price to bidding, payment, delivery and receiving the car.",
+    "ogTitle": "How to buy a car from Copart and IAAI in Moldova",
+    "ogDesc": "Picking a lot, calculating, bidding, paying, delivery and receiving — step by step."
+  },
+  "tag": "Guide",
+  "kicker": "Buying and delivery · Step by step",
+  "h1": "How to buy a car from Copart and IAAI in Moldova: step by step",
+  "lead": "You can buy a car at a US auction from Moldova through an intermediary: they bid, pay for the lot and organise delivery. We walk through the whole route from choosing a lot to receiving the car, and where people most often go wrong.",
+  "card": {
+    "tag": "Guide",
+    "title": "How to buy a car from Copart and IAAI in Moldova: step by step",
+    "text": "The steps of buying at Copart and IAAI: choosing and checking a lot, the turnkey calculation, bidding, payment, delivery to Moldova and receiving the car."
+  },
+  "og": {
+    "k": "GUIDE",
+    "h": "How to buy a car at auction",
+    "s": "Step by step: from lot to delivery"
+  },
+  "summary": [
+    "Buying usually goes through an intermediary: they bid, pay for the lot and organise delivery.",
+    "First you **choose and check the lot** (photos, damage, title, VIN history), then work out the turnkey price.",
+    "The maximum bid is set **in advance** — once bidding ends the price is already fixed.",
+    "After you win come payment, pickup from the yard, the port, the sea leg, customs and receiving the car in Moldova.",
+    "Detailed terms are in the contract; before the deal read the [[deal documents|deal-documents]]."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Step 1. Choose a lot"
+    },
+    {
+      "t": "p",
+      "x": "Open the [[lot catalogue|auctions]], set make, year and budget. On the lot card look at the photos, damage type, title, mileage, keys and status — [[how to read the card|lot-card-guide]]. Do not go by a low bid alone: it is not the final price."
+    },
+    {
+      "t": "h2",
+      "x": "Step 2. Check the history"
+    },
+    {
+      "t": "p",
+      "x": "Check the VIN: was the car listed before, at what price and in what condition — [[VIN check|resale-check]]. The document type and its risks are covered in [[title types|title-types]]."
+    },
+    {
+      "t": "h2",
+      "x": "Step 3. Work out the turnkey price"
+    },
+    {
+      "t": "p",
+      "x": "On top of the bid come auction fees, delivery across the USA, the sea leg, customs and the intermediary’s fee — the calculator shows them all at once. Set your maximum: the price above which the lot is no longer worth it. What the cost consists of is covered in [[import cost|import-cost]]."
+    },
+    {
+      "t": "h2",
+      "x": "Step 4. Bidding"
+    },
+    {
+      "t": "p",
+      "x": "The bid is placed up to the maximum you set. Modes and bids are explained in [[how auctions work|how-bidding-works]]. If you are outbid, the lot goes to another buyer, and that is fine: there is always another one at auction."
+    },
+    {
+      "t": "h2",
+      "x": "Step 5. Payment and pickup"
+    },
+    {
+      "t": "p",
+      "x": "After you win, the auction issues an invoice that must be paid on time; then the car is taken from the yard to the port. Payment terms and order are fixed in the contract — read the [[deal documents|deal-documents]]."
+    },
+    {
+      "t": "h2",
+      "x": "Step 6. Sea, customs, receiving"
+    },
+    {
+      "t": "p",
+      "x": "The car is loaded into a container or onto a vessel, delivered to the destination port and then on to Moldova. The stages are described in [[delivery stages|delivery-stages]], and the status by VIN can be followed on the [[tracking|tracking]] page."
+    },
+    {
+      "t": "h2",
+      "x": "Common mistakes"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Going by the bid instead of the turnkey price.",
+        "Not checking the VIN history and the title.",
+        "Not allowing for repair when the lot is not Run and Drive.",
+        "Changing the maximum on auction day on impulse."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Can I buy directly on Copart and IAAI?",
+      "a": "Bidding usually requires registration and the platform’s admission terms; many buyers in Moldova work through an intermediary who handles the bids, payment and logistics."
+    },
+    {
+      "q": "How long does delivery take?",
+      "a": "It depends on the port, route and shipping line load; the approximate stages are described under [[delivery|delivery-stages]], and the status of each car is visible in tracking."
+    },
+    {
+      "q": "How much does it all cost together?",
+      "a": "The turnkey price is made up of the bid, fees, delivery and customs. The exact figure for a lot is shown by the calculator on the lot page."
+    }
+  ],
+  "cta": {
+    "h": "Want us to go through a specific lot?",
+    "p": "Send the link — we will calculate the turnkey price, check the history and suggest a maximum bid.",
+    "b1": "Send the lot on Telegram",
+    "b2": "How we work",
+    "b2slug": "how-we-work"
+  },
+  "related": [
+    "how-we-work",
+    "deal-documents",
+    "delivery-stages"
+  ],
+  "slug": "how-to-buy-from-usa",
+  "group": "guides",
+  "date": "2026-12-25"
+}

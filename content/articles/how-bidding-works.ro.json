@@ -1,0 +1,135 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "Cum se desfășoară licitațiile Copart și IAAI: Live, Timed, Buy It Now | Apex Auto",
+    "description": "Cum funcționează licitațiile Copart și IAAI: licitații live și Timed, oferta anticipată, oferta maximă, Buy It Now și rezerva vânzătorului — pe înțelesul tuturor.",
+    "ogTitle": "Cum se desfășoară licitațiile Copart și IAAI",
+    "ogDesc": "Live, Timed, Pre-bid, Buy It Now: ce înseamnă și cum eviți să plătești prea mult."
+  },
+  "tag": "Licitații",
+  "kicker": "Cumpărare și livrare · Licitații",
+  "h1": "Cum se desfășoară licitațiile Copart și IAAI: Live, Timed, Buy It Now",
+  "lead": "Licitațiile de asigurări Copart și IAAI se desfășoară online, iar un lot poate avea mai multe moduri de cumpărare. Explicăm diferențele, ce este oferta maximă și de ce prețul final este mai mare decât oferta.",
+  "card": {
+    "tag": "Licitații",
+    "title": "Cum se desfășoară licitațiile Copart și IAAI: Live, Timed, Buy It Now",
+    "text": "Licitații live, Timed, ofertă anticipată, Buy It Now și rezerva vânzătorului — ce înseamnă fiecare mod și cum eviți să plătești prea mult."
+  },
+  "og": {
+    "k": "LICITAȚII",
+    "h": "Cum se desfășoară licitațiile",
+    "s": "Live, Timed, Pre-bid și Buy It Now"
+  },
+  "summary": [
+    "**Live** — licitație în timp real: ofertele cresc pe parcurs, iar lotul revine celui care oferă cel mai mult.",
+    "**Timed** — ofertele se primesc pe durata indicată pe lot; câștigătorul se stabilește la final.",
+    "**Pre-bid** — ofertă înainte de începerea licitației: stabiliți un maxim, iar sistemul urcă oferta până la el.",
+    "**Buy It Now** — preț de cumpărare imediată: dacă vânzătorul îl oferă, puteți lua lotul fără licitație.",
+    "La ofertă se adaugă taxele licitației, transportul și vămuirea — orientați-vă după prețul „la cheie”, nu după ofertă."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Modurile de licitație"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Mod",
+        "Cum funcționează",
+        "La ce să fiți atenți"
+      ],
+      "rows": [
+        [
+          "Live (în timp real)",
+          "Lotul este scos la ora stabilită, iar participanții măresc ofertele în timp real",
+          "Deciziile se iau în secunde; lotul poate depăși maximul dumneavoastră"
+        ],
+        [
+          "Timed (cu cronometru)",
+          "Ofertele se primesc până la expirarea cronometrului indicat pe lot",
+          "Rezultatul se știe abia la final; verificați data și ora de încheiere de pe lot"
+        ],
+        [
+          "Pre-bid (înainte de licitație)",
+          "Ofertă lăsată din timp, înainte de licitația Live",
+          "Maximul dumneavoastră este luat în calcul automat; poate fi depășit în timpul licitației"
+        ],
+        [
+          "Buy It Now",
+          "Preț fix de cumpărare, dacă este afișat pe lot",
+          "Nu toate loturile îl au; prețul îl stabilește vânzătorul"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Oferta maximă: cum eviți să plătești prea mult"
+    },
+    {
+      "t": "p",
+      "x": "Sistemul vă mărește oferta pe trepte, exact cât este necesar ca să nu fiți depășit, dar nu peste maximul indicat de dumneavoastră. De aceea plafonul merită calculat din timp: din prețul dorit „la cheie” scădeți taxele, transportul și vămuirea și obțineți maximul peste care achiziția nu mai are sens. Cum se calculează drumul este descris în [[ghidul de livrare|guide]], iar prețul final îl arată calculatorul de pe prima pagină și pagina fiecărui lot."
+    },
+    {
+      "t": "h2",
+      "x": "Rezerva vânzătorului și „nevândut”"
+    },
+    {
+      "t": "p",
+      "x": "La unele loturi vânzătorul stabilește un preț minim — rezerva. Dacă licitația se încheie sub rezervă, lotul poate rămâne nevândut sau poate merge la negociere cu vânzătorul. Un lot poate fi scos și din nou la vânzare, de aceea verificați [[istoricul după VIN|resale-check]], nu doar numărul curent al lotului."
+    },
+    {
+      "t": "h2",
+      "x": "Din ce se compune prețul după câștig"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "**Oferta** — prețul de adjudecare.",
+        "**Taxele licitației** — depind de platformă și de preț, vezi [[taxele licitațiilor|auction-fees]].",
+        "**Transport** în SUA sau Canada până în port, transport maritim și vămuire — [[cum se calculează|import-cost]]."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Sfaturi practice"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Nu măriți maximul „la emoții” în ziua licitației — stabiliți plafonul din timp.",
+        "Comparați cu prețurile de vânzare ale unor mașini similare din arhiva licitațiilor.",
+        "O ofertă mică cu o zi înainte nu este prețul final: ofertele principale vin adesea în ultimele minute."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Ce este oferta maximă?",
+      "a": "Este suma limită până la care sistemul vă urcă oferta în locul dumneavoastră. Dacă ceilalți nu oferă mai mult, veți plăti mai puțin decât maximul."
+    },
+    {
+      "q": "Pot câștiga un lot mai ieftin decât prețul Buy It Now?",
+      "a": "Da, dacă licitația se încheie sub acest preț și lotul trece de rezerva vânzătorului. Dar dacă prețul de cumpărare este rezonabil, uneori e mai avantajos să luați lotul imediat."
+    },
+    {
+      "q": "Cine licitează — eu sau voi?",
+      "a": "Putem licita în numele dumneavoastră, în limita unui maxim stabilit în prealabil. Condițiile sunt în [[contract și acte|deal-documents]]."
+    }
+  ],
+  "cta": {
+    "h": "Vreți să licităm noi pentru dumneavoastră?",
+    "p": "Trimiteți-ne linkul lotului și bugetul maxim — calculăm prețul la cheie și vă sugerăm un plafon rezonabil.",
+    "b1": "Trimite lotul pe Telegram",
+    "b2": "Taxele licitațiilor",
+    "b2slug": "auction-fees"
+  },
+  "related": [
+    "lot-card-guide",
+    "copart-vs-iaai",
+    "resale-check"
+  ],
+  "slug": "how-bidding-works",
+  "group": "guides",
+  "date": "2026-12-25"
+}

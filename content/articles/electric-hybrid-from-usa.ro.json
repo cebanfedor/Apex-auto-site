@@ -1,0 +1,141 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "Mașini electrice și hibride de la licitațiile din SUA: la ce te uiți | Apex Auto",
+    "description": "Ce trebuie să știi când cumperi o mașină electrică sau hibridă de la licitațiile din SUA: bateria de înaltă tensiune, daunele, mufa de încărcare, garanția, software-ul și calculul la cheie.",
+    "ogTitle": "Mașini electrice și hibride de la licitațiile din SUA",
+    "ogDesc": "Baterie, mufă de încărcare, daune și garanție: la ce te uiți într-un lot."
+  },
+  "tag": "Electrice",
+  "kicker": "Cumpărare și livrare · Electrice și hibride",
+  "h1": "Mașini electrice și hibride de la licitațiile din SUA: la ce te uiți",
+  "lead": "Mașinile electrice și hibride reprezintă o parte vizibilă din loturile licitațiilor americane și costă mult mai puțin decât cele în stare bună. Dar au riscuri proprii: bateria, mufa de încărcare, software-ul. Explicăm ce verifici înainte de ofertă.",
+  "card": {
+    "tag": "Electrice",
+    "title": "Mașini electrice și hibride de la licitațiile din SUA: la ce te uiți",
+    "text": "Principalele riscuri și verificări la cumpărarea unei mașini electrice sau hibride de la licitațiile din SUA: baterie, încărcare, daune, garanție."
+  },
+  "og": {
+    "k": "ELECTRICE ȘI HIBRIDE",
+    "h": "Electrice și hibride de la licitațiile din SUA",
+    "s": "Baterie, încărcare, daune"
+  },
+  "summary": [
+    "Riscul principal este **bateria de înaltă tensiune** și electronica de putere: o avarie în partea de jos sau laterală poate face reparația scumpă.",
+    "Mufele de încărcare de pe piața americană diferă de cele europene — poate fi nevoie de adaptor sau adaptare; clarificați din timp.",
+    "La pozele lotului urmăriți **podeaua, pragurile și zona bateriei**, nu doar capota și bara.",
+    "Garanția producătorului pentru o mașină din SUA, de regulă, nu se aplică în Europa; service-ul este o chestiune aparte.",
+    "Vămuirea mașinilor electrice și hibride se calculează după reguli separate — vedeți [[calculatorul la cheie|import-cost]] și pagina „Vămuire”."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Prin ce diferă electricele și hibridele la licitație"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Întrebare",
+        "Ce verifici",
+        "De ce contează"
+      ],
+      "rows": [
+        [
+          "Bateria de înaltă tensiune",
+          "Daune la podea, praguri, zona bateriei în poze; mențiuni în descriere",
+          "Repararea sau înlocuirea bateriei poate costa cât o parte importantă din mașină"
+        ],
+        [
+          "Mufa de încărcare",
+          "Tipul mufei de pe piața SUA și posibilitatea de a o folosi în Moldova",
+          "Standardele americane diferă de cele europene; e nevoie de adaptor sau altă soluție de încărcare"
+        ],
+        [
+          "Software-ul",
+          "Legătura cu contul, actualizări, acces la aplicație",
+          "La unele modele funcțiile și actualizările depind de regiune și cont"
+        ],
+        [
+          "Garanție și service",
+          "Ce service lucrează cu astfel de mașini în orașul dumneavoastră",
+          "Garanția din SUA în Moldova de regulă nu se aplică"
+        ],
+        [
+          "Daune",
+          "Tipul și zona impactului, statusul Run and Drive",
+          "Partea electrică poate ascunde daune invizibile în poze"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "La ce te uiți în fișa lotului"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Poze **de jos** și laterale: prag, podea, protecția bateriei.",
+        "Tipul și zona daunei — [[ce daune sunt periculoase|damages]].",
+        "Statusul lotului — [[Run and Drive și alte mențiuni|run-and-drive]].",
+        "Tipul titlului — [[ce înseamnă Salvage și Rebuilt|title-types]]."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Hibrid și plug-in: care e diferența"
+    },
+    {
+      "t": "p",
+      "x": "Hibridul obișnuit se încarcă de la motor și prin recuperare, plug-in-ul și de la priză. Plug-in-ul are baterie mai mare și mai multe nuanțe la reparație și vămuire. În fișa lotului și în calculator tipul de propulsie este indicat, iar calculul se bazează pe el."
+    },
+    {
+      "t": "h2",
+      "x": "Ce facem cu încărcarea"
+    },
+    {
+      "t": "p",
+      "x": "Tipul mufei și puterea de încărcare depind de piața pentru care a fost făcută mașina. Înainte de cumpărare clarificați ce soluție de încărcare vă trebuie și includeți-o în buget. Dacă aveți dubii — scrieți-ne, vă spunem pentru modelul concret."
+    },
+    {
+      "t": "h2",
+      "x": "Când e mai bine să renunți"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Daune serioase în zona bateriei sau a podelei.",
+        "Semne de inundație: la electrice este deosebit de periculoasă.",
+        "Loturi cu istoric neclar și fără un preț clar al reparației."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Este avantajos să aduci o mașină electrică de la licitație?",
+      "a": "Uneori da: la licitație sunt mult mai ieftine. Dar avantajul depinde de daună, de prețul reparației și de vămuire — urmăriți calculul final „la cheie”."
+    },
+    {
+      "q": "Pot încărca o mașină electrică americană în Moldova?",
+      "a": "De regulă da, dar e nevoie de un adaptor sau o soluție de încărcare potrivită: mufele și standardele pieței SUA diferă de cele europene. Clarificați din timp pentru modelul concret."
+    },
+    {
+      "q": "Tipul de propulsie influențează vămuirea?",
+      "a": "Da, pentru electrice și hibride regulile de calcul sunt diferite. Le includem în calculator; detalii — pe pagina „Vămuire”."
+    }
+  ],
+  "cta": {
+    "h": "Ai ochit o mașină electrică sau hibridă?",
+    "p": "Trimite-ne linkul lotului — analizăm daunele, bateria și calculăm prețul la cheie.",
+    "b1": "Trimite lotul pe Telegram",
+    "b2": "Daune periculoase",
+    "b2slug": "damages"
+  },
+  "related": [
+    "import-cost",
+    "lot-card-guide",
+    "title-types"
+  ],
+  "slug": "electric-hybrid-from-usa",
+  "group": "guides",
+  "date": "2026-12-25"
+}

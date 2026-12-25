@@ -1,0 +1,141 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "Electric and hybrid cars from US auctions: what to check | Apex Auto",
+    "description": "What to know when buying an electric or hybrid car at a US auction: the high-voltage battery, damage, the charging connector, warranty, software and the turnkey calculation.",
+    "ogTitle": "Electric and hybrid cars from US auctions",
+    "ogDesc": "Battery, charging connector, damage and warranty: what to check on a lot."
+  },
+  "tag": "Electric",
+  "kicker": "Buying and delivery · Electric and hybrid",
+  "h1": "Electric and hybrid cars from US auctions: what to check",
+  "lead": "Electric and hybrid cars make up a noticeable share of lots at US auctions and sell for much less than sound equivalents. But they carry their own risks: the battery, the charging connector and the software. We go through what to check before bidding.",
+  "card": {
+    "tag": "Electric",
+    "title": "Electric and hybrid cars from US auctions: what to check",
+    "text": "The main risks and checks when buying an electric or hybrid car at a US auction: battery, charging, damage, warranty."
+  },
+  "og": {
+    "k": "ELECTRIC & HYBRID",
+    "h": "Electric and hybrid cars from US auctions",
+    "s": "Battery, charging, damage"
+  },
+  "summary": [
+    "The main risk is the **high-voltage battery** and power electronics: damage underneath or at the side can make repair expensive.",
+    "US-market charging connectors differ from European ones — an adapter or modification may be needed; clarify in advance.",
+    "On the lot photos look at the **floor, sills and battery area**, not only the bonnet and bumper.",
+    "A manufacturer warranty on a US car generally does not apply in Europe; servicing is a separate question.",
+    "Customs on electric and hybrid cars is calculated under separate rules — see the [[turnkey calculator|import-cost]] and the Customs page."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "How electric and hybrid cars differ at auction"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Question",
+        "What to check",
+        "Why it matters"
+      ],
+      "rows": [
+        [
+          "High-voltage battery",
+          "Damage to the floor, sills and battery area in the photos; notes in the description",
+          "Repairing or replacing a battery can cost a large share of the car’s value"
+        ],
+        [
+          "Charging connector",
+          "The connector type on the US market and whether it can be used in Moldova",
+          "US standards differ from European ones; you need an adapter or another charging solution"
+        ],
+        [
+          "Software",
+          "Account binding, updates, app access",
+          "On some models features and updates depend on region and account"
+        ],
+        [
+          "Warranty and service",
+          "Which workshop handles such cars in your city",
+          "A US warranty usually does not apply in Moldova"
+        ],
+        [
+          "Damage",
+          "Type and zone of the impact, Run and Drive status",
+          "The electrical side can hide damage that is invisible in photos"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "What to look at on the lot card"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Photos **from underneath** and the sides: sill, floor, battery guard.",
+        "Damage type and zone — [[which damage is dangerous|damages]].",
+        "Lot status — [[Run and Drive and other labels|run-and-drive]].",
+        "Title type — [[what Salvage and Rebuilt mean|title-types]]."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Hybrid vs plug-in: what is the difference"
+    },
+    {
+      "t": "p",
+      "x": "An ordinary hybrid charges from the engine and regeneration; a plug-in hybrid also charges from a socket. A plug-in has a bigger battery and more nuances in repair and customs. The lot card and the calculator show the drive type, and the calculation is built on it."
+    },
+    {
+      "t": "h2",
+      "x": "What about charging"
+    },
+    {
+      "t": "p",
+      "x": "The connector type and charging power depend on the market the car was built for. Before buying, work out which charging solution you need and put it in your budget. If in doubt, write to us and we will advise on the specific model."
+    },
+    {
+      "t": "h2",
+      "x": "When to walk away"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Serious damage to the battery area or the floor.",
+        "Signs of flooding: it is especially dangerous on electric cars.",
+        "Lots with an unclear history and no clear repair price."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Is it worth importing an electric car from auction?",
+      "a": "Sometimes: at auction they are much cheaper. But the benefit depends on the damage, the repair price and customs — look at the final turnkey calculation."
+    },
+    {
+      "q": "Can I charge a US electric car in Moldova?",
+      "a": "Usually yes, but you will need a suitable adapter or charging solution: US connectors and standards differ from European ones. Check in advance for the specific model."
+    },
+    {
+      "q": "Does the drive type affect customs?",
+      "a": "Yes, the calculation rules differ for electric and hybrid cars. We build this into the calculator; details are on the Customs page."
+    }
+  ],
+  "cta": {
+    "h": "Spotted an electric or hybrid car?",
+    "p": "Send us the lot link — we will look at the damage and battery and calculate the turnkey price.",
+    "b1": "Send the lot on Telegram",
+    "b2": "Dangerous damage",
+    "b2slug": "damages"
+  },
+  "related": [
+    "import-cost",
+    "lot-card-guide",
+    "title-types"
+  ],
+  "slug": "electric-hybrid-from-usa",
+  "group": "guides",
+  "date": "2026-12-25"
+}

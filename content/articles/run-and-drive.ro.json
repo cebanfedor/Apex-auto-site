@@ -1,0 +1,124 @@
+{
+  "readMin": 5,
+  "meta": {
+    "title": "Run and Drive, Starts, Stationary: ce înseamnă mențiunile de pe lot | Apex Auto",
+    "description": "Ce înseamnă mențiunile Run and Drive, Starts, Stationary și „chei da/nu” în fișa unui lot Copart și IAAI și cât te poți baza pe ele la cumpărare.",
+    "ogTitle": "Run and Drive și Starts: ce înseamnă mențiunile lotului",
+    "ogDesc": "Cum citești mențiunile despre starea de mers și chei din fișa lotului."
+  },
+  "tag": "Lot",
+  "kicker": "Cumpărare și livrare · Starea lotului",
+  "h1": "Run and Drive, Starts, Stationary: ce înseamnă mențiunile de pe lot",
+  "lead": "În fișa unui lot Copart sau IAAI, lângă poze, apare o scurtă mențiune despre dacă mașina pornește și se deplasează. Aceste cuvinte influențează mult prețul și așteptările, de aceea e important să știi ce se ascunde în spatele lor — și ce nu garantează.",
+  "card": {
+    "tag": "Lot",
+    "title": "Run and Drive, Starts, Stationary: ce înseamnă mențiunile de pe lot",
+    "text": "Ce înseamnă Run and Drive, Starts și Stationary, cum le interpretezi și de ce nu sunt o garanție a stării mașinii."
+  },
+  "og": {
+    "k": "STAREA LOTULUI",
+    "h": "Run and Drive, Starts, Stationary",
+    "s": "Ce înseamnă mențiunile din fișa lotului"
+  },
+  "summary": [
+    "**Run and Drive** — platforma a notat că mașina a pornit și s-a deplasat pe loc.",
+    "**Starts** — motorul pornește, dar nu există mențiune despre deplasare.",
+    "**Stationary** — mașina nu pornește sau nu se deplasează; riscul este mai mare, iar prețul de obicei mai mic.",
+    "Formulările diferă între Copart și IAAI — orientați-vă după descrierea de pe lot.",
+    "Mențiunea este o observație la momentul verificării, **nu o garanție** a stării motorului, cutiei sau trenului de rulare."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Mențiunile principale"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Mențiune",
+        "Cum o înțelegi",
+        "Ce înseamnă pentru cumpărător"
+      ],
+      "rows": [
+        [
+          "Run and Drive",
+          "Mașina a fost pornită și s-a deplasat singură pe platformă",
+          "Semn bun, dar nu garantează lipsa defecțiunilor ascunse"
+        ],
+        [
+          "Starts / Engine Starts",
+          "Motorul pornește, nu se spune nimic despre deplasare",
+          "Atenție: cutia sau trenul de rulare pot fi avariate"
+        ],
+        [
+          "Stationary / Does not start",
+          "Mașina nu pornește sau nu se poate deplasa",
+          "Risc mai mare; includeți reparația și evacuarea, prețul e de obicei mai mic"
+        ],
+        [
+          "Keys: Yes / No",
+          "Dacă platforma are cheile",
+          "Fără chei mașina poate fi adusă, dar înlocuirea cheilor și a electronicii costă în plus"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "De ce mențiunea nu este o garanție"
+    },
+    {
+      "t": "p",
+      "x": "Verificarea de la platformă este scurtă: mașina este pornită și parcurge o distanță mică. Ea nu descoperă uzura motorului, problemele cutiei, avariile ascunse după impact sau erorile de electronică. De aceea statusul se citește împreună cu tipul daunei — [[cum citești fișa lotului|lot-card-guide]] — și cu [[daunele periculoase|damages]]."
+    },
+    {
+      "t": "h2",
+      "x": "Cum influențează statusul prețul"
+    },
+    {
+      "t": "p",
+      "x": "Run and Drive se vinde de obicei mai scump la licitație: cumpărătorul are mai puține necunoscute. Stationary se vinde mai ieftin, dar avantajul este real doar dacă reparația și logistica sunt calculate din timp. Costul complet „la cheie” îl arată calculatorul de pe pagina lotului."
+    },
+    {
+      "t": "h2",
+      "x": "Ce faci înainte de ofertă"
+    },
+    {
+      "t": "ol",
+      "x": [
+        "Deschideți toate pozele lotului și găsiți zona avariată.",
+        "Comparați statusul cu tipul daunei: impact frontal și Run and Drive — normal; „cadru” și Run and Drive — motiv de prudență.",
+        "Verificați [[istoricul după VIN|resale-check]] — dacă mașina a mai fost vândută și în ce stare.",
+        "Includeți în buget reparația, dacă statusul nu este Run and Drive."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Run and Drive înseamnă că mașina poate fi condusă imediat?",
+      "a": "Nu. Este o mențiune că mașina a pornit și s-a deplasat pe platformă. După un accident, aproape întotdeauna e nevoie de reparații."
+    },
+    {
+      "q": "Sunt avantajoase loturile Stationary?",
+      "a": "Uneori da — sunt mai ieftine —, dar riscul e mai mare. Luați-le doar dacă cauza este clară, iar reparația și evacuarea sunt calculate."
+    },
+    {
+      "q": "Lipsa cheilor afectează importul?",
+      "a": "Importul e posibil, dar înlocuirea cheilor și a electronicii înseamnă cheltuieli în plus. Includeți-le din timp."
+    }
+  ],
+  "cta": {
+    "h": "Nu ești sigur ce lot ai în față?",
+    "p": "Trimite-ne linkul lotului — analizăm pozele, statusul și daunele și îți spunem dacă merită să licitezi.",
+    "b1": "Trimite lotul pe Telegram",
+    "b2": "Cum citești fișa lotului",
+    "b2slug": "lot-card-guide"
+  },
+  "related": [
+    "lot-card-guide",
+    "title-types",
+    "resale-check"
+  ],
+  "slug": "run-and-drive",
+  "group": "guides",
+  "date": "2026-12-25"
+}

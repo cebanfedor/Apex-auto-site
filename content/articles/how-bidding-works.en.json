@@ -1,0 +1,135 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "How Copart and IAAI auctions work: Live, Timed, Buy It Now | Apex Auto",
+    "description": "How Copart and IAAI auctions work: live and Timed auctions, pre-bids, maximum bid, Buy It Now and the seller reserve — in plain language.",
+    "ogTitle": "How Copart and IAAI auctions work",
+    "ogDesc": "Live, Timed, Pre-bid, Buy It Now: what they mean and how not to overpay."
+  },
+  "tag": "Auctions",
+  "kicker": "Buying and delivery · Auctions",
+  "h1": "How Copart and IAAI auctions work: Live, Timed, Buy It Now",
+  "lead": "Copart and IAAI insurance auctions run online, and a lot can have several ways to buy. We explain how they differ, what a maximum bid is and why the final price is higher than the bid.",
+  "card": {
+    "tag": "Auctions",
+    "title": "How Copart and IAAI auctions work: Live, Timed, Buy It Now",
+    "text": "Live auctions, Timed, pre-bids, Buy It Now and the seller reserve — what each mode means and how not to overpay."
+  },
+  "og": {
+    "k": "AUCTIONS",
+    "h": "How auctions work",
+    "s": "Live, Timed, Pre-bid and Buy It Now"
+  },
+  "summary": [
+    "**Live** — real-time bidding: bids climb during the sale and the lot goes to the highest bidder.",
+    "**Timed** — bids are accepted for the period shown on the lot; the winner is decided at the end.",
+    "**Pre-bid** — a bid placed before the sale starts: you set a maximum and the system raises your bid up to it.",
+    "**Buy It Now** — a ready purchase price: if the seller offers it, you can take the lot without bidding.",
+    "Auction fees, delivery and customs are added to the bid — judge a lot by the turnkey price, not the bid."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Auction modes"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Mode",
+        "How it works",
+        "What to watch"
+      ],
+      "rows": [
+        [
+          "Live",
+          "The lot is put up at a set time and bidders raise their bids in real time",
+          "Decisions are made in seconds; the lot can go above your maximum"
+        ],
+        [
+          "Timed",
+          "Bids are accepted until the timer shown on the lot runs out",
+          "The result is known only when the timer ends; check the end date and time on the lot"
+        ],
+        [
+          "Pre-bid",
+          "A bid placed in advance, before the Live sale",
+          "Your maximum is taken into account automatically; it can still be outbid during the sale"
+        ],
+        [
+          "Buy It Now",
+          "A fixed purchase price, if the lot shows one",
+          "Not every lot has it; the seller sets the price"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Maximum bid: how not to overpay"
+    },
+    {
+      "t": "p",
+      "x": "The system raises your bid in steps by just enough to keep you in the lead, but never above the maximum you set. That is why it pays to work out your ceiling in advance: take the turnkey price you want, subtract fees, delivery and customs, and you get the maximum above which the purchase stops making sense. How the route is priced is covered in the [[delivery guide|guide]], and the final price is shown by the calculator on the home page and on every lot page."
+    },
+    {
+      "t": "h2",
+      "x": "Seller reserve and “not sold”"
+    },
+    {
+      "t": "p",
+      "x": "On some lots the seller sets a minimum price — the reserve. If bidding ends below it, the lot may go unsold or be sent to the seller for approval. A lot can also be listed again, so check the [[VIN history|resale-check]], not just the current lot number."
+    },
+    {
+      "t": "h2",
+      "x": "What makes up the price after you win"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "**The bid** — the hammer price.",
+        "**Auction fees** — depend on the auction and the price, see [[auction fees|auction-fees]].",
+        "**Delivery** across the USA or Canada to the port, sea freight and customs — [[how it is calculated|import-cost]]."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Practical tips"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Do not raise your maximum on emotion on auction day — fix the ceiling in advance.",
+        "Compare with the sale prices of similar cars in the auction archive.",
+        "A low bid the day before is not the final price: the main bids often arrive in the last minutes."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "What is a maximum bid?",
+      "a": "It is the upper limit up to which the system will raise your bid for you. If competitors do not go higher, you will pay less than your maximum."
+    },
+    {
+      "q": "Can I win a lot for less than the Buy It Now price?",
+      "a": "Yes, if bidding ends below that price and the lot clears the seller reserve. But if the buy-now price is reasonable, it is sometimes better to take the lot straight away."
+    },
+    {
+      "q": "Who places the bids — me or you?",
+      "a": "We can bid on your behalf up to a maximum agreed in advance. The terms are in the [[contract and documents|deal-documents]]."
+    }
+  ],
+  "cta": {
+    "h": "Want us to bid for you?",
+    "p": "Send the lot link and your maximum budget — we will calculate the turnkey price and suggest a sensible ceiling.",
+    "b1": "Send the lot on Telegram",
+    "b2": "Auction fees",
+    "b2slug": "auction-fees"
+  },
+  "related": [
+    "lot-card-guide",
+    "copart-vs-iaai",
+    "resale-check"
+  ],
+  "slug": "how-bidding-works",
+  "group": "guides",
+  "date": "2026-12-25"
+}

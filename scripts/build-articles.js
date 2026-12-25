@@ -41,13 +41,19 @@ const PAGES = {
   "korea-cars":          { ru: "/korea-cars", ro: "/ro/masini-din-coreea", en: "/en/cars-from-korea" },
   "canada-cars":         { ru: "/canada-cars", ro: "/ro/masini-din-canada", en: "/en/cars-from-canada" },
   "how-we-work":         { ru: "/how-we-work", ro: "/ro/cum-lucram", en: "/en/how-we-work" },
+  "how-bidding-works":   { ru: "/how-bidding-works", ro: "/ro/cum-se-liciteaza", en: "/en/how-auction-bidding-works" },
+  "vin-decoder":         { ru: "/vin-decoder", ro: "/ro/decodare-vin", en: "/en/how-to-decode-vin" },
+  "run-and-drive":       { ru: "/run-and-drive", ro: "/ro/run-and-drive-ce-inseamna", en: "/en/run-and-drive-meaning" },
+  "how-to-buy-from-usa": { ru: "/how-to-buy-from-usa", ro: "/ro/cum-cumperi-din-sua", en: "/en/how-to-buy-from-copart-iaai" },
+  "auction-sellers":     { ru: "/auction-sellers", ro: "/ro/vanzatori-licitatii", en: "/en/auction-sellers" },
+  "electric-hybrid-from-usa": { ru: "/electric-hybrid-from-usa", ro: "/ro/masini-electrice-din-sua", en: "/en/electric-hybrid-from-usa" },
   "deal-documents":      { ru: "/deal-documents", ro: "/ro/acte-si-contract", en: "/en/deal-documents" },
   damages:               { ru: "/damages", ro: "/ro/daune-auto", en: "/damages?lang=en", old: true },
   customs:               { ru: "/customs", ro: "/ro/vamuirea-auto", en: "/customs?lang=en", old: true },
   "vin-check":           { ru: "/vin-check", ro: "/ro/verificare-vin", en: "/vin-check?lang=en", old: true },
   blog:                  { ru: "/blog", ro: "/ro/blog", en: "/blog?lang=en", old: true }
 };
-const ORDER = ["repair-guide", "body-panels", "rear-quarter", "frame-rails", "engine-transmission", "airbag", "painting", "car-electronics", "suspension", "car-interior", "how-we-work", "import-cost", "copart-vs-iaai", "lot-card-guide", "title-types", "resale-check", "delivery-stages", "korea-cars", "canada-cars", "deal-documents"];
+const ORDER = ["repair-guide", "body-panels", "rear-quarter", "frame-rails", "engine-transmission", "airbag", "painting", "car-electronics", "suspension", "car-interior", "how-we-work", "import-cost", "copart-vs-iaai", "lot-card-guide", "title-types", "resale-check", "delivery-stages", "korea-cars", "canada-cars", "deal-documents", "how-bidding-works", "vin-decoder", "run-and-drive", "how-to-buy-from-usa", "auction-sellers", "electric-hybrid-from-usa"];
 const fileOf = (slug, lang) => lang === "ru" ? `${slug}.html` : `${lang}-${PAGES[slug][lang].split("/").pop()}.html`;
 const urlOf = (slug, lang) => SITE + PAGES[slug][lang];
 const hrefOf = (slug, lang) => PAGES[slug][lang];
@@ -376,6 +382,10 @@ patchBlog("ro-blog.html", "ro");
   const add = (ru, ro, en) => { entries.ro[ru] = ro; entries.en[ru] = en; };
   add("Все статьи", "Toate articolele", "All articles");
   add("Цены продаж по моделям →", "Prețuri de vânzare pe modele →", "Sale prices by model →");
+  add("Все марки →", "Toate mărcile →", "All makes →");
+  add("Аукционы по штатам →", "Licitații pe state →", "Auctions by state →");
+  add("Доставка в Европу и Грузию →", "Livrare în Europa și Georgia →", "Delivery to Europe and Georgia →");
+  add("Типы повреждений →", "Tipuri de daune →", "Damage types →");
   add("Запчасти и ремонт", "Piese și reparații", "Parts & repair");
   add(BLOG_SEC.ru.p, BLOG_SEC.ro.p, "How body repair and unit replacement are done and what the cost is made of. No fluff and no invented prices: we show what is actually doable and when it does not cost “a fortune”.");
   add(GUIDE_SEC.ru.h, GUIDE_SEC.ro.h, "Buying & delivery");

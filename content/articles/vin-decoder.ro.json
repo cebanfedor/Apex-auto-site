@@ -1,0 +1,150 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "Cum decodezi codul VIN: ce înseamnă cele 17 caractere | Apex Auto",
+    "description": "Cum decodezi un VIN: țara și producătorul, anul modelului după caracterul 10, uzina și seria, cifra de control. Exemplu de decodare și ce verifici după VIN înainte de cumpărare.",
+    "ogTitle": "Cum decodezi codul VIN al unei mașini",
+    "ogDesc": "Ce înseamnă cele 17 caractere VIN: producător, an, uzină, cifră de control."
+  },
+  "tag": "VIN",
+  "kicker": "Cumpărare și livrare · VIN",
+  "h1": "Cum decodezi codul VIN: ce înseamnă cele 17 caractere",
+  "lead": "VIN este numărul unic de 17 caractere al unei mașini. Din el aflați producătorul, anul modelului și uzina, iar mai ales după el se verifică istoricul mașinii. Explicăm cum se citește un VIN, cu un exemplu.",
+  "card": {
+    "tag": "VIN",
+    "title": "Cum decodezi codul VIN: ce înseamnă cele 17 caractere",
+    "text": "Din ce este alcătuit VIN, cum afli anul și producătorul, la ce folosește cifra de control și ce verifici după VIN înainte să cumperi."
+  },
+  "og": {
+    "k": "VIN",
+    "h": "Cum decodezi codul VIN",
+    "s": "17 caractere: producător, an, uzină"
+  },
+  "summary": [
+    "VIN are **17 caractere**; literele I, O și Q nu se folosesc.",
+    "**Caracterele 1–3** — producătorul și țara, **al 10-lea** — anul modelului, **al 11-lea** — uzina, **12–17** — seria.",
+    "**Cifra 9** este de control: verifică dacă VIN-ul nu a fost scris greșit; este obligatorie la mașinile pentru piața nord-americană.",
+    "Anul modelului poate diferi de anul fabricației: este anul modelului, nu data asamblării.",
+    "Esențial în VIN este **istoricul**: licitațiile, kilometrajul și daunele anterioare se caută după el."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Cum este structurat VIN-ul"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Poziții",
+        "Ce înseamnă",
+        "Exemplu"
+      ],
+      "rows": [
+        [
+          "1–3",
+          "WMI: țara și producătorul (primul caracter indică regiunea: 1, 4, 5 — SUA; 2 — Canada; 3 — Mexic; J — Japonia; K — Coreea; W — Germania; Y — Suedia, Finlanda)",
+          "YV4 — Volvo"
+        ],
+        [
+          "4–8",
+          "VDS: modelul, caroseria, motorul, versiunea (fiecare producător are codurile sale)",
+          "H60JB"
+        ],
+        [
+          "9",
+          "Cifra de control: se calculează din celelalte caractere",
+          "1"
+        ],
+        [
+          "10",
+          "Anul modelului",
+          "S — 2025"
+        ],
+        [
+          "11",
+          "Uzina producătoare",
+          "1"
+        ],
+        [
+          "12–17",
+          "Seria mașinii",
+          "370952"
+        ]
+      ]
+    },
+    {
+      "t": "p",
+      "x": "Exemplu: **YV4H60JB1S1370952** este un Volvo (YV4), iar caracterul al zecelea „S” înseamnă anul model 2025. Celelalte caractere descriu caroseria, motorul și seria; decodarea exactă depinde de producător și se face cu decodoare speciale."
+    },
+    {
+      "t": "h2",
+      "x": "Cum afli anul modelului după al 10-lea caracter"
+    },
+    {
+      "t": "p",
+      "x": "Anul se codifică printr-o literă sau cifră: A–H = 2010–2017, J = 2018, K = 2019, L = 2020, M = 2021, N = 2022, P = 2023, R = 2024, S = 2025, T = 2026, V = 2027. Până în 2010 se foloseau cifre (1 = 2001 … 9 = 2009). Literele I, O, Q, U, Z și cifra 0 nu se folosesc pentru an. Codurile se repetă la 30 de ani, deci „A” este 2010, nu 1980: anul se confirmă după celelalte caracteristici."
+    },
+    {
+      "t": "h2",
+      "x": "Cifra de control"
+    },
+    {
+      "t": "p",
+      "x": "Al nouălea caracter se calculează printr-o formulă din celelalte 16, așa că o greșeală de scriere strică aproape întotdeauna verificarea. Verificarea este obligatorie pentru mașinile fabricate pentru SUA și Canada; la mașinile europene VIN-ul poate să n-o respecte — nu este semn de fals."
+    },
+    {
+      "t": "h2",
+      "x": "Ce verifici după VIN înainte de cumpărare"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "**Istoricul lotului:** a mai fost la licitație, sub ce număr și cu ce preț — [[cum verifici după VIN|resale-check]].",
+        "**Potrivirea dotării** cu descrierea: motor, caroserie, an.",
+        "**Tipul titlului** și daunele: [[tipuri de titlu|title-types]], [[fișa lotului|lot-card-guide]].",
+        "**VIN-ul de pe mașină** trebuie să coincidă cu cel din acte — la recepție."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Unde găsești VIN-ul"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "În fișa lotului de la licitație (câmpul VIN).",
+        "Pe plăcuța din partea de jos a parbrizului, pe partea șoferului.",
+        "Pe montantul ușii șoferului și în actele mașinii."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "De ce nu există litere I, O, Q în VIN?",
+      "a": "Seamănă cu cifrele 1 și 0 și au fost excluse pentru a evita confuziile la scriere și citire."
+    },
+    {
+      "q": "Anul modelului este anul fabricației?",
+      "a": "Nu. Este anul modelului după clasificarea producătorului: o mașină din anul model 2025 poate fi asamblată încă în 2024."
+    },
+    {
+      "q": "Pot afla după VIN istoricul licitațiilor?",
+      "a": "Da, pe pagina fiecărui VIN de la noi sunt adunate licitațiile și vânzările anterioare; vezi și [[verificarea după VIN|resale-check]]."
+    }
+  ],
+  "cta": {
+    "h": "Aveți un VIN pe care vreți să-l verificați?",
+    "p": "Trimiteți VIN-ul pe Telegram — găsim licitațiile, pozele și istoricul vânzărilor acestei mașini.",
+    "b1": "Trimite VIN-ul pe Telegram",
+    "b2": "Cum verifici mașina după VIN",
+    "b2slug": "resale-check"
+  },
+  "related": [
+    "resale-check",
+    "lot-card-guide",
+    "title-types"
+  ],
+  "slug": "vin-decoder",
+  "group": "guides",
+  "date": "2026-12-25"
+}

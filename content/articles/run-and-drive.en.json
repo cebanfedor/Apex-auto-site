@@ -1,0 +1,124 @@
+{
+  "readMin": 5,
+  "meta": {
+    "title": "Run and Drive, Starts, Stationary: what lot labels mean | Apex Auto",
+    "description": "What the labels Run and Drive, Starts, Stationary and “keys yes/no” mean on a Copart or IAAI lot card, and how far you can rely on them when buying.",
+    "ogTitle": "Run and Drive and Starts: what lot labels mean",
+    "ogDesc": "How to read the drivability and key labels on a lot card."
+  },
+  "tag": "Lot",
+  "kicker": "Buying and delivery · Lot status",
+  "h1": "Run and Drive, Starts, Stationary: what lot labels mean",
+  "lead": "On a Copart or IAAI lot card, next to the photos, there is a short label saying whether the car starts and moves. These words drive the price and your expectations, so it matters what stands behind them — and what they do not guarantee.",
+  "card": {
+    "tag": "Lot",
+    "title": "Run and Drive, Starts, Stationary: what lot labels mean",
+    "text": "What Run and Drive, Starts and Stationary mean, how to interpret them and why they are not a guarantee of the car’s condition."
+  },
+  "og": {
+    "k": "LOT STATUS",
+    "h": "Run and Drive, Starts, Stationary",
+    "s": "What the lot card labels mean"
+  },
+  "summary": [
+    "**Run and Drive** — the yard noted that the car started and moved on site.",
+    "**Starts** — the engine starts, but nothing is said about driving.",
+    "**Stationary** — the car does not start or cannot move; the risk is higher and the price is usually lower.",
+    "Wording differs between Copart and IAAI — go by the description on the lot itself.",
+    "The label is an observation at the time of checking, **not a guarantee** of the engine, gearbox or running gear."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "The main labels"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Label",
+        "How to read it",
+        "What it means for a buyer"
+      ],
+      "rows": [
+        [
+          "Run and Drive",
+          "The car was started and moved under its own power in the yard",
+          "A good sign, but no guarantee against hidden faults"
+        ],
+        [
+          "Starts / Engine Starts",
+          "The engine starts; nothing is said about driving",
+          "Be careful: the gearbox or running gear may be damaged"
+        ],
+        [
+          "Stationary / Does not start",
+          "The car does not start or cannot move",
+          "Higher risk; allow for repair and recovery, the price is usually lower"
+        ],
+        [
+          "Keys: Yes / No",
+          "Whether the yard holds the keys",
+          "Without keys the car can still be imported, but replacing keys and electronics costs extra"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Why the label is not a guarantee"
+    },
+    {
+      "t": "p",
+      "x": "The yard check is short: the car is started and driven a small distance. It does not reveal engine wear, gearbox problems, hidden impact damage or electronics faults. So read the status together with the damage type — [[how to read the lot card|lot-card-guide]] — and with the [[dangerous damage types|damages]]."
+    },
+    {
+      "t": "h2",
+      "x": "How the status affects price"
+    },
+    {
+      "t": "p",
+      "x": "Run and Drive usually sells for more at auction: the buyer has fewer unknowns. Stationary sells for less, but the saving is real only if repair and logistics are calculated in advance. The full turnkey cost is shown by the calculator on the lot page."
+    },
+    {
+      "t": "h2",
+      "x": "What to do before you bid"
+    },
+    {
+      "t": "ol",
+      "x": [
+        "Open all the lot photos and find the damaged area.",
+        "Match the status to the damage: a front hit with Run and Drive is normal; “frame” with Run and Drive is a reason to be wary.",
+        "Check the [[VIN history|resale-check]] — whether the car was sold before and in what condition.",
+        "Add a repair allowance to your budget if the status is not Run and Drive."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Does Run and Drive mean the car can be driven straight away?",
+      "a": "No. It is a note that the car started and moved at the yard. After an accident, repair is almost always needed before regular use."
+    },
+    {
+      "q": "Are Stationary lots a good deal?",
+      "a": "Sometimes — they are cheaper — but the risk is higher. Take them only if the cause is clear and repair and recovery are priced in."
+    },
+    {
+      "q": "Does a missing key affect import?",
+      "a": "Import is possible, but replacing keys and electronics is an extra cost. Plan for it in advance."
+    }
+  ],
+  "cta": {
+    "h": "Not sure what lot you are looking at?",
+    "p": "Send the lot link — we will go through the photos, status and damage and tell you whether it is worth bidding.",
+    "b1": "Send the lot on Telegram",
+    "b2": "How to read the lot card",
+    "b2slug": "lot-card-guide"
+  },
+  "related": [
+    "lot-card-guide",
+    "title-types",
+    "resale-check"
+  ],
+  "slug": "run-and-drive",
+  "group": "guides",
+  "date": "2026-12-25"
+}

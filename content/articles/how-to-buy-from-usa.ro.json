@@ -1,0 +1,122 @@
+{
+  "readMin": 7,
+  "meta": {
+    "title": "Cum cumperi o mașină de la Copart și IAAI din Moldova: pas cu pas | Apex Auto",
+    "description": "Instrucțiune pas cu pas: cum cumperi o mașină la licitațiile Copart și IAAI din Moldova — de la alegerea lotului și calcul până la licitație, plată, livrare și primirea mașinii.",
+    "ogTitle": "Cum cumperi o mașină de la Copart și IAAI din Moldova",
+    "ogDesc": "Alegerea lotului, calcul, licitație, plată, livrare și primire — pas cu pas."
+  },
+  "tag": "Instrucțiune",
+  "kicker": "Cumpărare și livrare · Pas cu pas",
+  "h1": "Cum cumperi o mașină de la Copart și IAAI din Moldova: instrucțiune pas cu pas",
+  "lead": "O mașină de la o licitație americană se poate cumpăra din Moldova printr-un intermediar: el licitează, plătește lotul și organizează livrarea. Arătăm tot drumul, de la alegerea lotului la primirea mașinii, și unde se greșește cel mai des.",
+  "card": {
+    "tag": "Instrucțiune",
+    "title": "Cum cumperi o mașină de la Copart și IAAI din Moldova: instrucțiune pas cu pas",
+    "text": "Pașii cumpărării la Copart și IAAI: alegerea și verificarea lotului, calculul la cheie, licitația, plata, livrarea în Moldova și primirea."
+  },
+  "og": {
+    "k": "INSTRUCȚIUNE",
+    "h": "Cum cumperi o mașină de la licitație",
+    "s": "Pas cu pas: de la lot la primire"
+  },
+  "summary": [
+    "De obicei cumpărarea se face printr-un intermediar: el licitează, plătește lotul și organizează livrarea.",
+    "Mai întâi **alegeți și verificați lotul** (poze, daună, titlu, istoric după VIN), apoi calculați prețul la cheie.",
+    "Maximul ofertei se stabilește **din timp** — după licitație prețul este deja fixat.",
+    "După câștig urmează plata, ridicarea de la platformă, portul, marea, vămuirea și primirea mașinii în Moldova.",
+    "Condițiile detaliate sunt în contract; înainte de tranzacție citiți [[actele tranzacției|deal-documents]]."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Pasul 1. Alegeți lotul"
+    },
+    {
+      "t": "p",
+      "x": "Deschideți [[catalogul de loturi|auctions]], setați marca, anul și bugetul. În fișa lotului urmăriți pozele, tipul daunei, titlul, kilometrajul, cheile și statusul — [[cum citiți fișa|lot-card-guide]]. Nu vă orientați doar după o ofertă mică: nu este prețul final."
+    },
+    {
+      "t": "h2",
+      "x": "Pasul 2. Verificați istoricul"
+    },
+    {
+      "t": "p",
+      "x": "Verificați VIN-ul: a mai fost scoasă mașina la vânzare, cu ce preț, în ce stare — [[verificarea după VIN|resale-check]]. Tipul documentului și riscurile — în explicația despre [[tipurile de titlu|title-types]]."
+    },
+    {
+      "t": "h2",
+      "x": "Pasul 3. Calculați prețul la cheie"
+    },
+    {
+      "t": "p",
+      "x": "La ofertă se adaugă taxele licitației, transportul prin SUA, marea, vămuirea și comisionul intermediarului — calculatorul le arată pe toate. Stabiliți maximul: prețul peste care lotul nu mai este avantajos. Din ce se compune costul — în explicația despre [[costul importului|import-cost]]."
+    },
+    {
+      "t": "h2",
+      "x": "Pasul 4. Licitația"
+    },
+    {
+      "t": "p",
+      "x": "Oferta se face până la maximul stabilit de dumneavoastră. Modurile și ofertele — [[cum se desfășoară licitațiile|how-bidding-works]]. Dacă sunteți depășit, lotul rămâne altui cumpărător, și e normal: la licitație urmează mereu altul."
+    },
+    {
+      "t": "h2",
+      "x": "Pasul 5. Plata și ridicarea"
+    },
+    {
+      "t": "p",
+      "x": "După câștig, licitația emite factura, care trebuie plătită la termen; apoi mașina este ridicată de la platformă în port. Termenele și ordinea plății sunt fixate în contract — citiți [[actele tranzacției|deal-documents]]."
+    },
+    {
+      "t": "h2",
+      "x": "Pasul 6. Marea, vămuirea, primirea"
+    },
+    {
+      "t": "p",
+      "x": "Mașina este încărcată în container sau pe navă, livrată în portul de destinație și apoi în Moldova. Etapele sunt descrise în [[explicația livrării|delivery-stages]], iar statusul după VIN poate fi urmărit pe pagina de [[urmărire|tracking]]."
+    },
+    {
+      "t": "h2",
+      "x": "Greșeli frecvente"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Orientarea după ofertă, nu după prețul la cheie.",
+        "Neverificarea istoricului după VIN și a titlului.",
+        "Lipsa unei rezerve pentru reparație când lotul nu este Run and Drive.",
+        "Schimbarea maximului în ziua licitației „la emoții”."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Pot cumpăra direct de la Copart și IAAI?",
+      "a": "Participarea la licitații cere de regulă înregistrare și condiții de admitere ale platformei; mulți cumpărători din Moldova lucrează printr-un intermediar care se ocupă de oferte, plată și logistică."
+    },
+    {
+      "q": "Cât durează livrarea?",
+      "a": "Termenul depinde de port, rută și încărcarea liniilor; etapele aproximative sunt descrise în secțiunea despre [[livrare|delivery-stages]], iar pentru fiecare mașină statusul se vede la urmărire."
+    },
+    {
+      "q": "Cât costă totul la un loc?",
+      "a": "Prețul la cheie se compune din ofertă, taxe, transport și vămuire. Suma exactă pentru un lot o arată calculatorul de pe pagina lotului."
+    }
+  ],
+  "cta": {
+    "h": "Vreți să analizăm un lot anume?",
+    "p": "Trimiteți linkul — calculăm prețul la cheie, verificăm istoricul și vă sugerăm maximul pentru ofertă.",
+    "b1": "Trimite lotul pe Telegram",
+    "b2": "Cum lucrăm",
+    "b2slug": "how-we-work"
+  },
+  "related": [
+    "how-we-work",
+    "deal-documents",
+    "delivery-stages"
+  ],
+  "slug": "how-to-buy-from-usa",
+  "group": "guides",
+  "date": "2026-12-25"
+}

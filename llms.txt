@@ -16,6 +16,12 @@
 - [Блог](https://apexauto.md/blog): все статьи
 - [Сборы аукционов (Auction Fee)](https://apexauto.md/auction-fees): таблицы сборов Copart/IAAI/Manheim по цене лота, пример расчёта
 - [Проверка VIN](https://apexauto.md/vin-check): Carfax, AutoCheck, EpicVIN, красные флаги в истории авто
+- [Как проходят торги на Copart и IAAI](https://apexauto.md/how-bidding-works): Live, Timed, Pre-bid, Buy It Now, максимальная ставка
+- [Как расшифровать VIN](https://apexauto.md/vin-decoder): 17 символов, модельный год, контрольная цифра
+- [Run and Drive, Starts, Stationary](https://apexauto.md/run-and-drive): что значат пометки на лоте
+- [Как купить авто на Copart и IAAI из Молдовы](https://apexauto.md/how-to-buy-from-usa): пошагово
+- [Кто продаёт машины на аукционах](https://apexauto.md/auction-sellers): страховые, прокат, банки, дилеры
+- [Электромобили и гибриды с аукционов США](https://apexauto.md/electric-hybrid-from-usa): батарея, зарядка, повреждения
 - [Опасные и безопасные повреждения](https://apexauto.md/damages): какие лоты выгодны, почему град — ловушка, а Flood/Burn бывают лучше битых
 - [Маршруты доставки](https://apexauto.md/shipping): сравнение портов Клайпеда, Констанца, Бремерхафен, Роттердам
 - [Tesla Model 3 из США](https://apexauto.md/tesla-model-3): модельный расчёт под ключ с реальными ценами торгов
