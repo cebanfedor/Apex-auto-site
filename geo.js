@@ -89,7 +89,17 @@
   var PMR_RE = /tiraspol|bender|tighina|bendery|r[iî]bni[tț]a|ribnitsa|dub[aă]sari|dubossary|slobozia|grigoriopol|camenca|kamenka/i;
   function curLang(){ return window.APEX_LANG === "ro" || window.APEX_LANG === "en" ? window.APEX_LANG : "ru"; }
   // Строка «Международная доставка» в шапке героя: по умолчанию «— в Молдову, Европу и Грузию»; для гостя из другой страны — с его страной
+  // 25.12.2026 (Федор: «Кишинёв крупным — только для молдован, а клиент из Румынии увидит, что только в Кишинёв»):
+  // заголовок героя с «в Кишинёв» оставляем только гостям из Молдовы (и ПМР); остальным — без города.
+  function heroTitle(){
+    var h = document.querySelector(".heroMainV45 h1"); if(!h || !geo.country || geo.country === "MD") return;
+    var l = curLang();
+    var t = l === "ro" ? "Mașini din SUA, Canada, Coreea și Europa — prețul la cheie înainte de a participa la licitații" : l === "en" ? "Cars from the USA, Canada, Korea and Europe — the all-in price before you bid" : "Авто из США, Канады, Кореи и Европы — цена под ключ до того, как участвовать в торгах";
+    if(h.textContent.trim() === t) return;
+    h.setAttribute("data-no-i18n", "true"); h.textContent = t;
+  }
   function heroLine(){
+    heroTitle();
     var el = document.getElementById("heroIntlTxtV1"); if(!el || !geo.country) return;
     var l = curLang(), t = "";
     if(geo.pmr){
