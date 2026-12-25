@@ -300,14 +300,15 @@ function cardHtml(c, lang) {
 }
 const BLOG_SEC = {
   ru: { h: "Запчасти и ремонт", p: "Как делается кузовной ремонт, замена агрегатов и из чего складывается стоимость. Без воды и без выдуманных цен: показываем, что реально сделать и когда это не стоит «миллион».", all: "Все статьи" },
-  ro: { h: "Piese și reparații", p: "Cum se face reparația caroseriei, înlocuirea agregatelor și din ce se compune costul. Fără apă și fără prețuri inventate: arătăm ce se poate face și când nu costă «un milion».", all: "Toate articolele" }
+  ro: { h: "Piese și reparații", p: "Cum se face reparația caroseriei, înlocuirea agregatelor și din ce se compune costul. Fără apă și fără prețuri inventate: arătăm ce se poate face și când nu costă «un milion».", all: "Toate articolele" },
+  en: { h: "Parts & repair", p: "How body repair and unit replacement are done and what the cost is made of. No filler and no made-up prices: we show what can realistically be done and when it does not cost a fortune.", all: "All articles" }
 };
 function partsBlock(lang) {
   const S = BLOG_SEC[lang];
   const cards = PARTS_ORDER.map((s) => cardHtml({ slug: s, ...data[s][lang].card, readMin: data[s].ru.readMin }, lang));
   return `<!-- parts:start -->
       <section class="blogSecV1" id="parts">
-        <h2>${S.h}</h2>
+        <h2>${esc(S.h)}</h2>
         <p>${S.p}</p>
       </section>
       <div class="blogGridV1">
@@ -319,7 +320,8 @@ ${cards.join("\n")}
 }
 const GUIDE_SEC = {
   ru: { h: "Покупка и доставка", p: "Как устроены аукционы, титулы и сборы, сколько стоит привезти авто и как проходит доставка из США, Канады и Кореи. Цифры берём из нашего калькулятора, без выдуманных цен." },
-  ro: { h: "Cumpărare și livrare", p: "Cum funcționează licitațiile, titlurile și taxele, cât costă aducerea mașinii și cum decurge livrarea din SUA, Canada și Coreea. Cifrele vin din calculatorul nostru, fără prețuri inventate." }
+  ro: { h: "Cumpărare și livrare", p: "Cum funcționează licitațiile, titlurile și taxele, cât costă aducerea mașinii și cum decurge livrarea din SUA, Canada și Coreea. Cifrele vin din calculatorul nostru, fără prețuri inventate." },
+  en: { h: "Buying & delivery", p: "How auctions, titles and fees work, how much it costs to import a car and how delivery from the USA, Canada and Korea goes. We take the figures from our calculator, with no made-up prices." }
 };
 const GUIDE_P_EN = "How auctions, titles and fees work, what it costs to bring a car and how delivery from the USA, Canada and Korea goes. The figures come from our calculator, with no invented prices.";
 function guidesBlock(lang) {
@@ -328,7 +330,7 @@ function guidesBlock(lang) {
   const cards = GUIDES_ORDER.map((s) => cardHtml({ slug: s, ...data[s][lang].card, readMin: data[s].ru.readMin }, lang));
   return `<!-- guides:start -->
       <section class="blogSecV1" id="guides">
-        <h2>${S.h}</h2>
+        <h2>${esc(S.h)}</h2>
         <p>${S.p}</p>
       </section>
       <div class="blogGridV1">
@@ -363,9 +365,10 @@ function patchBlog(file, lang) {
   }
   const tabs = (lang === "ru"
     ? '<a href="#guides">Покупка и доставка</a><a href="#basics">Растаможка и проверка</a><a href="#examples">Примеры и сравнения</a><a href="#parts">Запчасти и ремонт</a>'
+    : lang === "en" ? '<a href="#guides">Buying &amp; delivery</a><a href="#basics">Customs &amp; checking</a><a href="#examples">Examples &amp; comparisons</a><a href="#parts">Parts &amp; repair</a>'
     : '<a href="#guides">Cumpărare și livrare</a><a href="#basics">Vămuire și verificare</a><a href="#examples">Exemple și comparații</a><a href="#parts">Piese și reparații</a>');
   if (!s.includes('class="blogTabsV1"')) {
-    s = s.replace('      <div class="blogGridV1">', () => `      <nav class="blogTabsV1" aria-label="${lang === "ru" ? "Разделы блога" : "Secțiuni"}">${tabs}</nav>\n\n      <div class="blogGridV1" id="all">`);
+    s = s.replace('      <div class="blogGridV1">', () => `      <nav class="blogTabsV1" aria-label="${lang === "ru" ? "Разделы блога" : lang === "en" ? "Blog sections" : "Secțiuni"}">${tabs}</nav>\n\n      <div class="blogGridV1" id="all">`);
   } else {
     s = s.replace(/(<nav class="blogTabsV1"[^>]*>)[\s\S]*?(<\/nav>)/, (m, a, b) => a + tabs + b);
   }
@@ -373,6 +376,7 @@ function patchBlog(file, lang) {
 }
 patchBlog("blog.html", "ru");
 patchBlog("ro-blog.html", "ro");
+patchBlog("en-blog.html", "en");   // EN-блог: те же маркеры parts/guides, что и у RU/RO (25.12.2026)
 
 // ---------- словарь i18n для /blog?lang=ro|en (новые строки блока статей)
 {
@@ -387,9 +391,9 @@ patchBlog("ro-blog.html", "ro");
   add("Доставка в Европу и Грузию →", "Livrare în Europa și Georgia →", "Delivery to Europe and Georgia →");
   add("Типы повреждений →", "Tipuri de daune →", "Damage types →");
   add("Запчасти и ремонт", "Piese și reparații", "Parts & repair");
-  add(BLOG_SEC.ru.p, BLOG_SEC.ro.p, "How body repair and unit replacement are done and what the cost is made of. No fluff and no invented prices: we show what is actually doable and when it does not cost “a fortune”.");
+  add(BLOG_SEC.ru.p, BLOG_SEC.ro.p, BLOG_SEC.en.p);
   add(GUIDE_SEC.ru.h, GUIDE_SEC.ro.h, "Buying & delivery");
-  add(GUIDE_SEC.ru.p, GUIDE_SEC.ro.p, GUIDE_P_EN);
+  add(GUIDE_SEC.ru.p, GUIDE_SEC.ro.p, GUIDE_SEC.en.p);
   for (const slug of ORDER) { const r = data[slug].ru.card, o = data[slug].ro.card, e = data[slug].en.card; add(r.tag, o.tag, e.tag); add(r.title, o.title, e.title); add(r.text, o.text, e.text); }
   for (const slug of ORDER) add(metaLine(slug, "ru"), metaLine(slug, "ro"), metaLine(slug, "en"));
   const pairs = (l) => Object.entries(entries[l]).map(([k, v]) => `      ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(",\n");

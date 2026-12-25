@@ -16,7 +16,7 @@
   "card": {
     "tag": "Titles",
     "title": "Auction Title Types: Clean, Salvage, Rebuilt, Non-Repairable",
-    "text": "What Clean, Salvage, Rebuilt, Non-Repairable and Bill of Sale mean on a lot page and how they affect price and import."
+    "text": "What Clean, Salvage, Rebuilt, Non-Repairable and Bill of Sale mean on a Copart and IAAI lot page, and how the title type affects price, import and risk."
   },
   "og": { "k": "TITLES", "h": "Auction title types", "s": "Clean, Salvage, Rebuilt and Non-Repairable" },
   "summary": [
