@@ -408,3 +408,6 @@ CLAUDE.md весил ~1 МБ и съедал ≈250k токенов контек
 - В блоги (`blog.html`, `ro-blog.html`), `sitemap.xml`, `vercel.json` (rewrites + .html-редиректы), `llms.txt` статьи добавлены; у каждой — FAQPage + Article JSON-LD, hreflang ru/ro/en, превью `assets/og/<slug>[-ro|-en].jpg`.
 - ⚠️ Запуск `build-articles.js` перезаписывает ВСЕ страницы-статьи (в т.ч. og png вместо jpg). Поэтому после сборки: откатить старые html (`git checkout`), оставить новые, у новых заменить `.png→.jpg`/`image/png→image/jpeg` и сконвертировать превью (`convert x.png -quality 84 x.jpg`; Pillow в окружении сломан). 4 ключа «Все марки →» и т. п. перенесены в `add(...)` скрипта — раньше при пересборке блок `articles` в `i18n-dict.js` их стирал.
 - Дальше (идеи): ссылки на статью про VIN с `/vin/<VIN>` и `/vin-check`; IndexNow после деплоя (`node scripts/indexnow.js <url…>`); статьи под запросы «растаможка <модель/мотор>» — только по данным страницы «Растаможка».
+
+## Ссылки на статью «Как расшифровать VIN» (25.12.2026, Федор)
+Страницы `/vin/<VIN>` (`api/vin-page.js`, строка «Что значат символы в этом VIN? → Как расшифровать VIN-код», RU/RO/EN, перед FAQ, стиль `.vhDecodeV1` в auctions.css v753) и `/vin-check` (+ `/ro/verificare-vin`, `/en/vin-check`) теперь ведут на `/vin-decoder` · `/ro/decodare-vin` · `/en/how-to-decode-vin`.

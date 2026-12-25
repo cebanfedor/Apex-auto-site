@@ -2950,3 +2950,6 @@ a.lsCardV1:hover b { color:var(--red,#ed0012); }
 .vrDirectBtnsV1 { display:flex; flex-wrap:wrap; gap:8px; }
 .vrDirectBtnsV1 a { display:inline-flex; align-items:center; min-height:40px; padding:0 16px; border-radius:999px; background:#111827; color:#fff; font-size:14px; font-weight:700; text-decoration:none; }
 .vrDirectBtnsV1 a.vrDirTg { background:#229ed9; } .vrDirectBtnsV1 a.vrDirWa { background:#1fa855; }
+.vhDecodeV1 { margin:14px 0 4px; font-size:14px; color:#6b7280; }
+.vhDecodeV1 a { color:#ed0012; font-weight:700; text-decoration:none; }
+.vhDecodeV1 a:hover { text-decoration:underline; }

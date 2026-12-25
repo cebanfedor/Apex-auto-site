@@ -283,6 +283,7 @@ module.exports = async function(req, res){
       <thead><tr><th>${escHtml(t.date)}</th><th>${escHtml(t.lotCol)}</th><th>${escHtml(t.status)}</th><th>${escHtml(t.bidCol)}</th></tr></thead>
       <tbody>${historyRowsHtml(history, lang, t)}</tbody>
     </table>` : `<p>${escHtml(t.noHistory)}</p>`}
+    <p class="vhDecodeV1" data-no-i18n="true">${escHtml(L3("Что значат символы в этом VIN?", "Ce înseamnă caracterele din acest VIN?", "What do the characters in this VIN mean?"))} <a href="${lang === "ro" ? "/ro/decodare-vin" : lang === "en" ? "/en/how-to-decode-vin" : "/vin-decoder"}">${escHtml(L3("Как расшифровать VIN-код →", "Cum decodezi codul VIN →", "How to decode a VIN →"))}</a></p>
     ${faqHtml}
     <div class="dRecoV2" style="margin-top:24px">
       <div>
