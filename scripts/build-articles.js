@@ -3,7 +3,7 @@
 //   node scripts/build-articles.js [--og]
 // Источник: content/articles/<slug>.<ru|ro|en>.json (структура — см. ru-файлы; ссылки [[текст|slug]], **жирный**).
 // Результат: <slug>.html (RU), ro-<сегмент>.html (RO), en-<сегмент>.html (EN) + блок статей в blog.html / ro-blog.html,
-// sitemap.xml, rewrites в vercel.json, правила в local-server.js. --og дополнительно рисует превью assets/og/<slug>[-ro|-en].png
+// sitemap.xml, rewrites в vercel.json, правила в local-server.js. --og дополнительно рисует превью assets/og/<slug>[-ro|-en].jpg (только недостающие; нужен ImageMagick `convert`). По умолчанию пишутся только НОВЫЕ страницы; --all — перезаписать все
 // (нужен npm i --no-save @resvg/resvg-js). Скрипт идемпотентен: перезапуск перезаписывает сгенерированное.
 const fs = require("fs");
 const path = require("path");
@@ -107,7 +107,7 @@ const RO_EN = [
   ["Mașini avariate · Copart și IAAI", "Damaged cars · Copart and IAAI"],
   ["Licitații de asigurări Copart · IAAI", "Insurance auctions Copart · IAAI"],
   ["Licitații pentru dealeri", "Dealer auctions"], ["Platforme pentru dealeri", "Dealer platforms"], ["Servicii online", "Online services"],
-  ["Mașini din SUA", "Cars from the USA"], ["Mașini din Canada", "Cars from Canada"], ["Mașini din Coreea", "Cars from Korea"],
+  ["Transport nautic", "Watercraft"], ["Mașini din SUA", "Cars from the USA"], ["Mașini din Canada", "Cars from Canada"], ["Mașini din Coreea", "Cars from Korea"],
   ["Deja în drum spre Moldova", "Already on the way to Moldova"], ["Mașini gata", "Ready cars"],
   ["Licitații curente", "Current auctions"], ["Azi și mâine", "Today and tomorrow"], ["Cumpără acum", "Buy now"],
   ["Licitații Timed", "Timed auctions"], ["Arhiva vânzărilor", "Sales archive"], ["Selecții", "Collections"],
@@ -148,7 +148,7 @@ function footerFor(lang) {
   if (lang === "ru") return footerRU;
   let f = lang === "en" ? toEN(footerRO0) : footerRO0;
   f = localizeLinks(f, lang);
-  f = f.replace(/Все права защищены\.[^<]*/, LEGAL[lang]);
+  f = f.replace(/(?:Все права защищены|Toate drepturile rezervate)\.[^<]*/, LEGAL[lang]);
   f = f.replace(/<a href="\/(?:ro\/)?(?:blog|vamuirea-auto)[^>]*class="contactBtn footerPrivacyV365"/, (m) => m);
   return f;
 }
@@ -160,7 +160,7 @@ function cardsFor(lang, exclude) {
 function page(slug, lang) {
   const A = data[slug][lang], U = UI[lang], url = urlOf(slug, lang);
   const ogName = lang === "ru" ? slug : `${slug}-${lang}`;
-  const img = `${SITE}/assets/og/${ogName}.png?v=1`;
+  const img = `${SITE}/assets/og/${ogName}.jpg?v=1`;
   const alt = LANGS.map((l) => `<link rel="alternate" hreflang="${l}" href="${urlOf(slug, l).replace(/\?lang=en/, "")}">`).join("\n  ") + `\n  <link rel="alternate" hreflang="x-default" href="${urlOf(slug, "ru")}">`;
   const meta = `<meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${esc(A.meta.title)}</title>
@@ -179,7 +179,7 @@ function page(slug, lang) {
   <meta property="og:image" content="${img}">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:type" content="image/jpeg">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${attr(A.meta.ogTitle)}">
   <meta name="twitter:description" content="${attr(A.meta.ogDesc)}">
@@ -268,7 +268,7 @@ function page(slug, lang) {
     </div>
   </main>`;
   const ld = [
-    { "@context": "https://schema.org", "@type": "Article", headline: A.h1, description: A.meta.description, inLanguage: lang, datePublished: A.date, dateModified: A.date, mainEntityOfPage: url, author: { "@type": "Organization", name: "Apex Auto", url: SITE }, publisher: { "@type": "Organization", name: "Apex Auto", url: SITE, logo: { "@type": "ImageObject", url: SITE + "/apple-touch-icon.png" } }, image: `${SITE}/assets/og/${ogName}.png` },
+    { "@context": "https://schema.org", "@type": "Article", headline: A.h1, description: A.meta.description, inLanguage: lang, datePublished: A.date, dateModified: A.date, mainEntityOfPage: url, author: { "@type": "Organization", name: "Apex Auto", url: SITE }, publisher: { "@type": "Organization", name: "Apex Auto", url: SITE, logo: { "@type": "ImageObject", url: SITE + "/apple-touch-icon.jpg" } }, image: `${SITE}/assets/og/${ogName}.png` },
     { "@context": "https://schema.org", "@type": "FAQPage", inLanguage: lang, mainEntity: A.faq.map((f) => ({ "@type": "Question", name: f.q.replace(/\*\*|\[\[([^|\]]+)\|[^\]]+\]\]/g, "$1"), acceptedAnswer: { "@type": "Answer", text: f.a.replace(/\*\*/g, "").replace(/\[\[([^|\]]+)\|[^\]]+\]\]/g, "$1") } })) },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemList: undefined, itemListElement: [[U.home, SITE], [U.blog, SITE + blogHref], [secName, SITE + partsHref], [A.card.tag, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) }
   ].map((o) => `<script type="application/ld+json">\n${JSON.stringify(o)}\n</script>`).join("\n");
@@ -286,7 +286,18 @@ function page(slug, lang) {
 }
 
 // ---------- страницы
-for (const slug of ORDER) for (const l of LANGS) wr(fileOf(slug, l), page(slug, l));
+// 25.12.2026: по умолчанию пишем ТОЛЬКО новые страницы (файла ещё нет). Старые страницы отстали от шаблонов сайта
+// (футер, подписи, превью .jpg, favicon) — их перезапись ломала бы сайт. Полная пересборка: --all (осознанно).
+const FORCE = process.argv.includes("--all");
+{
+  const made = [], kept = [];
+  for (const slug of ORDER) for (const l of LANGS) {
+    const f = fileOf(slug, l);
+    if (!FORCE && fs.existsSync(path.join(ROOT, f))) { kept.push(f); continue; }
+    wr(f, page(slug, l)); made.push(f);
+  }
+  console.log(`созданы страницы: ${made.length}` + (made.length ? " — " + made.join(", ") : "") + `; без изменений (уже есть): ${kept.length}` + (FORCE ? " [--all]" : ""));
+}
 console.log("страниц:", ORDER.length * 3);
 
 // ---------- блог: блок статей RU/RO
@@ -435,11 +446,17 @@ patchBlog("en-blog.html", "en");   // EN-блог: те же маркеры part
 // ---------- превью
 if (process.argv.includes("--og")) {
   const { pageCard } = require("../server/og-card");
+  const { execFileSync } = require("child_process");
   (async () => {
     for (const slug of ORDER) for (const l of LANGS) {
       const o = data[slug][l].og, name = l === "ru" ? slug : `${slug}-${l}`;
+      const jpg = path.join(ROOT, "assets/og", name + ".jpg");
+      if (!FORCE && fs.existsSync(jpg)) continue;   // превью уже есть
       const png = await pageCard({ kicker: o.k, title: o.h, sub: o.s, path: "apexauto.md" + PAGES[slug][l], photoPath: null });
-      fs.writeFileSync(path.join(ROOT, "assets/og", name + ".png"), png); console.log("og", name, png.length);
+      const pngPath = path.join(ROOT, "assets/og", name + ".png");
+      fs.writeFileSync(pngPath, png);
+      try { execFileSync("convert", [pngPath, "-quality", "84", "-interlace", "Plane", jpg]); fs.unlinkSync(pngPath); console.log("og", name + ".jpg"); }
+      catch (e) { console.log("og", name + ".png (нет ImageMagick `convert` — переведите в jpg вручную)"); }
     }
   })();
 }
