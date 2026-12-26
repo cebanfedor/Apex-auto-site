@@ -97,6 +97,7 @@ module.exports = async function(req, res){
       const body = `${crumbsFor("")}<h1>${escHtml(L3("Авто с аукционов США по маркам", "Mașini de la licitațiile din SUA pe mărci", "US auction cars by make"))}</h1>
         <p class="vhLeadV1">${escHtml(L3("Выберите марку: покажем, сколько машин сейчас в торгах, за сколько они реально продавались на Copart и IAAI и какие модели берут чаще всего.", "Alegeți marca: arătăm câte mașini sunt acum în licitație, cu cât s-au vândut de fapt la Copart și IAAI și ce modele se cumpără cel mai des.", "Pick a make to see how many cars are in auction now, what they actually sold for at Copart and IAAI, and which models are bought most often."))}</p>
         <table class="vhTableV1">${th(L3("Марка", "Marca", "Make"), L3("В торгах", "În licitație", "In auction"), L3("Продано", "Vândute", "Sold"), L3("Медиана цены", "Preț median", "Median price"))}<tbody>${rows.map(({m, r}) => `<tr><td><a href="/makes/${m.slug}${langQs}">${escHtml(m.name)}</a></td><td>${num(r.live)}</td><td>${num(r.sold)}</td><td>${r.med ? money(r.med) : "—"}</td></tr>`).join("")}</tbody></table>
+        <p style="margin-top:14px">${escHtml(L3("Подбор по бюджету:", "Selecție după buget:", "By budget:"))} ${[5000, 7000, 10000, 15000].map(b => `<a href="/budget/${b}${langQs}">${escHtml(L3("до", "până la", "up to"))} $${num(b)}</a>`).join(" · ")}</p>
         ${sourceNote}`;
       sendHtml(200, {lang, title, description, canonical, alts, ogImage, body, robots:"", ld:[crumbLd("")]}, CACHE_OK);
       return;

@@ -19,7 +19,7 @@ module.exports = async function(req, res){
   </url>`;
   const {by} = D;
   const list = [
-    url("/makes", "0.7"), url("/states", "0.6"), url("/damage", "0.6"),
+    url("/makes", "0.7"), url("/budget", "0.7"), ...[5000, 7000, 8000, 10000, 12000, 15000, 20000].map(b => url(`/budget/${b}`, "0.7")), url("/states", "0.6"), url("/damage", "0.6"),
     url("/faq", "0.8"), url("/customs-table", "0.8"), url("/pmr", "0.8"), ...require("./pmr-page").SLUGS.map(s => url(`/pmr/${s}`, "0.7")),
     url("/import", "0.7"), ...require("./import-page").SLUGS.map(s => url(`/import/${s}`, "0.7")),
     ...MAKES.filter(m => indexableMake(by.make.get(m.id))).map(m => url(`/makes/${m.slug}`, "0.6")),
