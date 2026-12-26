@@ -1,0 +1,295 @@
+{
+  "readMin": 8,
+  "meta": {
+    "title": "Copart and IAAI glossary: lot card terms explained | Apex Auto",
+    "description": "Copart and IAAI lot card terms explained: Primary Damage, Title, ACV, Run and Drive, Pre-Bid, Pure Sale, On Approval and other fields with meaning and tips.",
+    "ogTitle": "Copart and IAAI glossary: lot card terms",
+    "ogDesc": "What the fields and labels on a Copart and IAAI lot card mean."
+  },
+  "tag": "Glossary",
+  "kicker": "Buying and delivery · Glossary",
+  "h1": "Copart and IAAI glossary: lot card terms explained",
+  "lead": "A Copart or IAAI lot card has dozens of terms and abbreviations. We put together a glossary: what each field and label means, how to read it and where the catch is. The whole lot catalogue on our site is available in English, Romanian and Russian.",
+  "card": {
+    "tag": "Glossary",
+    "title": "Copart and IAAI glossary: lot card terms explained",
+    "text": "Lot card fields, damage types, bidding statuses and Copart and IAAI labels — with translations and explanations."
+  },
+  "og": {
+    "k": "GLOSSARY",
+    "h": "Copart and IAAI glossary",
+    "s": "Lot card terms explained"
+  },
+  "summary": [
+    "Copart and IAAI are US auctions; here you can browse their lots in our [[catalogue with turnkey prices|auctions]].",
+    "**Primary / Secondary Damage** — the main and additional damage; **Title** — the car’s document.",
+    "**ACV** and **Est. Retail Value** — the value estimate before the damage, **Repair Cost** — the repair estimate.",
+    "**Pre-Bid, Live, Timed, Buy It Now** — bidding modes, **Pure Sale** — no reserve, **On Approval** — subject to seller approval.",
+    "Condition labels (Run and Drive, Starts, Stationary) are the yard’s observation, not a guarantee."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Lot card fields"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Term",
+        "Meaning",
+        "What it tells you"
+      ],
+      "rows": [
+        [
+          "Lot #",
+          "Lot number",
+          "The lot number at the auction; it can change on relisting, so search the history by VIN"
+        ],
+        [
+          "Sale Date / Auction Date",
+          "Auction date",
+          "When the lot is offered; check the time and time zone"
+        ],
+        [
+          "Location / Yard",
+          "Yard, state and city",
+          "Where the car is; affects delivery cost to the port"
+        ],
+        [
+          "Seller",
+          "Seller",
+          "Insurer, rental fleet, bank, dealer — [[who sells the cars|auction-sellers]]"
+        ],
+        [
+          "Primary Damage",
+          "Main damage",
+          "The main damaged area (front, rear, side, underbody and so on)"
+        ],
+        [
+          "Secondary Damage",
+          "Additional damage",
+          "The second most significant area"
+        ],
+        [
+          "Title / Sale Document",
+          "Document, title type",
+          "Clean, Salvage, Rebuilt and others — [[title types|title-types]]"
+        ],
+        [
+          "Odometer",
+          "Mileage",
+          "Miles (kilometres in Canada) and the Actual / Not Actual / Exempt status — [[mileage on a lot|odometer-on-lots]]"
+        ],
+        [
+          "Keys",
+          "Keys",
+          "Whether the yard holds the keys"
+        ],
+        [
+          "Engine Type, Cylinders",
+          "Engine, cylinder count",
+          "Engine size and type; matter for customs"
+        ],
+        [
+          "Transmission, Drive Line Type",
+          "Gearbox, drivetrain",
+          "AWD/4WD — all-wheel, FWD — front, RWD — rear"
+        ],
+        [
+          "Fuel",
+          "Fuel",
+          "Gas, Diesel, Hybrid, Electric"
+        ],
+        [
+          "Body Style",
+          "Body type",
+          "Sedan, SUV, Pickup, Coupe and so on"
+        ],
+        [
+          "Highlights",
+          "Labels",
+          "Run and Drive, Starts, Stationary — [[what they mean|run-and-drive]]"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Value and repair estimates"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Term",
+        "Meaning",
+        "What it tells you"
+      ],
+      "rows": [
+        [
+          "ACV",
+          "Market value before the damage",
+          "The insurer’s estimate — [[ACV and total loss|total-loss-acv]]"
+        ],
+        [
+          "Est. Retail Value",
+          "Estimated retail value",
+          "The estimated retail price of the car in sound condition"
+        ],
+        [
+          "Repair Cost / Estimated Repair Cost",
+          "Repair cost estimate",
+          "A preliminary estimate at US rates"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Bidding modes and statuses"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Term",
+        "Meaning",
+        "What it tells you"
+      ],
+      "rows": [
+        [
+          "Pre-Bid",
+          "A bid before the sale",
+          "The maximum the system raises for you — [[how auctions work|how-bidding-works]]"
+        ],
+        [
+          "Live / Timed",
+          "Live / timed auction",
+          "Two ways the sale is run"
+        ],
+        [
+          "Buy It Now",
+          "Buy now",
+          "An instant purchase price, if the lot offers one"
+        ],
+        [
+          "Current Bid / High Bid",
+          "Current bid",
+          "The highest bid so far, without fees"
+        ],
+        [
+          "Final Bid / Sold",
+          "Final bid / sold",
+          "The price at which the lot went (without fees)"
+        ],
+        [
+          "Pure Sale",
+          "No-reserve sale",
+          "The lot sells without a minimum: it goes to the highest bid"
+        ],
+        [
+          "On Approval / Pending Seller Approval",
+          "Subject to seller approval",
+          "The bid is below the reserve — the seller decides whether to accept it"
+        ],
+        [
+          "Not Sold",
+          "Not sold",
+          "The auction ended without a sale; the lot can be relisted"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Main damage types"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Code",
+        "Meaning",
+        "Comment"
+      ],
+      "rows": [
+        [
+          "Front End / Rear End / Side",
+          "Front / rear / side",
+          "The main impact zone"
+        ],
+        [
+          "Undercarriage",
+          "Underbody",
+          "Damage to the bottom of the body; can be costly"
+        ],
+        [
+          "Mechanical",
+          "Mechanical faults",
+          "Engine, gearbox and so on"
+        ],
+        [
+          "Minor Dent / Scratches",
+          "Minor dents and scratches",
+          "Light damage"
+        ],
+        [
+          "All Over",
+          "All over the body",
+          "Damage on every side"
+        ],
+        [
+          "Hail",
+          "Hail",
+          "Dents on the roof and bonnet"
+        ],
+        [
+          "Water / Flood",
+          "Water / flood",
+          "Often a reason to walk away — [[which damage is dangerous|damages]]"
+        ],
+        [
+          "Burn",
+          "Fire",
+          "Signs of fire"
+        ],
+        [
+          "Vandalism, Stripped",
+          "Vandalism, stripped",
+          "Parts removed or damaged"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "How to use the glossary"
+    },
+    {
+      "t": "p",
+      "x": "Read the fields together: damage type, document, status and photos. More on how the picture of a lot comes together is in the [[lot card guide|lot-card-guide]]. If something on the card is unclear, send us the link and we will go through it."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Are Copart and IAAI available in other languages?",
+      "a": "The official sites are in English. On our site you can browse their lots in [[Russian, Romanian and English|auctions]] with a turnkey price to Chișinău; this glossary helps with the original terms."
+    },
+    {
+      "q": "What is Copart?",
+      "a": "Copart is a US online car auction selling insurance and other vehicles. IAAI (Insurance Auto Auctions) is a similar auction."
+    },
+    {
+      "q": "What does Pure Sale mean?",
+      "a": "The lot sells without a reserve — the auction ends with a sale at the best bid. See the table above."
+    }
+  ],
+  "cta": {
+    "h": "A term on the lot card is unclear?",
+    "p": "Send the lot link — we will translate the fields, assess the damage and calculate the turnkey price.",
+    "b1": "Send the lot on Telegram",
+    "b2": "Lot catalogue",
+    "b2slug": "auctions"
+  },
+  "related": [
+    "lot-card-guide",
+    "title-types",
+    "how-bidding-works"
+  ],
+  "slug": "copart-iaai-na-russkom",
+  "group": "guides",
+  "date": "2026-12-25"
+}

@@ -26,6 +26,7 @@
 - [Контейнер или Ro-Ro](https://apexauto.md/container-vs-roro): как перевозят авто из США морем
 - [Пробег на лоте](https://apexauto.md/odometer-on-lots): Actual, Not Actual, Exempt, мили и км
 - [Как смотреть фото лота](https://apexauto.md/auction-photo-check): 10 признаков скрытых повреждений
+- [Copart (Копарт) и IAAI на русском: словарь терминов лота](https://apexauto.md/copart-iaai-na-russkom): поля карточки, статусы торгов, типы повреждений
 - [Опасные и безопасные повреждения](https://apexauto.md/damages): какие лоты выгодны, почему град — ловушка, а Flood/Burn бывают лучше битых
 - [Маршруты доставки](https://apexauto.md/shipping): сравнение портов Клайпеда, Констанца, Бремерхафен, Роттердам
 - [Tesla Model 3 из США](https://apexauto.md/tesla-model-3): модельный расчёт под ключ с реальными ценами торгов

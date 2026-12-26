@@ -2706,7 +2706,7 @@ window.__APEX_DICT = (function(){
       "Скажите бюджет и цели — пришлём 3–5 лотов с ценой под ключ. Бесплатно.":"Spuneți bugetul și obiectivele — trimitem 3–5 loturi cu preț la cheie. Gratuit.",
       "Начать в Telegram":"Începeți pe Telegram",
       "Полный каталог аукционов США и Канады: тысячи автомобилей Copart и IAAI с фотографиями, описанием повреждений и историей VIN. Выберите автомобиль — привезём его под ключ в Кишинёв.":"Catalogul complet al licitațiilor din SUA și Canada: mii de mașini Copart și IAAI cu fotografii, descrierea daunelor și istoricul VIN. Alegeți mașina — o aducem la cheie la Chișinău.",
-      "Авто с аукционов Copart и IAAI из США и Канады — под ключ в Молдову ·":"Auto de la licitațiile Copart și IAAI din SUA și Canada — la cheie în Moldova ·",
+      "Copart (Копарт) и IAAI на русском: авто из США и Канады под ключ в Молдову ·":"Auto de la licitațiile Copart și IAAI din SUA și Canada — la cheie în Moldova ·",
       "Отчёт VIN":"Raport VIN",
       "История по VIN":"Istoric după VIN",
       "▶ Видео":"▶ Video",
@@ -4112,12 +4112,16 @@ window.__APEX_DICT = (function(){
       "Фото": "Poze",
       "Как смотреть фото лота: 10 признаков скрытых повреждений": "Cum te uiți la pozele lotului: 10 semne de daune ascunse",
       "Чек-лист из 10 пунктов: следы воды, подушки безопасности, перекрас, днище, колёса, одометр и другие признаки на фото лота.": "Listă de 10 puncte: urme de apă, airbaguri, revopsire, podea, roți, odometru și alte semne în pozele lotului.",
+      "Словарь": "Dicționar",
+      "Copart (Копарт) и IAAI на русском: словарь терминов лота": "Copart și IAAI în română: dicționar de termeni ai lotului",
+      "Поля карточки лота, типы повреждений, статусы торгов и пометки Copart и IAAI — с переводом и пояснениями.": "Câmpurile fișei lotului, tipurile de daune, statusurile licitațiilor și mențiunile Copart și IAAI — cu traducere și explicații.",
       "Редакция Apex Auto · ноябрь 2026 · 8 мин чтения": "Redacția Apex Auto · noiembrie 2026 · 8 min de citit",
       "Редакция Apex Auto · ноябрь 2026 · 7 мин чтения": "Redacția Apex Auto · noiembrie 2026 · 7 min de citit",
       "Редакция Apex Auto · ноябрь 2026 · 6 мин чтения": "Redacția Apex Auto · noiembrie 2026 · 6 min de citit",
       "Редакция Apex Auto · декабрь 2026 · 6 мин чтения": "Redacția Apex Auto · decembrie 2026 · 6 min de citit",
       "Редакция Apex Auto · декабрь 2026 · 5 мин чтения": "Redacția Apex Auto · decembrie 2026 · 5 min de citit",
-      "Редакция Apex Auto · декабрь 2026 · 7 мин чтения": "Redacția Apex Auto · decembrie 2026 · 7 min de citit"
+      "Редакция Apex Auto · декабрь 2026 · 7 мин чтения": "Redacția Apex Auto · decembrie 2026 · 7 min de citit",
+      "Редакция Apex Auto · декабрь 2026 · 8 мин чтения": "Redacția Apex Auto · decembrie 2026 · 8 min de citit"
       /* articles:end */
     },
     en:{
@@ -6828,7 +6832,7 @@ window.__APEX_DICT = (function(){
       "Скажите бюджет и цели — пришлём 3–5 лотов с ценой под ключ. Бесплатно.":"Tell us your budget and goals — we'll send 3–5 lots with all-in pricing. Free.",
       "Начать в Telegram":"Start on Telegram",
       "Полный каталог аукционов США и Канады: тысячи автомобилей Copart и IAAI с фотографиями, описанием повреждений и историей VIN. Выберите автомобиль — привезём его под ключ в Кишинёв.":"The full US and Canada auction catalog: thousands of Copart and IAAI vehicles with photos, damage details and VIN history. Pick a car — we'll deliver it to Chișinău turnkey.",
-      "Авто с аукционов Copart и IAAI из США и Канады — под ключ в Молдову ·":"Cars from Copart and IAAI auctions in the USA and Canada — turnkey to Moldova ·",
+      "Copart (Копарт) и IAAI на русском: авто из США и Канады под ключ в Молдову ·":"Cars from Copart and IAAI auctions in the USA and Canada — turnkey to Moldova ·",
       "Отчёт VIN":"VIN report",
       "История по VIN":"VIN history",
       "▶ Видео":"▶ Video",
@@ -8245,12 +8249,16 @@ window.__APEX_DICT = (function(){
       "Фото": "Photos",
       "Как смотреть фото лота: 10 признаков скрытых повреждений": "How to read auction lot photos: 10 signs of hidden damage",
       "Чек-лист из 10 пунктов: следы воды, подушки безопасности, перекрас, днище, колёса, одометр и другие признаки на фото лота.": "A 10-point checklist: signs of water, airbags, repainting, underbody, wheels, odometer and other clues in lot photos.",
+      "Словарь": "Glossary",
+      "Copart (Копарт) и IAAI на русском: словарь терминов лота": "Copart and IAAI glossary: lot card terms explained",
+      "Поля карточки лота, типы повреждений, статусы торгов и пометки Copart и IAAI — с переводом и пояснениями.": "Lot card fields, damage types, bidding statuses and Copart and IAAI labels — with translations and explanations.",
       "Редакция Apex Auto · ноябрь 2026 · 8 мин чтения": "Apex Auto editorial team · November 2026 · 8 min read",
       "Редакция Apex Auto · ноябрь 2026 · 7 мин чтения": "Apex Auto editorial team · November 2026 · 7 min read",
       "Редакция Apex Auto · ноябрь 2026 · 6 мин чтения": "Apex Auto editorial team · November 2026 · 6 min read",
       "Редакция Apex Auto · декабрь 2026 · 6 мин чтения": "Apex Auto editorial team · December 2026 · 6 min read",
       "Редакция Apex Auto · декабрь 2026 · 5 мин чтения": "Apex Auto editorial team · December 2026 · 5 min read",
-      "Редакция Apex Auto · декабрь 2026 · 7 мин чтения": "Apex Auto editorial team · December 2026 · 7 min read"
+      "Редакция Apex Auto · декабрь 2026 · 7 мин чтения": "Apex Auto editorial team · December 2026 · 7 min read",
+      "Редакция Apex Auto · декабрь 2026 · 8 мин чтения": "Apex Auto editorial team · December 2026 · 8 min read"
       /* articles:end */
     }
   };

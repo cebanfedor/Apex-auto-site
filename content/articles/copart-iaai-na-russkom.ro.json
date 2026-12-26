@@ -1,0 +1,295 @@
+{
+  "readMin": 8,
+  "meta": {
+    "title": "Copart și IAAI în română: dicționar de termeni ai lotului | Apex Auto",
+    "description": "Copart și IAAI în română: traducerea și explicația tuturor câmpurilor din fișa lotului — Primary Damage, Title, ACV, Run and Drive, Pre-Bid, Pure Sale, On Approval și alți termeni.",
+    "ogTitle": "Copart și IAAI în română: dicționar de termeni",
+    "ogDesc": "Ce înseamnă câmpurile și mențiunile din fișa unui lot Copart și IAAI — pe românește."
+  },
+  "tag": "Dicționar",
+  "kicker": "Cumpărare și livrare · Dicționar",
+  "h1": "Copart și IAAI în română: dicționar de termeni ai lotului",
+  "lead": "Site-urile Copart și IAAI sunt în engleză, iar fișa lotului are zeci de termeni și abrevieri. Am adunat un dicționar: ce înseamnă fiecare câmp și mențiune, cum se citesc și unde e capcana. Întregul catalog de loturi de pe site-ul nostru este în română.",
+  "card": {
+    "tag": "Dicționar",
+    "title": "Copart și IAAI în română: dicționar de termeni ai lotului",
+    "text": "Câmpurile fișei lotului, tipurile de daune, statusurile licitațiilor și mențiunile Copart și IAAI — cu traducere și explicații."
+  },
+  "og": {
+    "k": "DICȚIONAR",
+    "h": "Copart și IAAI în română",
+    "s": "Dicționar de termeni ai fișei lotului"
+  },
+  "summary": [
+    "Copart și IAAI sunt licitații americane; fișa lotului este în engleză, la noi — [[catalog de loturi în română|auctions]].",
+    "**Primary / Secondary Damage** — dauna principală și cea secundară; **Title** — documentul mașinii.",
+    "**ACV** și **Est. Retail Value** — estimarea valorii mașinii înainte de avarie, **Repair Cost** — estimarea reparației.",
+    "**Pre-Bid, Live, Timed, Buy It Now** — modurile de licitație, **Pure Sale** — vânzare fără rezervă, **On Approval** — la aprobarea vânzătorului.",
+    "Mențiunile de stare (Run and Drive, Starts, Stationary) sunt o observație a platformei, nu o garanție."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Câmpurile fișei lotului"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Termen",
+        "Traducere",
+        "Ce înseamnă"
+      ],
+      "rows": [
+        [
+          "Lot #",
+          "Numărul lotului",
+          "Numărul lotului la licitație; poate să se schimbe la re-listare, de aceea căutați istoricul după VIN"
+        ],
+        [
+          "Sale Date / Auction Date",
+          "Data licitației",
+          "Când este scos lotul; urmăriți ora și fusul orar"
+        ],
+        [
+          "Location / Yard",
+          "Platformă, stat și oraș",
+          "De unde vine mașina; influențează costul transportului până în port"
+        ],
+        [
+          "Seller",
+          "Vânzător",
+          "Asigurător, închiriere, bancă, dealer — [[cine vinde mașinile|auction-sellers]]"
+        ],
+        [
+          "Primary Damage",
+          "Dauna principală",
+          "Zona principală de avarie (față, spate, lateral, podea etc.)"
+        ],
+        [
+          "Secondary Damage",
+          "Dauna secundară",
+          "A doua zonă ca importanță"
+        ],
+        [
+          "Title / Sale Document",
+          "Documentul, tipul titlului",
+          "Clean, Salvage, Rebuilt etc. — [[tipuri de titlu|title-types]]"
+        ],
+        [
+          "Odometer",
+          "Odometru, kilometraj",
+          "Mile (în Canada — kilometri) și statusul Actual / Not Actual / Exempt — [[kilometrajul pe lot|odometer-on-lots]]"
+        ],
+        [
+          "Keys",
+          "Chei",
+          "Dacă platforma are cheile"
+        ],
+        [
+          "Engine Type, Cylinders",
+          "Motor, număr de cilindri",
+          "Capacitatea și tipul motorului; contează la vămuire"
+        ],
+        [
+          "Transmission, Drive Line Type",
+          "Cutie de viteze, tracțiune",
+          "AWD/4WD — integrală, FWD — față, RWD — spate"
+        ],
+        [
+          "Fuel",
+          "Combustibil",
+          "Gas, Diesel, Hybrid, Electric"
+        ],
+        [
+          "Body Style",
+          "Tip caroserie",
+          "Sedan, SUV, Pickup, Coupe etc."
+        ],
+        [
+          "Highlights",
+          "Mențiuni",
+          "Run and Drive, Starts, Stationary — [[ce înseamnă|run-and-drive]]"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Estimarea valorii și a reparației"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Termen",
+        "Traducere",
+        "Ce înseamnă"
+      ],
+      "rows": [
+        [
+          "ACV",
+          "Valoarea de piață înainte de avarie",
+          "Estimarea asigurătorului — [[ACV și daună totală|total-loss-acv]]"
+        ],
+        [
+          "Est. Retail Value",
+          "Valoarea estimată de vânzare cu amănuntul",
+          "Estimarea prețului mașinii în stare bună"
+        ],
+        [
+          "Repair Cost / Estimated Repair Cost",
+          "Estimarea costului reparației",
+          "Estimare preliminară la tarife americane"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Moduri de licitație și statusuri"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Termen",
+        "Traducere",
+        "Ce înseamnă"
+      ],
+      "rows": [
+        [
+          "Pre-Bid",
+          "Ofertă înainte de licitație",
+          "Maximul pe care sistemul îl urcă în locul dumneavoastră — [[cum se desfășoară licitațiile|how-bidding-works]]"
+        ],
+        [
+          "Live / Timed",
+          "Licitație live / cu cronometru",
+          "Două moduri de desfășurare"
+        ],
+        [
+          "Buy It Now",
+          "Cumpără acum",
+          "Prețul de cumpărare imediată, dacă lotul îl oferă"
+        ],
+        [
+          "Current Bid / High Bid",
+          "Oferta curentă",
+          "Cea mai mare ofertă în acest moment, fără taxe"
+        ],
+        [
+          "Final Bid / Sold",
+          "Oferta finală / vândut",
+          "Prețul la care a plecat lotul (fără taxe)"
+        ],
+        [
+          "Pure Sale",
+          "Vânzare fără rezervă",
+          "Lotul se vinde fără preț minim: pleacă la cea mai mare ofertă"
+        ],
+        [
+          "On Approval / Pending Seller Approval",
+          "La aprobarea vânzătorului",
+          "Oferta e sub rezervă — vânzătorul decide dacă o acceptă"
+        ],
+        [
+          "Not Sold",
+          "Nevândut",
+          "Licitația s-a încheiat fără vânzare; lotul poate fi scos din nou"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Principalele tipuri de daune"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Cod",
+        "Traducere",
+        "Comentariu"
+      ],
+      "rows": [
+        [
+          "Front End / Rear End / Side",
+          "Față / spate / lateral",
+          "Zona impactului principal"
+        ],
+        [
+          "Undercarriage",
+          "Podea",
+          "Avarie la partea de jos a caroseriei; poate fi costisitoare"
+        ],
+        [
+          "Mechanical",
+          "Defecțiuni mecanice",
+          "Motor, cutie etc."
+        ],
+        [
+          "Minor Dent / Scratches",
+          "Mici lovituri și zgârieturi",
+          "Daune ușoare"
+        ],
+        [
+          "All Over",
+          "Pe toată caroseria",
+          "Daune din toate părțile"
+        ],
+        [
+          "Hail",
+          "Grindină",
+          "Lovituri pe plafon și capotă"
+        ],
+        [
+          "Water / Flood",
+          "Apă / inundație",
+          "Adesea motiv de renunțare — [[ce daune sunt periculoase|damages]]"
+        ],
+        [
+          "Burn",
+          "Foc",
+          "Urme de incendiu"
+        ],
+        [
+          "Vandalism, Stripped",
+          "Vandalism, dezmembrată",
+          "Piese demontate sau avariate"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Cum folosești dicționarul"
+    },
+    {
+      "t": "p",
+      "x": "Citiți câmpurile împreună: tipul daunei, documentul, statusul și pozele. Mai multe despre cum se formează imaginea lotului — în [[explicația fișei lotului|lot-card-guide]]. Dacă ceva din fișă nu e clar, trimiteți-ne linkul și analizăm."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Există Copart în română?",
+      "a": "Site-urile oficiale Copart și IAAI sunt în engleză. La noi — [[catalogul loturilor lor în română|auctions]], cu calculul prețului la cheie până la Chișinău; acest dicționar vă ajută să înțelegeți termenii originalului."
+    },
+    {
+      "q": "Ce este Copart?",
+      "a": "Copart este o licitație auto americană online, unde se vând mașini ale asigurătorilor și ale altor vânzători; în rusă numele se scrie „Копарт”. IAAI este o licitație asemănătoare."
+    },
+    {
+      "q": "Ce înseamnă Pure Sale?",
+      "a": "Lotul se vinde fără rezervă — licitația se încheie cu vânzarea la cea mai bună ofertă. Detalii în tabelul de mai sus."
+    }
+  ],
+  "cta": {
+    "h": "Nu înțelegi un termen din fișa lotului?",
+    "p": "Trimite-ne linkul lotului — traducem câmpurile, evaluăm daunele și calculăm prețul la cheie.",
+    "b1": "Trimite lotul pe Telegram",
+    "b2": "Catalog de loturi în română",
+    "b2slug": "auctions"
+  },
+  "related": [
+    "lot-card-guide",
+    "title-types",
+    "how-bidding-works"
+  ],
+  "slug": "copart-iaai-na-russkom",
+  "group": "guides",
+  "date": "2026-12-25"
+}

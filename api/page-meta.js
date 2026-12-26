@@ -38,6 +38,15 @@ module.exports = async function(req, res){
     .replace(/<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${esc(tr.t)}">`)
     .replace(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${esc(tr.d)}">`)
     .replace(/<meta name="twitter:image"[^>]*>/, `<meta name="twitter:image" content="${esc(img)}">`);
+  // 25.12.2026: главная /ro и /en — H1 и подзаголовок героя в самом HTML на нужном языке (раньше в HTML был русский H1,
+  // а перевод приходил только скриптом из словаря — поисковик видел русский заголовок на румынской/английской странице)
+  if(key === "index"){
+    const H1 = {
+      ro: ["Auto din SUA, Canada, Coreea și Europa la Chișinău — prețul la cheie înainte de licitație", "Transport maritim, vamă, vămuire — însoțim tranzacția de la licitație până la predarea mașinii."],
+      en: ["Cars from the USA, Canada, Korea and Europe to Chișinău — the all-in price before you bid", "Sea freight, customs, clearance — we handle the deal from bid to handover."]
+    }[lang];
+    html = html.replace(/(<div class="heroMainV45[^>]*>[\s\S]*?<h1>)[^<]*(<\/h1>\s*<p>)[^<]*(<\/p>)/, (m, a1, a2, a3) => a1 + esc(H1[0]) + a2 + esc(H1[1]) + a3);
+  }
   res.setHeader("Cache-Control", "public, s-maxage=3600, max-age=300, stale-while-revalidate=86400");
   res.status(200).send(html);
 };
