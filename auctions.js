@@ -2633,7 +2633,7 @@ function alertable(lot){
     const showPageNums = totalPages > 1 && !inf;
     if(inf){
       const more = state.hasMore || state.page < totalPages;
-      if(!more){ box.hidden = true; return; }
+      if(!more || !state.items.length){ box.hidden = true; return; }   // 27.12.2026: после сбоя первой страницы «Показать ещё» не рисуем (автоподгрузка просила стр. 2 при пустой выдаче)
       box.hidden = false;
       box.innerHTML = `<button class="pgLoadMoreBtnV1" id="pgLoadMoreBtn">${L("Показать ещё лоты")}</button><div class="pgInfoV1">${L("Страница")} ${state.page} ${L("из")} ${totalPages}</div>`;
       // автоподгрузка, когда кнопка подъезжает к экрану (не больше 4 раз подряд — потом только по тапу, чтобы не раздувать страницу)
@@ -3304,7 +3304,7 @@ function alertable(lot){
       $("#auctionFiltersForm").requestSubmit();
     }, delay == null ? 400 : delay);
   }
-  async function loadLots({_retry = false, append = false} = {}){
+  async function loadLots({_retry = false, _retryN = 0, append = false} = {}){
     updateCatalogH1();
     if(state.tab === "favorites"){ renderFavorites(); return; }
     if(discoveryMode && state.tab === "all"){ loadShowcase(); return; }
@@ -3392,10 +3392,11 @@ function alertable(lot){
         setResultNum("");
         $("#auctionResultLabel").textContent = "демо-лоты (локально, без AUCTIONS_API_KEY)";
         renderCards();
-      }else if(!_retry){
-        // Auto-retry once after 2s before showing error — handles transient API blips
+      }else if(!_retry || _retryN < 3){
+        // 27.12.2026: БД бывает занята пиками IO (запрос >8 с → 503 «catalog busy») — серия повторов 2 → 6 → 12 с до того, как показать ошибку
         state.loading = false;
-        setTimeout(() => loadLots({_retry:true, append}), 2000);
+        const nextN = _retryN + 1;
+        setTimeout(() => loadLots({_retry:true, _retryN:nextN, append}), [2000, 6000, 12000][_retryN] || 12000);
         return;
       }else{
         // Keep showing existing cards if we have them; just flag the error

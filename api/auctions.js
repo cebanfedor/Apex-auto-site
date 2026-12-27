@@ -3732,6 +3732,13 @@ async function jetSkisFromPool(query){
   const all = jetPool.items, start = (page - 1) * perPage;
   return {_db:true, items:all.slice(start, start + perPage), total:all.length, page, perPage, _source:"db"};
 }
+// 27.12.2026 (Федор: «Сервис временно недоступен» на каталоге BMW): при пиках нагрузки базы (IO, запрос > 8 с) каталог отдавал 503. Последний удачный
+// ответ на тот же запрос (на инстансе, до часа) лучше пустой страницы: отдаём его с пометкой stale. Небольшой кэш — не больше 60 ответов.
+const searchLastGood = new Map();
+function rememberSearch(key, payload){
+  searchLastGood.set(key, {payload, at:Date.now()});
+  if(searchLastGood.size > 60) searchLastGood.delete(searchLastGood.keys().next().value);
+}
 async function searchFromDb(query){
   const T = searchFromDb.t = {t0:Date.now()};
   if(!(await lotsDbReady())) return null;
@@ -9138,6 +9145,11 @@ const handlerInner = async function handler(request, response){
         // 26.11.2026: таймаут/ошибка ОДНОГО запроса к базе (dbErr при живой базе) — не повод платить за /cars: база просто занята (догоняющий синк),
         // повтор клиента через пару секунд обычно проходит. В платный фолбэк идём, только когда базы действительно нет (sbUp() false / lotsDbReady false → dbErr пуст).
         if(dbErr && sbUp()){
+          const lg = searchLastGood.get(key);
+          if(lg && Date.now() - lg.at < 3600e3){
+            sendJson(response, 200, {...lg.payload, stale:true}, {"cache-control":"public, s-maxage=15, max-age=0"});
+            return;
+          }
           sendJson(response, 503, {ok:false, error:"catalog busy, retry", _dbErr:dbErr}, {"cache-control":"no-store", "retry-after":"3"});
           return;
         }
@@ -9182,6 +9194,7 @@ const handlerInner = async function handler(request, response){
       const payload = {ok:true,...result,items:sortItems(result.items, query.get("sort") || "soon", {pastTab}), ...(dbErr ? {_dbErr:dbErr} : {}), ...(!result._source && !sbUp() ? {_dbDown:true} : {}), ...(query.get("debug") ? {_t:searchFromDb.t} : {})};
       // Fallback results cached briefly; real results cached 6h in Supabase.
       setCached(key, payload, result._fallback ? 90 * 1000 : 3 * 60 * 1000);
+      if(!result._fallback && !dbErr && result._source === "db" && payload.items && payload.items.length) rememberSearch(key, payload);
       // 27.09.2026: api_cache для search вернули (см. комментарий у dbCacheActions) — но только для
       // настоящих DB-ответов (не live-фолбэк и не при dbErr), чтобы не законсервировать деградацию.
       sendJson(response, 200, payload);
