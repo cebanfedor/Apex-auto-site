@@ -1397,7 +1397,7 @@ function buildSearchParams(query){
   }
   const tab = query.get("tab");
   if(tab === "buy_now") params.set("buy_now", "1");
-  if(tab === "soon" && !params.get("next_hours_auction")) params.set("next_hours_auction", "48");
+  if(tab === "soon" && !params.get("next_hours_auction")) params.set("next_hours_auction", "24");
   if(tab === "sold") params.set("status", "6");
   // Archive = completed auctions (sold + not sold). sale_date filters are
   // unreliable in this API, so use the status field (CSV is accepted).
@@ -3286,7 +3286,7 @@ async function tabTotal(tab, auction, vtype, opts = {}){
   const grace = encodeURIComponent(new Date(Date.now() - LIVE_GRACE_MS).toISOString());
   let n = 0;
   if(tab === "soon"){
-    const to = encodeURIComponent(new Date(Date.now() + 48 * 3600e3).toISOString());
+    const to = encodeURIComponent(new Date(Date.now() + 24 * 3600e3).toISOString());
     n = await cnt(`sale_date=gte.${grace}&sale_date=lte.${to}&${live}`);
   }else if(tab === "buy_now"){
     const dayAgo = encodeURIComponent(new Date(Date.now() - 24 * 3600e3).toISOString());
@@ -3809,12 +3809,12 @@ async function searchFromDb(query){
     }
   }
   else if(tab === "soon"){
-    // «Сегодня и завтра»: торги в ближайшие 48 часов (плюс идущие сейчас). Чистый range по
+    // «Сегодня»: торги в ближайшие 24 часа (плюс идущие сейчас). Чистый range по
     // sale_date — быстро и без недатированных. Заменила вкладку «Открытые», которая после
     // возврата лотов без даты стала копией «Все».
     p.set("archived", "eq.false");
     const from = new Date(Date.now() - LIVE_GRACE_MS).toISOString();
-    const to = new Date(Date.now() + 48 * 3600e3).toISOString();
+    const to = new Date(Date.now() + 24 * 3600e3).toISOString();
     ands.push(datedLive());
     ands.push(`sale_date.lte.${to}`);
     ands.push("or(status_id.neq.6,status_id.is.null)");

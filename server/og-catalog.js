@@ -1,13 +1,13 @@
 // Превью каталога с фильтрами: /auctions?make=48&model=1904&fuel=5 → «Ford Fusion · Plug-in гибрид — 12 лотов…».
 // Одна и та же логика для текста страницы (api/catalog-page.js) и картинки (api/og.js, /og/catalog).
 const LOC = {
-  ru:{fuel:{4:"Бензин", 1:"Дизель", 3:"Гибрид", 5:"Plug-in гибрид", 2:"Электро"}, tab:{soon:"Сегодня и завтра", buy_now:"Купить сейчас", archived:"Архив продаж"}, sale:{timed:"Timed", no_reserve:"Без резерва", on_approval:"На утверждении"},
+  ru:{fuel:{4:"Бензин", 1:"Дизель", 3:"Гибрид", 5:"Plug-in гибрид", 2:"Электро"}, tab:{soon:"Сегодня", buy_now:"Купить сейчас", archived:"Архив продаж"}, sale:{timed:"Timed", no_reserve:"Без резерва", on_approval:"На утверждении"},
     from:y => `с ${y} года`, to:y => `до ${y} года`, budget:n => `до $${n} под ключ`, noBan:"без запрета экспорта", canada:"Канада", catalog:"Каталог аукционов", kicker:"КАТАЛОГ АУКЦИОНОВ COPART И IAAI", sub:"Фото · история по VIN · цена под ключ", lots:["лот", "лота", "лотов"], onAuctions:"на аукционах", auctionsCatalog:"каталог аукционов",
     descTail:"фото, история продаж по VIN и цена под ключ до Кишинёва. Подбор и доставка от Apex Auto.", descWith:"с Copart и IAAI", descNo:"лоты с Copart и IAAI"},
-  ro:{fuel:{4:"Benzină", 1:"Diesel", 3:"Hibrid", 5:"Hibrid plug-in", 2:"Electric"}, tab:{soon:"Azi și mâine", buy_now:"Cumpără acum", archived:"Arhiva vânzărilor"}, sale:{timed:"Timed", no_reserve:"Fără rezervă", on_approval:"În aprobare"},
+  ro:{fuel:{4:"Benzină", 1:"Diesel", 3:"Hibrid", 5:"Hibrid plug-in", 2:"Electric"}, tab:{soon:"Azi", buy_now:"Cumpără acum", archived:"Arhiva vânzărilor"}, sale:{timed:"Timed", no_reserve:"Fără rezervă", on_approval:"În aprobare"},
     from:y => `din ${y}`, to:y => `până în ${y}`, budget:n => `până la $${n} la cheie`, noBan:"fără interdicție la export", canada:"Canada", catalog:"Catalog licitații", kicker:"CATALOG LICITAȚII COPART ȘI IAAI", sub:"Foto · istoric după VIN · preț la cheie", lots:["lot", "loturi", "de loturi"], pluralFn:"ro", onAuctions:"la licitații", auctionsCatalog:"catalog licitații",
     descTail:"fotografii, istoric de vânzări după VIN și preț la cheie până la Chișinău. Selecție și livrare de la Apex Auto.", descWith:"de la Copart și IAAI", descNo:"loturi de la Copart și IAAI"},
-  en:{fuel:{4:"Gasoline", 1:"Diesel", 3:"Hybrid", 5:"Plug-in hybrid", 2:"Electric"}, tab:{soon:"Today and tomorrow", buy_now:"Buy now", archived:"Sales archive"}, sale:{timed:"Timed", no_reserve:"No reserve", on_approval:"On approval"},
+  en:{fuel:{4:"Gasoline", 1:"Diesel", 3:"Hybrid", 5:"Plug-in hybrid", 2:"Electric"}, tab:{soon:"Today", buy_now:"Buy now", archived:"Sales archive"}, sale:{timed:"Timed", no_reserve:"No reserve", on_approval:"On approval"},
     from:y => `from ${y}`, to:y => `up to ${y}`, budget:n => `up to $${n} turnkey`, noBan:"no export ban", canada:"Canada", catalog:"Auction catalog", kicker:"COPART AND IAAI AUCTION CATALOG", sub:"Photos · VIN history · turnkey price", lots:["lot", "lots", "lots"], onAuctions:"at auctions", auctionsCatalog:"auction catalog",
     descTail:"photos, VIN sales history and a turnkey price to Chisinau. Sourcing and delivery by Apex Auto.", descWith:"from Copart and IAAI", descNo:"lots from Copart and IAAI"}
 };

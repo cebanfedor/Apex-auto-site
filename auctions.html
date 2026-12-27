@@ -99,7 +99,7 @@
             <div class="navMegaColV1">
               <p class="navMegaCapV1">Битые авто · Copart и IAAI <span class="navMegaNumV1" data-mega-count="auc"></span></p>
               <a href="/auctions"><i class="navMegaLiveV1" aria-hidden="true"></i>Текущие аукционы</a>
-              <a href="/auctions?tab=soon">Сегодня и завтра</a>
+              <a href="/auctions?tab=soon">Сегодня</a>
               <a href="/auctions?tab=buy_now">Купить сейчас</a>
               <a href="/auctions?saleStatus=timed">Timed аукционы</a>
               <a href="/auctions?tab=archived">Архив продаж</a>
@@ -170,9 +170,9 @@
       <div class="auctionToolbarV2" data-bg-quiet>
         <section class="auctionTabsV1" aria-label="Статус каталога">
           <button class="active" type="button" data-tab="all">Все</button>
-          <button type="button" data-tab="soon">Сегодня и завтра</button>
-          <button type="button" data-tab="buy_now">Купить сейчас</button>
+          <button type="button" data-tab="soon">Сегодня</button>
           <button type="button" class="timedTabV2" id="quickTimedV1" aria-pressed="false">Timed аукцион</button>
+          <button type="button" data-tab="buy_now">Купить сейчас</button>
           <button type="button" class="dealTabV1" id="quickDealV1" aria-pressed="false">💎 Выгодные</button>
           <button type="button" class="archiveTabV2" data-tab="archived">Архив</button>
           <button type="button" class="favTabV2" data-tab="favorites">★ Избранное<span id="favCount"></span></button>
@@ -593,11 +593,11 @@
   <!-- i18n перед auctions.js: auctions.js рендерит лот сразу при загрузке
        (defer, DOM уже готов), и ему нужен window.i18nT/APEX_LANG заранее,
        иначе детали лота рендерятся по-русски до перевода. -->
-  <script src="/i18n.js?v=multilang-v712" defer></script>
+  <script src="/i18n.js?v=multilang-v713" defer></script>
   <script src="/cab-sync.js?v=v4" defer></script>
   <script src="/damage-art.js?v=v2" defer></script>
 <script src="/search-ru.js?v=1" defer></script>
-<script src="/auctions.js?v=auctions-v611" defer></script>
+<script src="/auctions.js?v=auctions-v612" defer></script>
   <script src="/site-content.js?v=admin-v170" defer></script>
 
 <!-- Exit-intent popup -->

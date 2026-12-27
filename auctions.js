@@ -2868,7 +2868,7 @@ function alertable(lot){
   function updateCatalogH1(){
     const el = document.getElementById("auctionH1TextV1");
     if(!el) return;
-    const map = {archived:"Архив аукционов", soon:"Торги сегодня и завтра", buy_now:"Купить сейчас", favorites:"Избранное"};
+    const map = {archived:"Архив аукционов", soon:"Торги сегодня", buy_now:"Купить сейчас", favorites:"Избранное"};
     el.textContent = L(map[state.tab] || "Текущие аукционы");
     document.documentElement.classList.toggle("tabArchV1", state.tab === "archived");   // «Цена продажи» и периоды — только в архиве
   }
@@ -6740,7 +6740,7 @@ function alertable(lot){
       if(lbl && opt) lbl.textContent = opt.textContent.trim();
       document.querySelectorAll("#sortDropMenuV1 .sortOptV1").forEach(el => el.classList.toggle("sortOptActiveV1", el.dataset.sort === key));
     }
-    const SM_TABS = {soon:"Сегодня и завтра", buy_now:"Купить сейчас", archived:"Архив"};
+    const SM_TABS = {soon:"Сегодня", buy_now:"Купить сейчас", archived:"Архив"};
     function smTab(tab){ state.tab = tab; document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab)); }
     const smOdoUi = () => (document.querySelector("[data-odo-unit].active")?.dataset.odoUnit === "km" ? "km" : "mi");
     // Возвращает {text (без распознанных фраз), items}
@@ -7229,12 +7229,11 @@ function alertable(lot){
       ];
       const bar = document.createElement("div");
       bar.className = "quickChipsV1"; bar.id = "quickChipsV1"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", L("Быстрые фильтры"));
-      bar.innerHTML = `<button type="button" class="qChipV1 qDeckV1" data-deck-mode>${escapeHtml(L("Режим карточек"))}</button>` + CHIPS.map(c => `<button type="button" class="qChipV1" data-qchip="${c.key}" aria-pressed="false">${escapeHtml(L(c.label))}</button>`).join("");
+      bar.innerHTML = CHIPS.map(c => `<button type="button" class="qChipV1" data-qchip="${c.key}" aria-pressed="false">${escapeHtml(L(c.label))}</button>`).join("");
       const tb = document.querySelector(".auctionToolbarV2");
       if(tb && tb.parentNode) tb.parentNode.insertBefore(bar, tb);
       window.syncQuickChips = function(){ bar.querySelectorAll("[data-qchip]").forEach(b => { const c = CHIPS.find(x => x.key === b.dataset.qchip); const on = c && c.on(); b.classList.toggle("active", !!on); b.setAttribute("aria-pressed", on ? "true" : "false"); }); };
       bar.addEventListener("click", e => {
-        if(e.target.closest("[data-deck-mode]")){ deckOpenUI(); return; }
         const b = e.target.closest("[data-qchip]"); if(!b) return;
         const c = CHIPS.find(x => x.key === b.dataset.qchip); if(!c) return;
         if(["archived", "favorites"].includes(state.tab) && c.key !== "ban"){ state.tab = "all"; document.querySelectorAll("[data-tab]").forEach(item => item.classList.toggle("active", item.dataset.tab === "all")); }
