@@ -365,6 +365,9 @@ const DB_TTL = {search:180, detail:1800, vin:604800, gens:2592000, showcase:3600
 // иначе каждый MISS-запрос детальной/каталога терял секунды на мёртвой базе.
 const SB_WAIT_MS = 2500;   // 23.09.2026: под нагрузкой (purge + тяжёлые вкладки) чтения кэша выходили за 1.5с и выбивали базу на 3 мин
 let sbFails = 0, sbDownUntil = 0;
+// 27.12.2026: раньше 2 таймаута подряд выключали базу для ВСЕХ запросов инстанса на 3 минуты — каталог отдавал мгновенные 503, пока база уже отвечала.
+// Теперь: 3 подряд и пауза 25 с (после неё следующий запрос сам проверяет базу).
+const SB_FAIL_LIMIT = 3, SB_DOWN_MS = 25e3;
 function sbUp(){ return Date.now() > sbDownUntil; }
 const SB_TIMEOUT = Symbol("sbTimeout");
 
@@ -414,13 +417,13 @@ async function sbGuard(promise, ms){
       new Promise(resolve => setTimeout(() => resolve(SB_TIMEOUT), ms || SB_WAIT_MS))
     ]);
     if(res === SB_TIMEOUT){
-      if(++sbFails >= 2){ sbDownUntil = Date.now() + 180e3; sbFails = 0; }
+      if(++sbFails >= SB_FAIL_LIMIT){ sbDownUntil = Date.now() + SB_DOWN_MS; sbFails = 0; }
       return null;
     }
     sbFails = 0;
     return res;
   }catch(_){
-    if(++sbFails >= 2){ sbDownUntil = Date.now() + 180e3; sbFails = 0; }
+    if(++sbFails >= SB_FAIL_LIMIT){ sbDownUntil = Date.now() + SB_DOWN_MS; sbFails = 0; }
     return null;
   }
 }
@@ -2606,13 +2609,15 @@ async function lotsDbReady(){
       });
     }finally{ clearTimeout(timer); }
     const rows = r.ok ? await r.json() : null;
-    const value = !!(rows && rows[0] && rows[0].v && rows[0].v.phase === "incr");
+    let value = !!(rows && rows[0] && rows[0].v && rows[0].v.phase === "incr");
+    // 27.12.2026: сбой/таймаут чтения одной строки под нагрузкой базы — не «база не готова»: держим последнее известное true (фаза синка не откатывается)
+    if(!value && !rows && dbReadyCache.value === true) value = true;
     lotsDbReady.last = {at:new Date().toISOString(), status:r.status, value, phase:rows && rows[0] && rows[0].v && rows[0].v.phase};
     // Отрицательный ответ держим 15с, положительный — 60с: раньше один сбой уводил инстанс в live на минуту.
     dbReadyCache = {value, at:value ? Date.now() : Date.now() - 45e3};
   }catch(e){
     lotsDbReady.last = {at:new Date().toISOString(), err:String(e && e.message || e).slice(0, 80)};
-    dbReadyCache = {value:false, at:Date.now() - 45e3};
+    dbReadyCache = {value:dbReadyCache.value === true, at:Date.now() - 45e3};   // 27.12.2026: см. выше — ошибка чтения не сбрасывает известное true
   }
   return dbReadyCache.value;
 }
@@ -3740,6 +3745,24 @@ const searchLastGood = new Map();
 function rememberSearch(key, payload){
   searchLastGood.set(key, {payload, at:Date.now()});
   if(searchLastGood.size > 60) searchLastGood.delete(searchLastGood.keys().next().value);
+}
+// 27.12.2026: БД упирается в диск, а запрос, брошенный нами на 8-й секунде, в БД не отменяется и висит дальше (в pg_stat_activity — 10–12 одинаковых
+// запросов по 10+ с). Повторы клиента (3 раза) и несколько посетителей с тем же фильтром умножали это. Поэтому:
+//  • одинаковый запрос, уже выполняющийся на этом инстансе, не дублируем — ждём тот же промис (single-flight);
+//  • одновременных поисков в БД на инстанс — не больше SEARCH_MAX_ACTIVE; лишние сразу получают «занято» (stale/503), а не копятся в очереди базы.
+const searchInflight = new Map();
+let searchActive = 0;
+const SEARCH_MAX_ACTIVE = 8;
+function searchFromDbShared(key, query){
+  const ex = searchInflight.get(key);
+  if(ex) return ex;
+  if(searchActive >= SEARCH_MAX_ACTIVE) return Promise.reject(new Error("search queue full"));
+  searchActive++;
+  const pr = searchFromDb(query);
+  searchInflight.set(key, pr);
+  const done = () => { searchActive--; if(searchInflight.get(key) === pr) searchInflight.delete(key); };
+  pr.then(done, done);
+  return pr;
 }
 async function searchFromDb(query){
   const T = searchFromDb.t = {t0:Date.now()};
@@ -9133,7 +9156,7 @@ const handlerInner = async function handler(request, response){
       let result = null;
       let dbErr = null;
       if(!forceLive){
-        try{ result = await searchFromDb(query); }catch(e){ dbErr = String(e && e.message || e).slice(0, 200); result = null; }
+        try{ result = await searchFromDbShared(key, query); }catch(e){ dbErr = String(e && e.message || e).slice(0, 200); result = null; }
       }
       if(!result){
         // «Выгодные» есть только в нашей базе (оценку считает крон) — платный живой поиск тут не поможет
@@ -9158,6 +9181,8 @@ const handlerInner = async function handler(request, response){
         const nowMin = Math.floor(Date.now() / 60000);
         if(searchLiveGate.min !== nowMin){ searchLiveGate.min = nowMin; searchLiveGate.n = 0; }
         if(apiLoadLevel() >= 1 || ++searchLiveGate.n > 8){
+          const lg2 = searchLastGood.get(key);
+          if(lg2 && Date.now() - lg2.at < 3600e3){ sendJson(response, 200, {...lg2.payload, stale:true}, {"cache-control":"public, s-maxage=15, max-age=0"}); return; }
           sendJson(response, 503, {ok:false, error:"catalog temporarily unavailable", _dbErr:dbErr || undefined}, {"cache-control":"no-store", "retry-after":"20"});
           return;
         }
