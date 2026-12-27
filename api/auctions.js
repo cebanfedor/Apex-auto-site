@@ -3752,7 +3752,7 @@ function rememberSearch(key, payload){
 //  • одновременных поисков в БД на инстанс — не больше SEARCH_MAX_ACTIVE; лишние сразу получают «занято» (stale/503), а не копятся в очереди базы.
 const searchInflight = new Map();
 let searchActive = 0;
-const SEARCH_MAX_ACTIVE = 8;
+const SEARCH_MAX_ACTIVE = 16;
 function searchFromDbShared(key, query){
   const ex = searchInflight.get(key);
   if(ex) return ex;
