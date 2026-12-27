@@ -3287,7 +3287,9 @@ async function tabTotal(tab, auction, vtype, opts = {}){
   let n = 0;
   if(tab === "soon"){
     const to = encodeURIComponent(new Date(chisinauMidnight(1)).toISOString());
-    n = await cnt(`sale_date=gte.${grace}&sale_date=lte.${to}&${live}`);
+    // 27.12.2026: узкий диапазон по дате — точный счёт по индексу sale_date быстрый; оценка планировщика давала «Сегодня 186» при реальных 0 (воскресенье)
+    const qs = `sale_date=gte.${grace}&sale_date=lte.${to}&${live}`;
+    n = await one(qs, "exact", 3500).catch(() => cnt(qs));
   }else if(tab === "buy_now"){
     const dayAgo = encodeURIComponent(new Date(Date.now() - 24 * 3600e3).toISOString());
     // Одна оценка планировщика без предиката по дате: с «sale_date is null» планировщик давал 0 (нет индекса под Buy Now,
