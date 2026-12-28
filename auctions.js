@@ -1656,7 +1656,7 @@ function alertable(lot){
     if(!noPending && currentLot && enrichable(currentLot) && String(currentLot.vin || "").length === 17 && vinHistCache[currentLot.vin] === undefined)
       return `<li class="dbCheck neutral dbHistPendingV1">${dbIco("dot")}<span><b>${L("История:")}</b> <i class="dbPendTxtV1">${L("проверяем…")}</i></span></li>`;
     // Запись текущих торгов (h.current) — не история продаж
-    const history = (Array.isArray(rawHistory) ? rawHistory : []).filter(h => !h.current);
+    const history = foldSameLotSale(Array.isArray(rawHistory) ? rawHistory : [], currentLot).filter(h => !h.current && !h.foldedSale);   // раунд этого же лота на цене продажи — это сама продажа, не «ранее»
     const count = history.length;
     if(count === 0){
       // В списке фид отдаёт историю только ТЕКУЩЕГО номера лота; перевыставленные машины (новый номер после
@@ -1757,11 +1757,29 @@ function alertable(lot){
       return Math.abs(eb - own) <= own * 0.02 && Math.abs(t1 - t2) <= 3 * 864e5;
     }catch(_){ return false; }
   }
+  // 28.12.2026 (Федор, IAAI 46640636 Porsche Macan: «продан выше резерва — МАШИНА ПРОДАНА, а ты пишешь Timed · не продан»):
+  // раунд Timed ЭТОГО ЖЕ лота (тот же номер и площадка), закрытый на той же ставке, что и итоговая продажа, — это та самая продажа
+  // (фид метит промежуточный раунд not_sold, пока продавец утверждает ставку/снижает резерв). Лот продан → такая запись = «продан».
+  // Раунд с другой (меньшей) ставкой остаётся «не продан»: это реально сорвавшиеся торги.
+  function foldSameLotSale(entries, lot){
+    if(!Array.isArray(entries) || !lot) return entries;
+    let st; try{ st = lotSaleState(lot); }catch(_){ return entries; }
+    if(!st.isSold || st.onApproval) return entries;
+    const fin = Number(lot.finalBid) || Number(lot.currentBid) || 0;
+    if(!(fin > 0)) return entries;
+    return entries.map(h => {
+      if(!h || !/not[\s_-]?sold/i.test(String(h.status || ""))) return h;
+      if(!h.lot || String(h.lot) !== String(lot.lot)) return h;
+      if(h.auction && String(h.auction).toLowerCase() !== String(lot.auction || "").toLowerCase()) return h;
+      const b = Number(h.bid) || 0;
+      return (b > 0 && Math.abs(b - fin) <= fin * 0.01) ? {...h, status:"sold", foldedSale:true} : h;
+    });
+  }
   const HIST_VISIBLE = 3;   // сколько записей истории цены показываем сразу, остальное — по кнопке «Показать все» (Федор 28.09.2026: короче список, кнопка сворачивает обратно)
   function renderPriceHistory(rawHistory, isCad, curLot){
     // Запись текущих торгов (h.current) — не история продаж: снапшоты
     // незавершённого аукциона не должны выглядеть как прошлые торги
-    const history = (Array.isArray(rawHistory) ? rawHistory : []).filter(h => !h.current);
+    const history = foldSameLotSale((Array.isArray(rawHistory) ? rawHistory : []), curLot).filter(h => !h.current);
     if(!history.length) return "";
     const fmt = isCad ? moneyCad : money;
     const bids = history.map(h => Number(h.bid || h.buyNow || 0)).filter(Boolean);
@@ -2348,7 +2366,7 @@ function alertable(lot){
       if(!li) return;
       // Прошлые заходы = записи ДРУГИХ лотов (текущий номер — это текущие/эти торги, не «ранее»).
       const curDay = String(lot.auctionDate || "").slice(0, 10);
-      const entries = Array.isArray(h.entries) ? h.entries : [];
+      const entries = foldSameLotSale(Array.isArray(h.entries) ? h.entries : [], lot);
       const {isSold} = lotSaleState(lot);
       // Защита от устаревшего ответа vinhist из CDN-кэша (Федор 16.10.2026, BMW X5 71697016): «sold»
       // ТОГО ЖЕ номера лота с датой раньше текущих торгов, пока лот не продан, — не продажа (лот
@@ -5443,7 +5461,7 @@ function alertable(lot){
     // «Ранее» = записи ДРУГИХ лотов по этому VIN. Запись текущего номера (в т.ч. его продажа) — это
     // эти торги, а не история. Продан один раз под текущим номером → «Единственная продажа».
     const curLotNo = String(lot.lot || ""), curDay = String(lot.auctionDate || "").slice(0, 10);
-    const pastHistory = (Array.isArray(lot.priceHistory) ? lot.priceHistory : []).filter(h => !isCurrentRound(h, lot));
+    const pastHistory = foldSameLotSale((Array.isArray(lot.priceHistory) ? lot.priceHistory : []), lot).filter(h => !isCurrentRound(h, lot));
     const histCount = pastHistory.length;
     const pastSold = pastHistory.filter(h => { const s = String(h.status || "").toLowerCase(); return s.includes("sold") && !s.includes("not") && !isSameLotEntry(h, lot); });
     // Единый блок «Прошлые торги» (Федор 16.12.2026: «дубли по блокам»): только перекупская машина — менялся номер лота, продавец не страховая.
