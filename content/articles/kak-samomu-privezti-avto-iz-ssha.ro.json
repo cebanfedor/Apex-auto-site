@@ -1,0 +1,138 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "Cum aduci singur o mașină din SUA: ce trebuie să știi | Apex Auto",
+    "description": "Poți aduce singur o mașină din SUA în Moldova: acces la licitație, plată, documente de export, transport și vămuire — ce faci singur și ce se încredințează de obicei unui intermediar.",
+    "ogTitle": "Cum aduci singur o mașină din SUA",
+    "ogDesc": "Ce faci singur și ce face intermediarul: licitație, plată, transport, vămuire."
+  },
+  "tag": "Pe cont propriu",
+  "kicker": "Cumpărare și livrare · Pe cont propriu",
+  "h1": "Cum aduci singur o mașină din SUA: ce trebuie să știi",
+  "lead": "Mulți întreabă dacă poți cumpăra și aduce singur o mașină din SUA, fără intermediar. Formal e posibil, dar drumul are mai multe etape, iar fiecare are nuanțe. Explicăm ce trebuie făcut și de ce majoritatea clienților îl încredințează unui intermediar.",
+  "card": {
+    "tag": "Pe cont propriu",
+    "title": "Cum aduci singur o mașină din SUA: ce trebuie să știi",
+    "text": "Etapele importului pe cont propriu din SUA: licitație, plată, documente de export, transport, vămuire — și unde e nevoie de ajutor."
+  },
+  "og": {
+    "k": "PE CONT PROPRIU",
+    "h": "Cum aduci singur o mașină din SUA",
+    "s": "Etape și capcane"
+  },
+  "summary": [
+    "Poți cumpăra și aduce singur o mașină, dar trebuie parcurse toate etapele: licitația, plata, actele, marea, vămuirea.",
+    "Accesul la licitație îl stabilește platforma: participarea se face adesea prin **participanți înregistrați sau intermediari**.",
+    "Cel mai greu nu e cumpărarea în sine, ci **logistica, actele și vămuirea**.",
+    "O greșeală la orice etapă costă bani: lot greșit, plată întârziată, acte incomplete.",
+    "Intermediarul preia ofertele, plata, transportul și însoțirea — condițiile se fixează în [[contract|deal-documents]]."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Etapele importului pe cont propriu"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Etapă",
+        "Ce trebuie făcut",
+        "Unde e capcana"
+      ],
+      "rows": [
+        [
+          "Alegerea lotului",
+          "Găsești mașina, verifici pozele și istoricul",
+          "Trebuie să știi să citești fișa lotului — [[cum citești|lot-card-guide]]"
+        ],
+        [
+          "Accesul la licitație",
+          "Obții posibilitatea de a licita",
+          "Condițiile de admitere le stabilește platforma"
+        ],
+        [
+          "Licitația și plata",
+          "Faci oferta, plătești factura la termen",
+          "Plata întârziată poate duce la penalități"
+        ],
+        [
+          "Ridicarea din SUA",
+          "Organizezi ridicarea și transportul până în port",
+          "Ai nevoie de transportator și acte"
+        ],
+        [
+          "Marea",
+          "Comanzi transportul în container sau Ro-Ro",
+          "Alegerea schemei și a portului"
+        ],
+        [
+          "Vămuirea",
+          "Formalizezi importul în Moldova",
+          "Calculul accizei și actele"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Ce face intermediarul"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Alege și verifică lotul, calculează prețul la cheie — [[cum cumperi printr-un intermediar|how-to-buy-from-usa]].",
+        "Licitează în limita maximului convenit și plătește licitația.",
+        "Organizează ridicarea, marea și actele — [[etapele livrării|delivery-stages]].",
+        "Însoțește vămuirea și predarea mașinii."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Când are sens să faci singur"
+    },
+    {
+      "t": "p",
+      "x": "Dacă ai deja experiență de cumpărare la licitații, acces la licitație și înțelegi logistica și regulile vamale. Pentru prima mașină majoritatea preferă un intermediar, ca să nu plătească pentru greșeli."
+    },
+    {
+      "t": "h2",
+      "x": "Ce calculezi înainte să decizi"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Prețul complet la cheie: lot, taxe, transport, vămuire.",
+        "Timpul și riscurile tale: o greșeală în acte sau termene costă mai mult decât comisionul.",
+        "Condițiile tranzacției: ce include, cine răspunde pentru greșeli."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Pot cumpăra de la Copart și IAAI fără intermediar?",
+      "a": "Participarea o stabilește platforma: adesea e nevoie de înregistrare și confirmarea condițiilor. Mulți cumpărători din Moldova lucrează printr-un intermediar care se ocupă de oferte, plată și logistică."
+    },
+    {
+      "q": "E greu să vămuiești singur mașina?",
+      "a": "Trebuie pregătite corect actele și calculate plățile. Mai multe despre reguli — pe pagina „Vămuire”, iar calculul exact îl arată calculatorul."
+    },
+    {
+      "q": "Ce alege un începător?",
+      "a": "Să lucreze cu un intermediar: primește calculul prețului la cheie, verificarea lotului și însoțirea tranzacției."
+    }
+  ],
+  "cta": {
+    "h": "Vrei să preluăm noi organizarea?",
+    "p": "Trimite-ne linkul lotului — calculăm prețul la cheie și îți spunem cum decurge tranzacția.",
+    "b1": "Trimite lotul pe Telegram",
+    "b2": "Cum cumperi pas cu pas",
+    "b2slug": "how-to-buy-from-usa"
+  },
+  "related": [
+    "how-to-buy-from-usa",
+    "deal-documents",
+    "delivery-stages"
+  ],
+  "slug": "kak-samomu-privezti-avto-iz-ssha",
+  "group": "guides",
+  "date": "2026-12-29"
+}

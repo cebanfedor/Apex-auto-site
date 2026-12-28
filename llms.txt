@@ -27,6 +27,10 @@
 - [Пробег на лоте](https://apexauto.md/odometer-on-lots): Actual, Not Actual, Exempt, мили и км
 - [Как смотреть фото лота](https://apexauto.md/auction-photo-check): 10 признаков скрытых повреждений
 - [Copart (Копарт) и IAAI на русском: словарь терминов лота](https://apexauto.md/copart-iaai-na-russkom): поля карточки, статусы торгов, типы повреждений
+- [Не битые авто из США: где искать машины без ДТП](https://apexauto.md/ne-bitye-avto-iz-ssha): дилерские аукционы, Канада, Корея, проверка по VIN
+- [Битые авто из США: стоит ли покупать](https://apexauto.md/bitye-avto-iz-ssha): плюсы, минусы, риски, когда отказаться
+- [Архив Copart и IAAI: итоговая цена лота](https://apexauto.md/arhiv-copart-iaai): как искать по VIN и модели, как оценить цену
+- [Как самому привезти авто из США](https://apexauto.md/kak-samomu-privezti-avto-iz-ssha): этапы и что делает посредник
 - [Опасные и безопасные повреждения](https://apexauto.md/damages): какие лоты выгодны, почему град — ловушка, а Flood/Burn бывают лучше битых
 - [Маршруты доставки](https://apexauto.md/shipping): сравнение портов Клайпеда, Констанца, Бремерхафен, Роттердам
 - [Tesla Model 3 из США](https://apexauto.md/tesla-model-3): модельный расчёт под ключ с реальными ценами торгов

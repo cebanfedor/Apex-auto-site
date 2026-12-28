@@ -1,0 +1,124 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "Mașini din SUA fără accident: unde cauți mașini întregi | Apex Auto",
+    "description": "Cum găsești mașini din SUA și Canada fără accident: licitații pentru dealeri, închirieri și leasing, verificare după VIN, ce înseamnă Clean Title și de ce nu garantează lipsa accidentului.",
+    "ogTitle": "Mașini din SUA fără accident: unde cauți",
+    "ogDesc": "Licitații pentru dealeri, leasing, verificare după VIN: cum cauți mașini fără accident."
+  },
+  "tag": "Mașini întregi",
+  "kicker": "Cumpărare și livrare · Mașini întregi",
+  "h1": "Mașini din SUA fără accident: unde cauți mașini întregi",
+  "lead": "Mulți caută din America o mașină întreagă, nu avariată. E posibil, dar nu acolo unde se arată de obicei „loturile ieftine”: majoritatea Copart și IAAI sunt mașini după evenimente asigurate. Explicăm unde găsești mașini întregi și cum verifici că nu a fost accident.",
+  "card": {
+    "tag": "Mașini întregi",
+    "title": "Mașini din SUA fără accident: unde cauți mașini întregi",
+    "text": "Unde cauți mașini întregi din SUA și Canada, prin ce diferă de cele de la licitațiile după accident și cum verifici istoricul după VIN."
+  },
+  "og": {
+    "k": "MAȘINI ÎNTREGI",
+    "h": "Mașini din SUA fără accident",
+    "s": "Unde cauți mașini întregi"
+  },
+  "summary": [
+    "La Copart și IAAI marfa principală sunt **mașinile după evenimente asigurate**; există și întregi, dar puține.",
+    "Mai multe mașini întregi sunt la **licitațiile pentru dealeri** (în SUA — Manheim, ADESA și altele; în Canada — platforme pentru dealeri) și printre cele returnate din leasing.",
+    "**Clean Title** înseamnă lipsa mențiunii de daună totală, dar **nu garantează** că nu a fost accident.",
+    "Orice mașină merită verificată după VIN: istoricul licitațiilor și vânzărilor, rapoarte, kilometraj.",
+    "Avem secțiuni separate pentru [[Canada|canada-cars]] și Coreea, unde mașinile sunt mai des întregi, și filtrul „Fără revânzători”."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "De unde vin mașinile întregi"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Sursă",
+        "Ce este",
+        "La ce să fii atent"
+      ],
+      "rows": [
+        [
+          "Licitații pentru dealeri",
+          "Mașini pe care dealerii și le vând între ei: leasing returnat, trade-in",
+          "De obicei mai puține daune, dar participă dealeri — conectare prin intermediar"
+        ],
+        [
+          "Închirieri și parcuri corporative",
+          "Mașini la finalul exploatării",
+          "Adesea cu întreținere, dar kilometraj mare — [[cine vinde mașinile|auction-sellers]]"
+        ],
+        [
+          "Copart și IAAI, loturi fără daune serioase",
+          "Loturi cu mențiuni ca Normal Wear sau daune minore",
+          "Trebuie să vezi pozele și istoricul: „întreagă” nu înseamnă perfectă"
+        ],
+        [
+          "Canada și Coreea",
+          "Cataloagele [[Canadei|canada-cars]] și Coreei cu rapoarte de stare",
+          "Condiții separate de livrare și vămuire"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "De ce „Clean Title” nu este o garanție"
+    },
+    {
+      "t": "p",
+      "x": "Tipul documentului arată statutul juridic, nu istoria mașinii. Mașina putea fi în accident, reparată prin asigurare sau pe cont propriu, și să rămână cu Clean. De aceea verificați istoricul după VIN — [[cum verifici|resale-check]], nu doar mențiunea din fișă."
+    },
+    {
+      "t": "h2",
+      "x": "Cum verifici că mașina este întreagă"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Deschideți istoricul după VIN: nu au existat licitații anterioare cu daune.",
+        "Comparați kilometrajul și pozele: rosturi între panouri, revopsire, starea interiorului.",
+        "Pentru mașinile din Canada și Coreea, urmăriți raportul de stare și istoricul întreținerii.",
+        "Nu luați prețul mic drept semn de avantaj: la mașinile întregi prețul e de regulă mai mare."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Ce alegi"
+    },
+    {
+      "t": "p",
+      "x": "Dacă vrei o mașină întreagă — începe cu licitațiile pentru dealeri și cu catalogul Canadei sau Coreei. Dacă contează prețul, iar reparația nu e o problemă, poți lua în calcul și loturi după evenimente asigurate — dar e altă strategie, cu reparație și risc."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Există mașini întregi la Copart și IAAI?",
+      "a": "Da, dar puține: marfa principală sunt mașinile după evenimente asigurate. Loturi întregi apar la închirieri, bănci și în categoria daunelor ușoare."
+    },
+    {
+      "q": "Ce înseamnă „fără accident”?",
+      "a": "De obicei — mașină fără accident serios și fără reparație după avarie. Se confirmă doar prin verificarea istoricului după VIN și inspecție, nu prin numele tipului de document."
+    },
+    {
+      "q": "Sunt mai scumpe mașinile întregi?",
+      "a": "De regulă da: nu au reducerea pentru daună. În schimb, cheltuielile de reparație și incertitudinea sunt mai mici."
+    }
+  ],
+  "cta": {
+    "h": "Cauți o mașină întreagă?",
+    "p": "Spune-ne ce mașină vrei și ce buget ai — alegem variante și verificăm istoricul după VIN.",
+    "b1": "Scrie pe Telegram",
+    "b2": "Mașini din Canada",
+    "b2slug": "canada-cars"
+  },
+  "related": [
+    "canada-cars",
+    "resale-check",
+    "auction-sellers"
+  ],
+  "slug": "ne-bitye-avto-iz-ssha",
+  "group": "guides",
+  "date": "2026-12-29"
+}

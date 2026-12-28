@@ -1,0 +1,117 @@
+{
+  "readMin": 7,
+  "meta": {
+    "title": "Salvage cars from the USA: worth buying? Pros and cons | Apex Auto",
+    "description": "Salvage and damaged cars from the USA: why they pay off and why they are risky, how to judge the damage, how much repair eats into the saving and when to walk away from a lot.",
+    "ogTitle": "Salvage cars from the USA: worth buying?",
+    "ogDesc": "Pros, cons and risks of post-accident auction cars."
+  },
+  "tag": "Salvage cars",
+  "kicker": "Buying and delivery · Salvage cars",
+  "h1": "Salvage cars from the USA: worth buying? Pros and cons",
+  "lead": "Damaged cars from American auctions are the biggest segment of the market and the main source of “cheap” offers. But the benefit depends not on the lot price but on what it costs to bring the car to a state where you can sell or drive it. We go through the pros, cons and when to walk away.",
+  "card": {
+    "tag": "Salvage cars",
+    "title": "Salvage cars from the USA: worth buying? Pros and cons",
+    "text": "The pros and risks of post-accident auction cars: what to look at, how not to overrate the benefit and when to walk away."
+  },
+  "og": {
+    "k": "SALVAGE CARS",
+    "h": "Salvage cars from the USA",
+    "s": "Pros, cons and risks"
+  },
+  "summary": [
+    "The main plus is a **lower price than intact equivalents**; the main risk is **repair cost and hidden damage**.",
+    "The benefit exists only if repair is realistic and does not eat the saving — calculate the turnkey price and repair together.",
+    "The damage type matters more than the title name: a front hit and hail are different stories.",
+    "Salvage is a legal status; the real condition is shown by the photos, damage type and [[ACV and repair estimate|total-loss-acv]].",
+    "Some lots are better skipped: water, fire, serious frame damage."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Pros"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "**Price.** A damaged lot is usually cheaper than an intact equivalent.",
+        "**Choice.** Insurance auctions are the biggest catalogue of cars.",
+        "**Recent models.** Cars of recent years often turn up.",
+        "**The chance to repair** at a workshop you choose and to your own standards."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Cons and risks"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "**Repair costs money and time**, and an estimate from photos is not exact.",
+        "**Hidden damage:** frame, electronics, airbags.",
+        "**Resale price** is lower than for an intact car with no damage history.",
+        "**Uncertainty:** the condition in the photos and in reality can differ."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "How to judge the benefit"
+    },
+    {
+      "t": "ol",
+      "x": [
+        "Calculate the turnkey price — lot, fees, delivery, customs.",
+        "Estimate repair by damage type — [[lot card|lot-card-guide]], [[dangerous damage|damages]].",
+        "Compare the sum with the price of a similar intact car in Moldova.",
+        "Keep a reserve for surprises: the repair estimate is a guide."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "When to walk away"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Signs of water or fire.",
+        "Serious frame or suspension damage.",
+        "Few photos and covered impact zones.",
+        "An unclear history: [[VIN check|resale-check]]."
+      ]
+    },
+    {
+      "t": "p",
+      "x": "The title type and its consequences are covered in [[title types|title-types]]. In our experience, a Salvage Title does not stop registration in Moldova: after repair and customs the car is registered under the general rules."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Is a damaged car a bad car?",
+      "a": "Not necessarily. Many are repaired well after a crash. What matters is what the damage was and who did the repair and how."
+    },
+    {
+      "q": "Is it worth buying a damaged car?",
+      "a": "It is, if the final price with repair is noticeably below an intact equivalent. Calculate everything together, not just the lot price."
+    },
+    {
+      "q": "Can I drive the car after repair?",
+      "a": "Yes, if the repair is of good quality. We recommend checking the body geometry, airbags and electronics after repair."
+    }
+  ],
+  "cta": {
+    "h": "Not sure a lot is worth taking?",
+    "p": "Send the link — we will assess the damage, history and turnkey price.",
+    "b1": "Send the lot on Telegram",
+    "b2": "Dangerous damage",
+    "b2slug": "damages"
+  },
+  "related": [
+    "title-types",
+    "lot-card-guide",
+    "total-loss-acv"
+  ],
+  "slug": "bitye-avto-iz-ssha",
+  "group": "guides",
+  "date": "2026-12-29"
+}

@@ -1,0 +1,134 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "Arhiva Copart și IAAI: cum vezi prețul final al lotului | Apex Auto",
+    "description": "Arhiva Copart și IAAI: cum găsești prețul final al unui lot vândut, ce înseamnă oferta finală, cum folosești istoricul vânzărilor după VIN și după model ca să estimezi prețul înainte de licitație.",
+    "ogTitle": "Arhiva Copart și IAAI: prețul final al lotului",
+    "ogDesc": "Cum găsești prețul final al unui lot vândut și estimezi prețul înainte de licitație."
+  },
+  "tag": "Arhivă",
+  "kicker": "Cumpărare și livrare · Arhivă",
+  "h1": "Arhiva Copart și IAAI: cum vezi prețul final al lotului",
+  "lead": "Înainte de ofertă e util să știi cu cât au plecat mașini asemănătoare. Pe site există arhiva licitațiilor încheiate Copart și IAAI: se vede prețul final, data și daunele. Explicăm ce este oferta finală, cum cauți după VIN și cum folosești arhiva ca să estimezi prețul.",
+  "card": {
+    "tag": "Arhivă",
+    "title": "Arhiva Copart și IAAI: cum vezi prețul final al lotului",
+    "text": "Cum cauți în arhiva Copart și IAAI, ce înseamnă prețul final și cum estimezi cu cât pleacă un lot asemănător."
+  },
+  "og": {
+    "k": "ARHIVĂ",
+    "h": "Arhiva Copart și IAAI",
+    "s": "Prețurile finale ale loturilor vândute"
+  },
+  "summary": [
+    "Arhiva înseamnă **licitațiile încheiate**: loturi vândute și nevândute, cu dată și preț.",
+    "**Oferta finală (Final Bid)** este prețul de adjudecare fără taxele licitației, transport și vămuire.",
+    "Poți căuta **după VIN** (istoricul unei mașini) și **după marcă și model** (cu cât au plecat cele asemănătoare).",
+    "Prețul unui lot asemănător îl determină anul, kilometrajul, dauna, documentul și platforma — comparați cele asemănătoare, nu oricare.",
+    "Arhiva este un reper pentru ofertă, nu o garanție: rezultatul depinde de concurenții din ziua licitației."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Ce conține arhiva"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Câmp",
+        "Ce înseamnă",
+        "La ce folosește"
+      ],
+      "rows": [
+        [
+          "Data licitației",
+          "Când a fost scos lotul",
+          "Arată prospețimea: prețurile din anul trecut puteau fi altele"
+        ],
+        [
+          "Oferta finală",
+          "Prețul de adjudecare fără taxe",
+          "Reperul principal pentru prețul unor mașini asemănătoare"
+        ],
+        [
+          "Status",
+          "Vândut / nevândut",
+          "Un lot nevândut a putut pleca mai târziu la alt preț"
+        ],
+        [
+          "Dauna și documentul",
+          "Ce mașină este și ce titlu are",
+          "Permite compararea loturilor asemănătoare"
+        ],
+        [
+          "Platforma",
+          "Copart sau IAAI, statul",
+          "Prețul depinde de loc și de concurență"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Cum cauți"
+    },
+    {
+      "t": "ol",
+      "x": [
+        "Deschideți [[catalogul în română|auctions]] și activați fila „Arhivă”.",
+        "Introduceți VIN, marca sau modelul — veți vedea licitațiile încheiate.",
+        "Filtrați după an, daună și document ca să comparați loturi asemănătoare.",
+        "Pentru o mașină anume deschideți pagina ei după VIN: acolo este tot [[istoricul licitațiilor|resale-check]]."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Cum estimezi prețul unui lot după arhivă"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Găsiți 5–10 loturi vândute cu același an, model și tip de daună.",
+        "Eliminați valorile aberante: loturile prea scumpe sau prea ieftine se explică adesea prin dotări sau stare.",
+        "Comparați cu oferta pentru lotul dumneavoastră și cu maximul pe care sunteți gata să-l dați — [[cum se desfășoară licitațiile|how-bidding-works]].",
+        "Rețineți că la oferta finală se adaugă taxe, transport și vămuire."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Limitări"
+    },
+    {
+      "t": "p",
+      "x": "Datele pe site-uri diferite pot diferi ușor: sursele și momentul închiderii licitației (mai ales Timed) sunt diferite. Arătăm prețurile finale din datele licitațiilor și nu inventăm un preț dacă nu există vânzare pentru lot. Terminologia lotului — în [[dicționarul Copart și IAAI|copart-iaai-na-russkom]]."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Ce este oferta finală?",
+      "a": "Este prețul cu care a plecat lotul la licitație: adjudecarea fără taxele licitației, transport și vămuire."
+    },
+    {
+      "q": "De ce prețul din arhivă diferă de alt site?",
+      "a": "Sursele de date și momentul închiderii licitației pot diferi, mai ales la licitațiile Timed. Comparați loturi asemănătoare și tendința, nu o singură cifră."
+    },
+    {
+      "q": "Pot prezice exact prețul după arhivă?",
+      "a": "Nu, este un reper. Rezultatul depinde de concurenți în ziua licitației, de starea mașinii și de cerere."
+    }
+  ],
+  "cta": {
+    "h": "Vrei să evaluăm noi prețul lotului?",
+    "p": "Trimite-ne linkul sau VIN-ul — arătăm cu cât au plecat mașini asemănătoare și calculăm prețul la cheie.",
+    "b1": "Trimite lotul pe Telegram",
+    "b2": "Verificare după VIN",
+    "b2slug": "resale-check"
+  },
+  "related": [
+    "resale-check",
+    "how-bidding-works",
+    "copart-iaai-na-russkom"
+  ],
+  "slug": "arhiv-copart-iaai",
+  "group": "guides",
+  "date": "2026-12-29"
+}

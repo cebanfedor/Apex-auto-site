@@ -1,0 +1,138 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "How to import a car from the USA yourself: what to know | Apex Auto",
+    "description": "Can you import a car from the USA to Moldova yourself: auction access, payment, export documents, shipping and customs — what you do yourself and what is usually left to an intermediary.",
+    "ogTitle": "How to import a car from the USA yourself",
+    "ogDesc": "What you do yourself and what an intermediary does: auction, payment, shipping, customs."
+  },
+  "tag": "On your own",
+  "kicker": "Buying and delivery · On your own",
+  "h1": "How to import a car from the USA yourself: what to know",
+  "lead": "Many people ask whether they can buy and import a car from the USA themselves, without an intermediary. Formally it is possible, but the route has several stages and each has its quirks. We explain what must be done and why most clients leave it to an intermediary.",
+  "card": {
+    "tag": "On your own",
+    "title": "How to import a car from the USA yourself: what to know",
+    "text": "The stages of importing a car from the USA on your own: auction, payment, export documents, shipping, customs — and where help is needed."
+  },
+  "og": {
+    "k": "ON YOUR OWN",
+    "h": "How to import a car from the USA yourself",
+    "s": "Stages and pitfalls"
+  },
+  "summary": [
+    "You **can** buy and import a car yourself, but you must go through every stage: auction, payment, documents, sea freight, customs.",
+    "Access to bidding is set by the auction: participation often goes through **registered participants or intermediaries**.",
+    "The hardest part is not the purchase itself but **logistics, documents and customs**.",
+    "A mistake at any stage costs money: the wrong lot, late payment, incomplete documents.",
+    "An intermediary takes on the bids, payment, delivery and support — the terms are fixed in the [[contract|deal-documents]]."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Stages of importing on your own"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Stage",
+        "What to do",
+        "Where the catch is"
+      ],
+      "rows": [
+        [
+          "Choosing a lot",
+          "Find the car, check photos and history",
+          "You must be able to read the lot card — [[how to read it|lot-card-guide]]"
+        ],
+        [
+          "Auction access",
+          "Get the ability to bid",
+          "Admission terms are set by the auction"
+        ],
+        [
+          "Bidding and payment",
+          "Place the bid, pay the invoice on time",
+          "Late payment can lead to penalties"
+        ],
+        [
+          "Pickup in the USA",
+          "Arrange pickup and transport to the port",
+          "You need a carrier and documents"
+        ],
+        [
+          "Sea freight",
+          "Order shipping by container or Ro-Ro",
+          "Choice of scheme and port"
+        ],
+        [
+          "Customs",
+          "Clear the import in Moldova",
+          "Excise calculation and documents"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "What an intermediary does"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Selects and checks the lot, calculates the turnkey price — [[how to buy through an intermediary|how-to-buy-from-usa]].",
+        "Bids within the agreed maximum and pays the auction.",
+        "Organises pickup, sea freight and documents — [[delivery stages|delivery-stages]].",
+        "Supports customs clearance and handover of the car."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "When it makes sense to do it yourself"
+    },
+    {
+      "t": "p",
+      "x": "If you already have experience buying at auctions, access to bidding and understand the logistics and customs rules. For a first car most people prefer an intermediary so they do not pay for mistakes."
+    },
+    {
+      "t": "h2",
+      "x": "What to work out before deciding"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "The full turnkey price: lot, fees, delivery, customs.",
+        "Your time and risks: a mistake in documents or deadlines costs more than the fee.",
+        "The terms of the deal: what is included, who is responsible for mistakes."
+      ]
+    }
+  ],
+  "faq": [
+    {
+      "q": "Can I buy at Copart and IAAI without an intermediary?",
+      "a": "Participation is set by the auction: registration and acceptance of terms are often required. Many buyers in Moldova work through an intermediary who handles bids, payment and logistics."
+    },
+    {
+      "q": "Is it hard to clear a car through customs yourself?",
+      "a": "You need to prepare the documents correctly and calculate the payments. More on the rules is on the Customs page, and the calculator shows the exact figure."
+    },
+    {
+      "q": "What should a beginner choose?",
+      "a": "Work with an intermediary: you get the turnkey price calculation, the lot check and support through the deal."
+    }
+  ],
+  "cta": {
+    "h": "Want us to take over the organisation?",
+    "p": "Send the lot link — we will calculate the turnkey price and explain how the deal goes.",
+    "b1": "Send the lot on Telegram",
+    "b2": "How to buy step by step",
+    "b2slug": "how-to-buy-from-usa"
+  },
+  "related": [
+    "how-to-buy-from-usa",
+    "deal-documents",
+    "delivery-stages"
+  ],
+  "slug": "kak-samomu-privezti-avto-iz-ssha",
+  "group": "guides",
+  "date": "2026-12-29"
+}

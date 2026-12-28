@@ -1,0 +1,134 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "Copart and IAAI sales archive: how to see a lot’s final price | Apex Auto",
+    "description": "The Copart and IAAI sales archive: how to find the final price of a sold lot, what the final bid means and how to use the VIN and model sales history to estimate a lot’s price before the auction.",
+    "ogTitle": "Copart and IAAI sales archive: a lot’s final price",
+    "ogDesc": "How to find the final price of a sold lot and estimate the price before bidding."
+  },
+  "tag": "Archive",
+  "kicker": "Buying and delivery · Archive",
+  "h1": "Copart and IAAI sales archive: how to see a lot’s final price",
+  "lead": "Before bidding it helps to know what similar cars sold for. Our site has an archive of completed Copart and IAAI auctions: it shows the final price, the date and the damage. We explain what the final bid is, how to search by VIN and how to use the archive to estimate a price.",
+  "card": {
+    "tag": "Archive",
+    "title": "Copart and IAAI sales archive: how to see a lot’s final price",
+    "text": "How to search the Copart and IAAI archive, what the final price means and how to estimate what a similar lot will sell for."
+  },
+  "og": {
+    "k": "ARCHIVE",
+    "h": "Copart and IAAI sales archive",
+    "s": "Final prices of sold lots"
+  },
+  "summary": [
+    "The archive is **completed auctions**: sold and unsold lots with date and price.",
+    "The **final bid** is the hammer price without auction fees, delivery and customs.",
+    "You can search **by VIN** (one car’s history) and **by make and model** (what similar cars sold for).",
+    "A similar lot’s price depends on year, mileage, damage, title and the auction — compare similar lots, not any lots.",
+    "The archive is a guide for your bid, not a guarantee: the result depends on competitors on auction day."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "What the archive contains"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Field",
+        "Meaning",
+        "What it is for"
+      ],
+      "rows": [
+        [
+          "Sale date",
+          "When the lot was offered",
+          "Shows how recent it is: last year’s prices could have been different"
+        ],
+        [
+          "Final bid",
+          "The hammer price without fees",
+          "The main guide to the price of similar cars"
+        ],
+        [
+          "Status",
+          "Sold / not sold",
+          "A lot that did not sell could have gone later at another price"
+        ],
+        [
+          "Damage and title",
+          "What car it is and what title it has",
+          "Lets you compare similar lots"
+        ],
+        [
+          "Auction",
+          "Copart or IAAI, state",
+          "The price depends on place and competition"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "How to search"
+    },
+    {
+      "t": "ol",
+      "x": [
+        "Open the [[catalogue in English|auctions]] and switch on the “Archive” tab.",
+        "Enter a VIN, make or model — you will see the completed auctions.",
+        "Filter by year, damage and title to compare similar lots.",
+        "For a specific car, open its VIN page: it holds the whole [[auction history|resale-check]]."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "How to estimate a lot’s price from the archive"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Find 5–10 sold lots with the same year, model and damage type.",
+        "Drop the outliers: lots that are too expensive or too cheap are often explained by trim or condition.",
+        "Compare with the bid on your lot and with the maximum you are ready to bid — [[how auctions work|how-bidding-works]].",
+        "Remember that fees, delivery and customs are added to the final bid."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Limitations"
+    },
+    {
+      "t": "p",
+      "x": "Data on different sites can differ slightly: the sources and the moment a sale closes (especially Timed) differ. We show the final prices from the auction data and do not invent a price if there is no sale for a lot. The lot terminology is in the [[Copart and IAAI glossary|copart-iaai-na-russkom]]."
+    }
+  ],
+  "faq": [
+    {
+      "q": "What is the final bid?",
+      "a": "It is the price at which the lot went at auction: the hammer price without auction fees, delivery and customs."
+    },
+    {
+      "q": "Why does the archive price differ from another site?",
+      "a": "Data sources and the moment a sale closes can differ, especially for Timed auctions. Compare similar lots and the trend, not a single figure."
+    },
+    {
+      "q": "Can I predict the price exactly from the archive?",
+      "a": "No, it is a guide. The result depends on competitors on the day, the car’s condition and demand."
+    }
+  ],
+  "cta": {
+    "h": "Want us to estimate a lot’s price?",
+    "p": "Send the link or VIN — we will show what similar cars sold for and calculate the turnkey price.",
+    "b1": "Send the lot on Telegram",
+    "b2": "VIN check",
+    "b2slug": "resale-check"
+  },
+  "related": [
+    "resale-check",
+    "how-bidding-works",
+    "copart-iaai-na-russkom"
+  ],
+  "slug": "arhiv-copart-iaai",
+  "group": "guides",
+  "date": "2026-12-29"
+}

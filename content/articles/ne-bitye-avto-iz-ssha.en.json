@@ -1,0 +1,124 @@
+{
+  "readMin": 6,
+  "meta": {
+    "title": "Non-damaged cars from the USA: where to find accident-free cars | Apex Auto",
+    "description": "How to find accident-free cars from the USA and Canada: dealer auctions, rental and lease returns, VIN checks, what Clean Title means and why it does not guarantee there was no accident.",
+    "ogTitle": "Non-damaged cars from the USA: where to look",
+    "ogDesc": "Dealer auctions, lease returns, VIN checks: how to look for accident-free cars."
+  },
+  "tag": "Intact cars",
+  "kicker": "Buying and delivery · Intact cars",
+  "h1": "Non-damaged cars from the USA: where to find accident-free cars",
+  "lead": "Many people want an intact car from America, not a damaged one. It is possible, but not where the “cheap lots” are usually shown: most of Copart and IAAI are cars after insurance events. We explain where to find intact cars and how to check there was no accident.",
+  "card": {
+    "tag": "Intact cars",
+    "title": "Non-damaged cars from the USA: where to find accident-free cars",
+    "text": "Where to find intact cars from the USA and Canada, how they differ from post-accident auction cars and how to check the VIN history."
+  },
+  "og": {
+    "k": "INTACT CARS",
+    "h": "Non-damaged cars from the USA",
+    "s": "Where to find accident-free cars"
+  },
+  "summary": [
+    "At Copart and IAAI the main stock is **cars after insurance events**; intact ones exist, but are few.",
+    "More intact cars are at **dealer auctions** (in the USA Manheim, ADESA and others; in Canada dealer platforms) and among lease returns.",
+    "**Clean Title** means there is no total-loss brand, but it **does not guarantee** there was no accident.",
+    "Check any car by VIN: auction and sales history, reports, mileage.",
+    "We have separate sections for [[Canada|canada-cars]] and Korea, where cars are more often intact, and a “No resellers” filter."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Where intact cars come from"
+    },
+    {
+      "t": "table",
+      "head": [
+        "Source",
+        "What it is",
+        "What to keep in mind"
+      ],
+      "rows": [
+        [
+          "Dealer auctions",
+          "Cars dealers sell to each other: lease returns, trade-ins",
+          "Usually less damage, but dealers bid — access through an intermediary"
+        ],
+        [
+          "Rental and corporate fleets",
+          "Cars at the end of service",
+          "Often maintained, but high mileage — [[who sells the cars|auction-sellers]]"
+        ],
+        [
+          "Copart and IAAI lots without serious damage",
+          "Lots labelled Normal Wear or minor damage",
+          "Check the photos and history: “intact” does not mean flawless"
+        ],
+        [
+          "Canada and Korea",
+          "The catalogues of [[Canada|canada-cars]] and Korea with condition reports",
+          "Separate delivery and customs terms"
+        ]
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Why “Clean Title” is not a guarantee"
+    },
+    {
+      "t": "p",
+      "x": "The title type shows legal status, not the car’s history. A car could have been in an accident, repaired through insurance or privately, and still carry Clean. So look at the VIN history — [[how to check|resale-check]] — not just the label on the card."
+    },
+    {
+      "t": "h2",
+      "x": "How to check the car is intact"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Open the VIN history: were there earlier auctions with damage?",
+        "Compare mileage and photos: panel gaps, repainting, condition of the interior.",
+        "For cars from Canada and Korea, look at the condition report and service history.",
+        "Do not take a low price as a sign of a good deal: intact cars usually cost more."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "What to choose"
+    },
+    {
+      "t": "p",
+      "x": "If you want an intact car, start with dealer auctions and the Canada or Korea catalogue. If price matters and repair is not a problem for you, you can also consider insurance-event auction lots — but that is a different strategy, with repair and risk."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Are there intact cars at Copart and IAAI?",
+      "a": "Yes, but few: the main stock is cars after insurance events. Intact lots appear from rental companies, banks and in the light-damage category."
+    },
+    {
+      "q": "What does “non-damaged” mean?",
+      "a": "Usually a car with no serious accident and no post-crash repair. It can only be confirmed by checking the VIN history and inspecting it, not by the name of the title type."
+    },
+    {
+      "q": "Are intact cars more expensive?",
+      "a": "As a rule yes: they have no damage discount. In return there is less repair cost and less uncertainty."
+    }
+  ],
+  "cta": {
+    "h": "Looking for an intact car?",
+    "p": "Tell us which car and budget you have in mind — we will pick options and check the VIN history.",
+    "b1": "Message on Telegram",
+    "b2": "Cars from Canada",
+    "b2slug": "canada-cars"
+  },
+  "related": [
+    "canada-cars",
+    "resale-check",
+    "auction-sellers"
+  ],
+  "slug": "ne-bitye-avto-iz-ssha",
+  "group": "guides",
+  "date": "2026-12-29"
+}

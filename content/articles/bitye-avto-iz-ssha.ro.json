@@ -1,0 +1,117 @@
+{
+  "readMin": 7,
+  "meta": {
+    "title": "Mașini avariate din SUA: merită cumpărate, avantaje și dezavantaje | Apex Auto",
+    "description": "Mașini avariate din SUA: prin ce sunt avantajoase și prin ce riscante, cum evaluezi dauna, cât „mănâncă” reparația din economie și când e mai bine să renunți la lot.",
+    "ogTitle": "Mașini avariate din SUA: merită cumpărate",
+    "ogDesc": "Avantaje, dezavantaje și riscuri ale mașinilor de la licitație după accident."
+  },
+  "tag": "Mașini avariate",
+  "kicker": "Cumpărare și livrare · Mașini avariate",
+  "h1": "Mașini avariate din SUA: merită cumpărate, avantaje și dezavantaje",
+  "lead": "Mașinile avariate de la licitațiile americane sunt cel mai mare segment al pieței și principala sursă de oferte „ieftine”. Dar avantajul nu depinde de prețul lotului, ci de cât costă aducerea mașinii într-o stare în care o poți vinde sau conduce. Explicăm avantajele, dezavantajele și când merită să renunți.",
+  "card": {
+    "tag": "Mașini avariate",
+    "title": "Mașini avariate din SUA: merită cumpărate, avantaje și dezavantaje",
+    "text": "Avantajele și riscurile mașinilor de la licitație după accident: la ce te uiți, cum nu supraevaluezi avantajul și când e mai bine să renunți."
+  },
+  "og": {
+    "k": "MAȘINI AVARIATE",
+    "h": "Mașini avariate din SUA",
+    "s": "Avantaje, dezavantaje și riscuri"
+  },
+  "summary": [
+    "Avantajul principal — **preț mai mic decât la analogii întregi**; riscul principal — **costul reparației și daunele ascunse**.",
+    "Avantajul există doar dacă reparația e realistă și nu „mănâncă” economia — calculați prețul la cheie și reparația împreună.",
+    "Tipul daunei contează mai mult decât numele titlului: impact frontal și grindină sunt povești diferite.",
+    "Salvage este un statut juridic; starea o arată pozele, tipul daunei și [[ACV și estimarea reparației|total-loss-acv]].",
+    "Unele loturi e mai bine să le ratezi: apă, foc, daune serioase la cadru."
+  ],
+  "blocks": [
+    {
+      "t": "h2",
+      "x": "Avantaje"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "**Preț.** Un lot avariat e de regulă mai ieftin decât un analog întreg.",
+        "**Alegere.** Licitațiile de asigurări sunt cel mai mare catalog de mașini.",
+        "**Modele recente.** Apar adesea mașini din ani recenți.",
+        "**Posibilitatea de a repara** la service-ul dorit și după standardele tale."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Dezavantaje și riscuri"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "**Reparația costă bani și timp**, iar estimarea după poze nu e exactă.",
+        "**Daune ascunse:** cadru, electronică, airbaguri.",
+        "**Prețul de revânzare** e mai mic decât la o mașină întreagă fără istoric de daune.",
+        "**Incertitudine:** starea din poze și cea reală pot diferi."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Cum evaluezi avantajul"
+    },
+    {
+      "t": "ol",
+      "x": [
+        "Calculați prețul la cheie — lot, taxe, transport, vămuire.",
+        "Estimați reparația după tipul daunei — [[fișa lotului|lot-card-guide]], [[daune periculoase|damages]].",
+        "Comparați suma cu prețul unei mașini întregi analoge din Moldova.",
+        "Lăsați o rezervă pentru neprevăzut: estimarea reparației este un reper."
+      ]
+    },
+    {
+      "t": "h2",
+      "x": "Când e mai bine să renunți"
+    },
+    {
+      "t": "ul",
+      "x": [
+        "Urme de apă sau foc.",
+        "Daune serioase la cadru sau suspensie.",
+        "Puține poze și zone de impact acoperite.",
+        "Istoric neclar: [[verificare după VIN|resale-check]]."
+      ]
+    },
+    {
+      "t": "p",
+      "x": "Tipul documentului și consecințele lui — în explicația despre [[tipurile de titlu|title-types]]. Din experiența noastră, Salvage Title nu împiedică înmatricularea în Moldova: după reparație și vămuire mașina se înmatriculează după regulile generale."
+    }
+  ],
+  "faq": [
+    {
+      "q": "O mașină avariată e rea?",
+      "a": "Nu neapărat. Multe după accident sunt reparate de calitate. Contează ce daună a fost și cine și cum a făcut reparația."
+    },
+    {
+      "q": "E avantajos să cumperi o mașină avariată?",
+      "a": "Da, dacă prețul final cu reparația e vizibil mai mic decât cel al unei mașini întregi analoge. Calculați totul împreună, nu doar prețul lotului."
+    },
+    {
+      "q": "Pot conduce mașina după reparație?",
+      "a": "Da, dacă reparația e de calitate. Recomandăm să verificați geometria caroseriei, airbagurile și electronica după reparație."
+    }
+  ],
+  "cta": {
+    "h": "Nu ești sigur că merită lotul?",
+    "p": "Trimite-ne linkul — evaluăm dauna, istoricul și prețul la cheie.",
+    "b1": "Trimite lotul pe Telegram",
+    "b2": "Daune periculoase",
+    "b2slug": "damages"
+  },
+  "related": [
+    "title-types",
+    "lot-card-guide",
+    "total-loss-acv"
+  ],
+  "slug": "bitye-avto-iz-ssha",
+  "group": "guides",
+  "date": "2026-12-29"
+}
