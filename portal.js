@@ -40,12 +40,35 @@
     ask:["Рассчитать и купить через Apex","Calculează și cumpără prin Apex","Calculate and buy via Apex"],
     vin_note:["Полный VIN и номер лота — у менеджера.","VIN complet și numărul lotului — la manager.","Full VIN and lot number — from your manager."],
     cap:["Достигнут суточный лимит просмотров. Продолжим завтра или напишите менеджеру.","Limita zilnică de vizualizări a fost atinsă. Continuăm mâine sau scrie managerului.","Daily view limit reached. Continue tomorrow or contact your manager."],
-    load:["Загрузка…","Se încarcă…","Loading…"]
+    load:["Загрузка…","Se încarcă…","Loading…"],
+    forgot:["Забыли пароль?","Ai uitat parola?","Forgot password?"],
+    f_h:["Сброс пароля","Resetare parolă","Password reset"],
+    f_p:["Укажите почту — отправим ссылку для нового пароля.","Introdu emailul — îți trimitem linkul pentru o parolă nouă.","Enter your email — we will send a link for a new password."],
+    f_send:["Отправить ссылку","Trimite linkul","Send link"],
+    f_sent:["Если такая почта есть в системе, письмо со ссылкой уже отправлено. Ссылка действует час.","Dacă acest email există în sistem, mesajul cu link a fost trimis. Linkul este valabil o oră.","If this email exists in our system, a message with a link has been sent. The link is valid for one hour."],
+    f_nomail:["Отправка писем пока не настроена. Напишите менеджеру — он сбросит пароль.","Trimiterea emailurilor nu este încă configurată. Scrie managerului — va reseta parola.","Email sending is not set up yet. Message the manager — they will reset your password."],
+    back:["← Назад ко входу","← Înapoi la autentificare","← Back to sign in"],
+    r_h:["Новый пароль","Parolă nouă","New password"],
+    r_save:["Сохранить пароль","Salvează parola","Save password"],
+    r_ok:["Пароль изменён. Теперь войдите с новым паролем.","Parola a fost schimbată. Acum intră cu parola nouă.","Password changed. Now sign in with the new password."],
+    e_tok:["Ссылка недействительна или устарела. Запросите новую.","Linkul nu este valabil sau a expirat. Cere unul nou.","The link is invalid or expired. Request a new one."],
+    v_ok:["Почта подтверждена. Спасибо!","Emailul a fost confirmat. Mulțumim!","Email confirmed. Thank you!"],
+    v_h:["Подтвердите почту","Confirmă emailul","Confirm your email"],
+    v_p:["Мы отправили письмо со ссылкой на вашу почту. Перейдите по ссылке — и доступ откроется после проверки заявки.","Am trimis un mesaj cu link pe email. Accesează linkul — iar accesul se deschide după verificarea cererii.","We sent an email with a link. Follow it — access opens after your request is reviewed."],
+    v_re:["Отправить письмо ещё раз","Trimite din nou mesajul","Send the email again"],
+    v_re_ok:["Письмо отправлено.","Mesajul a fost trimis.","Email sent."],
+    terms:["Принимаю","Accept","I accept"], terms_l:["условия доступа","condițiile de acces","terms of access"],
+    e_terms:["Нужно принять условия доступа","Trebuie să accepți condițiile de acces","You need to accept the terms"],
+    buy_now:["Купить сейчас","Cumpără acum","Buy now"],
+    yf:["Год от","An de la","Year from"], yt:["Год до","An până la","Year to"], pm:["Цена до, $","Preț până la, $","Price up to, $"], so:["Сортировка","Sortare","Sort"],
+    so_new:["Сначала новые","Cele mai noi","Newest first"], so_pa:["Цена ↑","Preț ↑","Price ↑"], so_pd:["Цена ↓","Preț ↓","Price ↓"],
+    none:["Ничего не найдено — измените фильтры.","Nimic găsit — schimbă filtrele.","Nothing found — change the filters."],
+    g_h:["Каталог Manheim открыт только для зарегистрированных клиентов","Catalogul Manheim este deschis doar clienților înregistrați","The Manheim catalog is open to registered clients only"]
   };
   var t = function(k){ return (TX[k] || [k, k, k])[LI]; };
   var e = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
   var TG = "https://t.me/fedukusa";
-  var state = {user: null, manheim: false, tab: "in", items: [], total: 0, q: ""};
+  var state = {user: null, manheim: false, mailOn: false, tab: "in", items: [], total: 0, f: {}, notice: ""};
 
   function api(action, opts, qs){
     opts = opts || {};
@@ -57,7 +80,7 @@
   }
   var errText = function(j){
     var c = j && j.error;
-    return c === "bad_credentials" ? t("e_bad") : c === "locked" ? t("e_lock") : c === "too_many" || c === "slow_down" ? t("e_many") : c === "exists" ? t("e_exists") : c === "invalid" ? t("e_inv")
+    return c === "bad_credentials" ? t("e_bad") : c === "locked" ? t("e_lock") : c === "too_many" || c === "slow_down" ? t("e_many") : c === "exists" ? t("e_exists") : c === "invalid" ? t("e_inv") : c === "bad_token" ? t("e_tok")
       : c === "blocked" ? t("e_blocked") : c === "cap" ? t("cap") : t("e_srv");
   };
 
@@ -80,13 +103,15 @@
       '<div class="ptCardV1"><div class="ptTabsV1" role="tablist"><button type="button" data-tab="in" class="' + (up ? "" : "is-on") + '">' + t("t_in") + '</button><button type="button" data-tab="up" class="' + (up ? "is-on" : "") + '">' + t("t_up") + '</button></div>' +
       (up ? signupForm() : signinForm()) + '</div></div>';
     root.querySelectorAll("[data-tab]").forEach(function(b){ b.onclick = function(){ state.tab = b.dataset.tab; landing(); }; });
+    var fg = root.querySelector("[data-forgot]"); if(fg) fg.onclick = forgotView;
+    if(state.notice){ var n = document.createElement("p"); n.className = "ptOkV1"; n.textContent = state.notice; root.querySelector(".ptCardV1").prepend(n); state.notice = ""; }
     var f = root.querySelector("form");
     f.onsubmit = function(ev){ ev.preventDefault(); up ? submitUp(f) : submitIn(f); };
   }
   var field = function(n, label, type, ac, extra){ return '<label>' + label + '<input name="' + n + '" type="' + type + '" autocomplete="' + ac + '" required ' + (extra || "") + '></label>'; };
   function signinForm(){
     return '<form class="ptFormV1" novalidate>' + field("email", t("email"), "email", "username") + field("password", t("pass"), "password", "current-password") +
-      '<p class="ptErrV1" hidden></p><button class="ptBtnV1" type="submit">' + t("go_in") + '</button></form>';
+      '<p class="ptErrV1" hidden></p><button class="ptBtnV1" type="submit">' + t("go_in") + '</button><button type="button" class="ptLinkV1" data-forgot>' + t("forgot") + '</button></form>';
   }
   function signupForm(){
     return '<form class="ptFormV1" novalidate>' + field("name", t("name"), "text", "name", 'maxlength="80"') +
@@ -94,6 +119,7 @@
       field("email", t("email"), "email", "email") + field("password", t("pass"), "password", "new-password", 'minlength="8"') + '<p class="ptHintV1">' + t("pass_h") + '</p>' +
       '<label class="ptHpV1" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>' +
       '<label class="ptConsentV1"><input type="checkbox" name="consent" required><span>' + t("consent") + ' <a href="/privacy" target="_blank" rel="noopener">' + t("privacy") + '</a></span></label>' +
+      '<label class="ptConsentV1"><input type="checkbox" name="terms" required><span>' + t("terms") + ' <a href="/manheim/terms" target="_blank" rel="noopener">' + t("terms_l") + '</a></span></label>' +
       '<p class="ptErrV1" hidden></p><button class="ptBtnV1" type="submit">' + t("go_up") + '</button></form>';
   }
   function showErr(f, msg, fields){
@@ -109,18 +135,54 @@
   }
   function submitUp(f){
     var b = f.querySelector("button[type=submit]"); b.disabled = true; showErr(f, "");
-    api("register", {body: {name: f.name.value, phone: f.phone.value, birth: f.birth.value, email: f.email.value, password: f.password.value, website: f.website.value, consent: f.consent.checked}}).then(function(j){
+    api("register", {body: {name: f.name.value, phone: f.phone.value, birth: f.birth.value, email: f.email.value, password: f.password.value, website: f.website.value, consent: f.consent.checked, terms: f.terms.checked, lang: LANG}}).then(function(j){
       b.disabled = false;
       if(j.ok){ state.user = j.user; boot(); } else showErr(f, errText(j), j.fields);
     });
   }
+  function shell(inner){
+    root.innerHTML = '<div class="ptHeroV1"><div class="ptTxtV1"><span class="ptKickV1">' + t("k") + '</span><h1>' + t("h") + '</h1><p>' + t("p") + '</p></div><div class="ptCardV1">' + inner + '</div></div>';
+  }
+  function forgotView(){
+    shell('<h2 style="margin:0;font-size:20px">' + t("f_h") + '</h2><p class="ptHintV1">' + t("f_p") + '</p><form class="ptFormV1" novalidate>' + field("email", t("email"), "email", "username") +
+      '<p class="ptErrV1" hidden></p><p class="ptOkV1" hidden></p><button class="ptBtnV1" type="submit">' + t("f_send") + '</button><button type="button" class="ptLinkV1" data-back>' + t("back") + '</button></form>');
+    var f = root.querySelector("form");
+    root.querySelector("[data-back]").onclick = landing;
+    f.onsubmit = function(ev){
+      ev.preventDefault(); var b = f.querySelector("button[type=submit]"); b.disabled = true; showErr(f, "");
+      api("forgot", {body: {email: f.email.value, lang: LANG}}).then(function(j){
+        b.disabled = false;
+        if(!j.ok) return showErr(f, errText(j));
+        var ok = f.querySelector(".ptOkV1"); ok.textContent = j.mail ? t("f_sent") : t("f_nomail"); ok.hidden = false;
+      });
+    };
+  }
+  function resetView(token){
+    shell('<h2 style="margin:0;font-size:20px">' + t("r_h") + '</h2><form class="ptFormV1" novalidate>' + field("password", t("pass"), "password", "new-password", 'minlength="8"') + '<p class="ptHintV1">' + t("pass_h") + '</p>' +
+      '<p class="ptErrV1" hidden></p><button class="ptBtnV1" type="submit">' + t("r_save") + '</button></form>');
+    var f = root.querySelector("form");
+    f.onsubmit = function(ev){
+      ev.preventDefault(); var b = f.querySelector("button[type=submit]"); b.disabled = true; showErr(f, "");
+      api("reset", {body: {token: token, password: f.password.value}}).then(function(j){
+        b.disabled = false;
+        if(j.ok){ history.replaceState(null, "", location.pathname); state.notice = t("r_ok"); state.tab = "in"; landing(); } else showErr(f, errText(j), j.fields);
+      });
+    };
+  }
+  function verifyNeeded(){
+    root.innerHTML = bar() + stateBox(t("v_h"), t("v_p"), '<button class="ptBtnV1" type="button" id="ptRe">' + t("v_re") + '</button>');
+    bindOut();
+    document.getElementById("ptRe").onclick = function(){ var b = this; b.disabled = true; api("resend", {body: {}}).then(function(j){ b.disabled = false; b.textContent = j.ok ? t("v_re_ok") : errText(j); }); };
+  }
   function bar(){
-    return '<div class="ptBarV1"><div><b>' + t("hello") + ', ' + e(state.user.name.split(" ")[0]) + '</b><br><small>' + e(state.user.email) + '</small></div><button class="ptBtnV1 ptBtnGhostV1" type="button" id="ptOut">' + t("out") + '</button></div>';
+    var nt = state.notice ? '<p class="ptOkV1" style="margin-bottom:12px">' + e(state.notice) + '</p>' : ""; state.notice = "";
+    return nt + '<div class="ptBarV1"><div><b>' + t("hello") + ', ' + e(state.user.name.split(" ")[0]) + '</b><br><small>' + e(state.user.email) + '</small></div><button class="ptBtnV1 ptBtnGhostV1" type="button" id="ptOut">' + t("out") + '</button></div>';
   }
   function bindOut(){ var o = document.getElementById("ptOut"); if(o) o.onclick = function(){ api("logout", {body: {}}).then(function(){ state.user = null; state.tab = "in"; mark(); landing(); }); }; }
   function stateBox(h, p, btn){ return '<div class="ptStateV1"><h2>' + h + '</h2><p>' + p + '</p>' + (btn || "") + '</div>'; }
 
   function pending(){
+    if(state.mailOn && state.user && !state.user.verified) return verifyNeeded();
     root.innerHTML = bar() + stateBox(t("pend_h"), t("pend_p"), '<a class="ptBtnV1" href="' + TG + '" target="_blank" rel="noopener">' + t("tg") + '</a>');
     bindOut();
   }
@@ -128,22 +190,31 @@
 
   function money(n){ return n ? Number(n).toLocaleString(LANG === "ru" ? "ru-RU" : LANG === "ro" ? "ro-RO" : "en-US") + " $" : ""; }
   function approved(){
+    if(state.mailOn && state.user && !state.user.verified) return verifyNeeded();
     root.innerHTML = bar() + '<div id="ptBody">' + (state.manheim ? '<p class="ptHintV1">' + t("load") + '</p>' : stateBox(t("soon_h"), t("soon_p"))) + '</div>';
     bindOut();
     if(state.manheim) search();
   }
+  function qs(){
+    var f = state.f || {}, a = [];
+    ["q", "yearFrom", "yearTo", "priceMax", "sort"].forEach(function(k){ if(f[k]) a.push(k + "=" + encodeURIComponent(f[k])); });
+    return a.join("&");
+  }
   function search(){
     var body = document.getElementById("ptBody");
-    api("list", null, state.q ? "q=" + encodeURIComponent(state.q) : "").then(function(j){
+    api("list", null, qs()).then(function(j){
+      if(!j.ok && j.error === "verify"){ state.user.verified = false; state.mailOn = true; return verifyNeeded(); }
       if(!j.ok){ body.innerHTML = '<p class="ptErrV1">' + e(errText(j)) + '</p>'; return; }
       if(j.connected === false){ body.innerHTML = stateBox(t("soon_h"), t("soon_p")); return; }
       state.items = j.items || []; state.total = j.total || state.items.length;
-      body.innerHTML = '<form class="ptFormV1 ptSearchV1" style="grid-auto-flow:column;grid-template-columns:1fr auto;margin-bottom:14px"><input name="q" value="' + e(state.q) + '" placeholder="' + t("q_ph") + '"><button class="ptBtnV1" type="submit">' + t("search") + '</button></form>' +
-        '<p class="ptHintV1" style="margin-bottom:10px">' + t("cnt") + ': ' + state.total + '</p><div class="ptGridV1">' + state.items.map(function(l, i){
-          return '<button type="button" class="ptLotV1" data-i="' + i + '">' + (l.images[0] ? '<img src="' + e(l.images[0]) + '" alt="" loading="lazy" draggable="false">' : '<img alt="">') +
+      var f = state.f || {};
+      var opt = function(v, l){ return '<option value="' + v + '"' + (f.sort === v ? " selected" : "") + '>' + l + '</option>'; };
+      body.innerHTML = '<form class="ptFilterV1"><label>' + t("q_ph") + '<input name="q" value="' + e(f.q || "") + '"></label><label>' + t("yf") + '<input name="yearFrom" type="number" min="1990" max="2030" value="' + e(f.yearFrom || "") + '"></label><label>' + t("yt") + '<input name="yearTo" type="number" min="1990" max="2030" value="' + e(f.yearTo || "") + '"></label><label>' + t("pm") + '<input name="priceMax" type="number" min="0" step="500" value="' + e(f.priceMax || "") + '"></label><label>' + t("so") + '<select name="sort">' + opt("", t("so_new")) + opt("price_asc", t("so_pa")) + opt("price_desc", t("so_pd")) + '</select></label><button class="ptBtnV1" type="submit">' + t("search") + '</button></form>' +
+        '<p class="ptHintV1" style="margin-bottom:10px">' + t("cnt") + ': ' + state.total + '</p>' + (state.items.length ? '' : '<p class="ptHintV1">' + t("none") + '</p>') + '<div class="ptGridV1">' + state.items.map(function(l, i){
+          return '<button type="button" class="ptLotV1" data-i="' + i + '"><span class="ptBadgeV1">' + t("buy_now") + '</span>' + (l.images[0] ? '<img src="' + e(l.images[0]) + '" alt="" loading="lazy" draggable="false">' : '<img alt="">') +
             '<span class="ptLotBodyV1"><b>' + e(l.title) + '</b><span>' + [l.odometer ? Number(l.odometer).toLocaleString("ru-RU") + " " + (l.odometerUnit || "mi") : "", l.location].filter(Boolean).map(e).join(" · ") + '</span><span class="ptPriceV1">' + e(money(l.price)) + '</span></span></button>';
         }).join("") + '</div>';
-      body.querySelector("form").onsubmit = function(ev){ ev.preventDefault(); state.q = this.q.value.trim(); search(); };
+      body.querySelector("form").onsubmit = function(ev){ ev.preventDefault(); var fm = this; state.f = {q: fm.q.value.trim(), yearFrom: fm.yearFrom.value, yearTo: fm.yearTo.value, priceMax: fm.priceMax.value, sort: fm.sort.value}; search(); };
       body.querySelectorAll(".ptLotV1").forEach(function(b){ b.onclick = function(){ openLot(state.items[+b.dataset.i]); }; });
     });
   }
@@ -166,6 +237,15 @@
   document.addEventListener("contextmenu", function(ev){ if(ev.target && ev.target.tagName === "IMG" && ev.target.closest("#portal, .ptModalV1")) ev.preventDefault(); });
 
   function boot(skipMe){
+    var sp = new URLSearchParams(location.search);
+    if(!skipMe && !boot.done){
+      boot.done = true;
+      if(sp.get("reset")) return resetView(sp.get("reset"));
+      if(sp.get("verify")){
+        var vt = sp.get("verify"); history.replaceState(null, "", location.pathname);
+        return api("verify", {body: {token: vt}}).then(function(j){ state.notice = j.ok ? t("v_ok") : t("e_tok"); boot(); });
+      }
+    }
     var go = function(){
       mark();
       if(!state.user) return landing();
@@ -174,7 +254,7 @@
       pending();
     };
     if(skipMe) return go();
-    api("me").then(function(j){ if(j.ok){ state.user = j.user; state.manheim = !!j.manheim; } else if(j.error === "not_ready"){ root.innerHTML = stateBox(t("e_srv"), ""); return; } go(); });
+    api("me").then(function(j){ if(j.ok){ state.user = j.user; state.manheim = !!j.manheim; state.mailOn = !!j.mailOn; } else if(j.error === "not_ready"){ root.innerHTML = stateBox(t("e_srv"), ""); return; } go(); });
   }
   boot();
 })();

@@ -6,17 +6,18 @@ const P = require("../server/portal.js");
 const handler = require("../api/portal.js");
 
 test("регистрация: нормальные данные проходят, телефон приводится к +373", () => {
-  const r = P.validateRegistration({email: "Ivan@Mail.MD", name: "Иван Петров", phone: "068 832 032", birth: "1990-05-01", password: "abcdefg1", consent: true}, new Date("2026-12-28"));
+  const r = P.validateRegistration({email: "Ivan@Mail.MD", name: "Иван Петров", phone: "068 832 032", birth: "1990-05-01", password: "abcdefg1", consent: true, terms: true, lang: "ro"}, new Date("2026-12-28"));
   assert.ok(r.ok);
+  assert.strictEqual(r.value.lang, "ro");
   assert.strictEqual(r.value.email, "ivan@mail.md");
   assert.strictEqual(r.value.phone, "+37368832032");
 });
 test("регистрация: нет согласия, младше 18, слабый пароль, кривая почта — отказ по полям", () => {
   const r = P.validateRegistration({email: "bad", name: "", phone: "1", birth: "2015-01-01", password: "12345678", consent: false}, new Date("2026-12-28"));
   assert.ok(!r.ok);
-  for(const k of ["email", "name", "phone", "birth", "password", "consent"]) assert.ok(r.errors[k], k);
-  assert.ok(P.validateRegistration({email: "a@b.md", name: "Аб", phone: "+37360000000", birth: "2008-12-29", password: "abcdefg1", consent: true}, new Date("2026-12-28")).errors.birth, "17 лет и 364 дня");
-  assert.ok(!P.validateRegistration({email: "a@b.md", name: "Аб", phone: "+37360000000", birth: "2008-12-28", password: "abcdefg1", consent: true}, new Date("2026-12-28")).errors.birth, "ровно 18");
+  for(const k of ["email", "name", "phone", "birth", "password", "consent", "terms"]) assert.ok(r.errors[k], k);
+  assert.ok(P.validateRegistration({email: "a@b.md", name: "Аб", phone: "+37360000000", birth: "2008-12-29", password: "abcdefg1", consent: true, terms: true}, new Date("2026-12-28")).errors.birth, "17 лет и 364 дня");
+  assert.ok(!P.validateRegistration({email: "a@b.md", name: "Аб", phone: "+37360000000", birth: "2008-12-28", password: "abcdefg1", consent: true, terms: true}, new Date("2026-12-28")).errors.birth, "ровно 18");
 });
 test("пароль: scrypt-хэш проверяется, чужой пароль не подходит", () => {
   const h = P.hashPassword("abc12345");
@@ -44,7 +45,7 @@ test("водяной знак: фото уменьшается до 1280, вых
   const plain = await sharp(src).resize({width: 1280, height: 1280, fit: "inside"}).webp({quality: 74}).toBuffer();
   assert.notDeepStrictEqual(out, plain, "знак наложен");
   assert.notStrictEqual(P.codeOf("user-1"), P.codeOf("user-2"));
-  assert.match(P.watermarkSvg(800, 600, "ABC123").toString(), /ABC123/);
+  assert.match(await P.watermarkInfo(800, 600, "ABC123"), /ABC123/);
 });
 test("лимиты запросов: после порога отказ", () => {
   const k = "t:" + Math.random();
@@ -77,4 +78,37 @@ test("API: без входа данные, фото и админка закры
   assert.strictEqual(bad.b.error, "invalid");
   const bot = await call("action=register", {method: "POST", headers: {"x-forwarded-for": "9.9.9.8"}, body: {website: "http://spam"}});
   assert.strictEqual(bot.c, 200, "ловушка: бот получает «успех», в базу не пишем");
+});
+
+test("без принятия условий доступа регистрация невозможна", () => {
+  const r = P.validateRegistration({email: "a@b.md", name: "Аб", phone: "+37360000000", birth: "1990-01-01", password: "abcdefg1", consent: true}, new Date("2026-12-28"));
+  assert.ok(r.errors.terms);
+});
+test("письма: три языка, ссылка ведёт на /manheim, пароль не попадает в письмо", () => {
+  const mail = require("../server/mail.js");
+  for(const lang of ["ru", "ro", "en"]) for(const kind of ["verify", "reset"]){
+    const m = mail.render(kind, lang, "https://apexauto.md/manheim?" + kind + "=T");
+    assert.ok(m.subject && m.html.includes("apexauto.md/manheim?" + kind + "=T") && m.text.includes("T"));
+  }
+  assert.notStrictEqual(mail.render("verify", "ro", "u").subject, mail.render("verify", "en", "u").subject);
+  assert.strictEqual(mail.configured(), false);
+});
+test("сброс пароля и подтверждение почты: плохие данные отклоняются до обращения к базе, «забыли пароль» отвечает одинаково", async () => {
+  const f = await call("action=forgot", {method: "POST", headers: {"x-forwarded-for": "7.7.7.7"}, body: {email: "nobody@example.com"}});
+  assert.strictEqual(f.c, 200); assert.strictEqual(f.b.ok, true);
+  assert.strictEqual((await call("action=reset", {method: "POST", headers: {"x-forwarded-for": "7.7.7.6"}, body: {token: "x".repeat(40), password: "123"}})).c, 400);
+  assert.strictEqual((await call("action=verify", {method: "POST", headers: {"x-forwarded-for": "7.7.7.5"}, body: {token: "short"}})).b.error, "bad_token");
+});
+test("страницы /manheim: для гостей индексируются и без данных; условия — на трёх языках", () => {
+  const fs = require("node:fs"), path = require("node:path");
+  const r = n => fs.readFileSync(path.join(__dirname, "..", n), "utf8");
+  const m = r("manheim.html");
+  assert.doesNotMatch(m, /noindex/);
+  assert.match(m, /rel="canonical" href="https:\/\/apexauto.md\/manheim"/);
+  assert.match(m, /<h1[^>]*>Авто с аукциона Manheim<\/h1>/);
+  assert.match(m, /открыт только для зарегистрированных/);
+  assert.doesNotMatch(m, /ptLotV1|"pid"/, "в HTML гостя нет ни одного лота");
+  const t = r("portal-terms.html");
+  for(const l of ["ru", "ro", "en"]) assert.match(t, new RegExp('<article data-l="' + l + '"'));
+  assert.match(t, /Feduk\.USA/);
 });

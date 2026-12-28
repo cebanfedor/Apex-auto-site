@@ -6,6 +6,8 @@ const supabase = require("../server/supabase");
 const P = require("../server/portal");
 const manheim = require("../server/manheim");
 const cl = require("../server/clients");
+const mail = require("../server/mail");
+const crypto = require("node:crypto");
 
 const sb = supabase.rest;
 const q = encodeURIComponent;
@@ -21,7 +23,7 @@ async function logEvent(userId, kind, ref, ip){
 async function getSession(request){
   const tok = P.cookieOf(request);
   if(!tok || tok.length < 20) return null;
-  const rows = await sb(`/portal_sessions?token_hash=eq.${P.sha(tok)}&select=user_id,expires_at,ua_hash,portal_users(id,email,name,phone,status)&limit=1`);
+  const rows = await sb(`/portal_sessions?token_hash=eq.${P.sha(tok)}&select=user_id,expires_at,ua_hash,portal_users(id,email,name,phone,status,email_verified_at,lang)&limit=1`);
   const r = rows && rows[0];
   if(!r || !r.portal_users) return null;
   if(Date.parse(r.expires_at) < Date.now()) return null;
@@ -41,7 +43,22 @@ async function startSession(request, response, userId){
   response.setHeader("set-cookie", P.sessionCookie(raw));
 }
 
-const pubUser = u => ({id: u.id, name: u.name, email: u.email, phone: u.phone, status: u.status, code: P.codeOf(u.id)});
+const pubUser = u => ({id: u.id, name: u.name, email: u.email, phone: u.phone, status: u.status, code: P.codeOf(u.id), verified: !!u.email_verified_at});
+
+async function issueToken(userId, kind, ttlMs){
+  const raw = crypto.randomBytes(32).toString("base64url");
+  await sb("/portal_tokens", {method: "POST", headers: {prefer: "return=minimal"}, body: JSON.stringify({token_hash: P.sha(raw), user_id: userId, kind, expires_at: iso(Date.now() + ttlMs)})});
+  return raw;
+}
+async function takeToken(raw, kind){
+  if(!raw || String(raw).length < 20) return null;
+  const rows = await sb(`/portal_tokens?token_hash=eq.${P.sha(raw)}&kind=eq.${kind}&select=user_id,expires_at,used_at&limit=1`);
+  const r = rows && rows[0];
+  if(!r || r.used_at || Date.parse(r.expires_at) < Date.now()) return null;
+  await sb(`/portal_tokens?token_hash=eq.${P.sha(raw)}`, {method: "PATCH", headers: {prefer: "return=minimal"}, body: JSON.stringify({used_at: iso(Date.now())})});
+  return r.user_id;
+}
+const MAIL_ON = () => mail.configured();
 
 // ---------- публичные лоты: ссылки на фото шифруются, VIN маскируется ----------
 function publicLot(l, userId){
@@ -76,11 +93,11 @@ module.exports = async function handler(request, response){
     if(action.startsWith("admin_")){
       if(!isAuthenticated(request)) return J(response, 401, {ok: false, error: "Unauthorized"});
       if(action === "admin_users"){
-        const users = await sb(`/portal_users?select=id,email,name,phone,birth_date,status,notes,reg_ip,created_at,approved_at,last_login_at,login_count&order=created_at.desc&limit=1000`);
+        const users = await sb(`/portal_users?select=id,email,name,phone,birth_date,status,notes,reg_ip,created_at,approved_at,last_login_at,login_count,email_verified_at,terms_version,terms_accepted_at&order=created_at.desc&limit=1000`);
         const ev = await sb(`/portal_events?at=gte.${iso(Date.now() - 7 * 86400e3)}&select=user_id,kind&limit=30000`).catch(() => []);
         const agg = {};
         for(const e of ev || []){ const a = agg[e.user_id] || (agg[e.user_id] = {lot: 0, list: 0, flag: 0}); if(a[e.kind] !== undefined) a[e.kind]++; }
-        return J(response, 200, {ok: true, configured: manheim.configured(), users: (users || []).map(u => ({...u, code: P.codeOf(u.id), week: agg[u.id] || {lot: 0, list: 0, flag: 0}}))});
+        return J(response, 200, {ok: true, configured: manheim.configured(), mail: mail.configured(), users: (users || []).map(u => ({...u, code: P.codeOf(u.id), week: agg[u.id] || {lot: 0, list: 0, flag: 0}}))});
       }
       const body = request.method === "POST" ? await readBody(request) : {};
       const id = String(body.id || query.get("id") || "");
@@ -130,7 +147,8 @@ module.exports = async function handler(request, response){
       if(dupe && dupe[0]) return J(response, 409, {ok: false, error: "exists"});
       const recent = await supabase.count("portal_users", {reg_ip: `eq.${ip}`, created_at: `gte.${iso(Date.now() - 86400e3)}`}).catch(() => 0);
       if(ip && recent >= 5) return J(response, 429, {ok: false, error: "too_many"});
-      const u = await supabase.create("portal_users", {email: v.value.email, name: v.value.name, phone: v.value.phone, birth_date: v.value.birth, pass_hash: P.hashPassword(v.value.password), reg_ip: ip, reg_ua: P.uaOf(request)});
+      const u = await supabase.create("portal_users", {email: v.value.email, name: v.value.name, phone: v.value.phone, birth_date: v.value.birth, pass_hash: P.hashPassword(v.value.password), reg_ip: ip, reg_ua: P.uaOf(request), lang: v.value.lang, terms_version: P.TERMS_VERSION, terms_accepted_at: iso(Date.now()), terms_ip: ip});
+      if(MAIL_ON()){ try{ await mail.sendVerify(v.value.email, v.value.lang, await issueToken(u.id, "verify", 48 * 3600e3)); }catch(_){} }
       await startSession(request, response, u.id);
       cl.notifyManager(sb, "msg", `📝 <b>Новая заявка в кабинет Manheim</b>\n${cl.esc(v.value.name)} · ${cl.esc(v.value.phone)}\n${cl.esc(v.value.email)}\nРодился: ${v.value.birth}\n\nОдобрить или заблокировать — в админке → «Кабинет Manheim».`, [{text: "Открыть админку", url: "https://apexauto.md/admin"}]).catch(() => {});
       return J(response, 200, {ok: true, user: pubUser({...u, status: "pending"})});
@@ -160,6 +178,42 @@ module.exports = async function handler(request, response){
       return J(response, 200, {ok: true, user: pubUser(u)});
     }
 
+    // ----- подтверждение почты по ссылке из письма -----
+    if(action === "verify"){
+      if(request.method !== "POST") return methodNotAllowed(response, ["POST"]);
+      if(!P.rate("vfy:" + ip, 20, 3600e3)) return J(response, 429, {ok: false, error: "too_many"});
+      const body = await readBody(request);
+      const uid = await takeToken(body.token, "verify");
+      if(!uid) return J(response, 400, {ok: false, error: "bad_token"});
+      await sb(`/portal_users?id=eq.${uid}&email_verified_at=is.null`, {method: "PATCH", headers: {prefer: "return=minimal"}, body: JSON.stringify({email_verified_at: iso(Date.now())})});
+      return J(response, 200, {ok: true});
+    }
+    // ----- «забыли пароль»: всегда отвечаем одинаково, чтобы нельзя было узнать, есть ли такая почта -----
+    if(action === "forgot"){
+      if(request.method !== "POST") return methodNotAllowed(response, ["POST"]);
+      if(!P.rate("fg:" + ip, 6, 3600e3)) return J(response, 429, {ok: false, error: "too_many"});
+      const body = await readBody(request);
+      const email = String(body.email || "").trim().toLowerCase();
+      if(MAIL_ON() && email && P.rate("fgm:" + email, 3, 3600e3)){
+        const rows = await sb(`/portal_users?email=eq.${q(email)}&select=id,lang&limit=1`);
+        const u = rows && rows[0];
+        if(u && u.id){ try{ await mail.sendReset(email, ["ro", "en"].includes(String(body.lang)) ? String(body.lang) : (u.lang || "ru"), await issueToken(u.id, "reset", 3600e3)); }catch(_){} }
+      }
+      return J(response, 200, {ok: true, mail: MAIL_ON()});
+    }
+    if(action === "reset"){
+      if(request.method !== "POST") return methodNotAllowed(response, ["POST"]);
+      if(!P.rate("rst:" + ip, 10, 3600e3)) return J(response, 429, {ok: false, error: "too_many"});
+      const body = await readBody(request);
+      const pw = String(body.password || "");
+      if(!P.okPassword(pw, "")) return J(response, 400, {ok: false, error: "invalid", fields: {password: "password"}});
+      const uid = await takeToken(body.token, "reset");
+      if(!uid) return J(response, 400, {ok: false, error: "bad_token"});
+      await sb(`/portal_users?id=eq.${uid}`, {method: "PATCH", headers: {prefer: "return=minimal"}, body: JSON.stringify({pass_hash: P.hashPassword(pw), fail_count: 0, locked_until: null, email_verified_at: iso(Date.now())})});   // дошла ссылка из письма — почта подтверждена
+      await sb(`/portal_sessions?user_id=eq.${uid}`, {method: "DELETE", headers: {prefer: "return=minimal"}}).catch(() => {});
+      return J(response, 200, {ok: true});
+    }
+
     // ----- всё остальное — только по сессии -----
     const sess = await getSession(request);
     if(action === "logout"){
@@ -169,11 +223,19 @@ module.exports = async function handler(request, response){
     }
     if(action === "me"){
       if(!sess) return J(response, 200, {ok: true, user: null});
-      return J(response, 200, {ok: true, user: pubUser(sess.user), manheim: manheim.configured()});
+      return J(response, 200, {ok: true, user: pubUser(sess.user), manheim: manheim.configured(), mailOn: MAIL_ON()});
     }
     if(!sess) return J(response, 401, {ok: false, error: "auth"});
     const user = sess.user;
+    if(action === "resend"){
+      if(request.method !== "POST") return methodNotAllowed(response, ["POST"]);
+      if(user.email_verified_at || !MAIL_ON()) return J(response, 200, {ok: true});
+      if(!P.rate("rsd:" + user.id, 3, 3600e3)) return J(response, 429, {ok: false, error: "too_many"});
+      await mail.sendVerify(user.email, user.lang || "ru", await issueToken(user.id, "verify", 48 * 3600e3));
+      return J(response, 200, {ok: true});
+    }
     if(user.status !== "approved") return J(response, 403, {ok: false, error: user.status === "blocked" ? "blocked" : "pending"});
+    if(MAIL_ON() && !user.email_verified_at) return J(response, 403, {ok: false, error: "verify"});
 
     if(action === "img"){
       if(!P.rate("img:" + user.id, 150, 60e3)) return J(response, 429, {ok: false, error: "slow_down"});

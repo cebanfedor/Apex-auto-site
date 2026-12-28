@@ -3,7 +3,6 @@ Allow: /
 Disallow: /admin
 Disallow: /api
 Disallow: /cabinet
-Disallow: /portal
 Disallow: /invoice
 
 Sitemap: https://apexauto.md/sitemap.xml

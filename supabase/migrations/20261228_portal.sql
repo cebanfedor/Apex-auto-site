@@ -46,3 +46,21 @@ create index if not exists portal_events_ip_idx on portal_events (ip, kind, at d
 alter table portal_users enable row level security;
 alter table portal_sessions enable row level security;
 alter table portal_events enable row level security;
+
+-- Часть 2 (28.12.2026): подтверждение почты, сброс пароля, согласие с условиями. Безопасно выполнять повторно.
+alter table portal_users add column if not exists lang text;
+alter table portal_users add column if not exists email_verified_at timestamptz;
+alter table portal_users add column if not exists terms_version text;
+alter table portal_users add column if not exists terms_accepted_at timestamptz;
+alter table portal_users add column if not exists terms_ip text;
+
+create table if not exists portal_tokens (
+  token_hash text primary key,
+  user_id uuid not null references portal_users(id) on delete cascade,
+  kind text not null check (kind in ('verify','reset')),
+  expires_at timestamptz not null,
+  used_at timestamptz,
+  created_at timestamptz not null default now()
+);
+create index if not exists portal_tokens_user_idx on portal_tokens (user_id, kind, created_at desc);
+alter table portal_tokens enable row level security;

@@ -4,6 +4,7 @@
 const crypto = require("node:crypto");
 
 const COOKIE = "apex_portal";
+const TERMS_VERSION = "2026-12-28";   // версия условий (/manheim/terms); при изменении текста — поднять дату
 const SESSION_DAYS = 14;
 const MAX_SESSIONS = 2;              // один аккаунт — не больше двух устройств одновременно (против «одного логина на всех»)
 const CAPS = {lot: 300, list: 800, img: 2500};   // суточные лимиты на пользователя (24 ч скользящим окном)
@@ -41,6 +42,7 @@ function normPhone(raw){
   if(d.length === 8) d = "373" + d;
   return d.length >= 10 && d.length <= 15 ? "+" + d : "";
 }
+const okPassword = (pw, email) => pw.length >= 8 && pw.length <= 100 && /[A-Za-zА-Яа-я]/.test(pw) && /\d/.test(pw) && pw.toLowerCase() !== String(email || "").toLowerCase();
 function validateRegistration(b, now = new Date()){
   const o = {}, err = {};
   o.email = String(b.email || "").trim().toLowerCase();
@@ -61,9 +63,12 @@ function validateRegistration(b, now = new Date()){
   }
   if(okBirth) o.birth = m[0]; else err.birth = "birth";
   const pw = String(b.password || "");
-  if(pw.length < 8 || pw.length > 100 || !/[A-Za-zА-Яа-я]/.test(pw) || !/\d/.test(pw) || pw.toLowerCase() === o.email) err.password = "password";
+  if(!okPassword(pw, o.email)) err.password = "password";
   o.password = pw;
-  if(b.consent !== true && b.consent !== "true" && b.consent !== "on" && b.consent !== 1) err.consent = "consent";
+  const yes = v => v === true || v === "true" || v === "on" || v === 1;
+  if(!yes(b.consent)) err.consent = "consent";
+  if(!yes(b.terms)) err.terms = "terms";
+  o.lang = ["ru", "ro", "en"].includes(String(b.lang || "")) ? String(b.lang) : "ru";
   return {ok: !Object.keys(err).length, value: o, errors: err};
 }
 
@@ -121,30 +126,66 @@ function openImage(token, userId){
   return d && typeof d.u === "string" && /^https:\/\//i.test(d.u) ? d.u : null;
 }
 
-// ---------- водяной знак ----------
-const codeOf = userId => sha("code|" + userId).slice(0, 6).toUpperCase();   // короткий код клиента — вшит в каждое фото (утечку можно проследить)
-function watermarkSvg(w, h, code){
-  const fs = Math.max(16, Math.round(Math.min(w, h) / 17));
-  const stepX = Math.round(fs * 11), stepY = Math.round(fs * 5.2);
-  const label = "APEX AUTO";
-  let tiles = "";
-  for(let y = -stepY, row = 0; y < h + stepY; y += stepY, row++){
-    for(let x = -stepX + (row % 2 ? stepX / 2 : 0); x < w + stepX; x += stepX){
-      tiles += `<text x="${Math.round(x)}" y="${Math.round(y)}">${label}</text>`;
+// ---------- водяной знак: логотипы Feduk.USA и Apex Auto (server/wm-assets.js, scripts/build-wm.js) ----------
+// Дизайн: (1) по всему кадру — диагональная сетка из чередующихся логотипов, полупрозрачная: не вырезать и не заретушировать;
+// (2) в правом нижнем углу — «пластина» с обоими логотипами и кодом клиента; (3) ещё два мелких скрытых кода клиента в других местах —
+// если пластину обрежут, утечку всё равно можно проследить.
+const codeOf = userId => sha("code|" + userId).slice(0, 6).toUpperCase();
+let LOGOS = null;
+function logos(){
+  if(!LOGOS){ const a = require("./wm-assets.js"); LOGOS = {feduk: Buffer.from(a.feduk, "base64"), apex: Buffer.from(a.apex, "base64")}; }
+  return LOGOS;
+}
+const FED_AR = 520 / 219, APX_AR = 420 / 303;
+async function logoAt(kind, h){
+  const sharp = require("sharp");
+  const ar = kind === "feduk" ? FED_AR : APX_AR;
+  return {buf: await sharp(logos()[kind]).resize({height: Math.round(h)}).png().toBuffer(), w: Math.round(h * ar), h: Math.round(h)};
+}
+async function tileLayer(w, h){
+  const sharp = require("sharp");
+  const unit = Math.min(w, h);
+  const [fe, ap] = await Promise.all([logoAt("feduk", unit * 0.072), logoAt("apex", unit * 0.1)]);
+  const D = Math.ceil(Math.hypot(w, h)) + Math.round(unit * 0.3);
+  const dx = unit * 0.42, dy = unit * 0.27, items = [];
+  for(let r = 0, y = 0; y < D; y += dy, r++){
+    for(let c = 0, x = (r % 2 ? dx / 2 : 0); x < D; x += dx, c++){
+      const L = (r + c) % 2 ? fe : ap;
+      items.push({input: L.buf, left: Math.round(x), top: Math.round(y)});
     }
   }
-  const sm = Math.max(11, Math.round(fs * 0.55));
-  return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
-<g transform="rotate(-24 ${w / 2} ${h / 2})" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="${fs}" letter-spacing="3" fill="#ffffff" fill-opacity="0.34" stroke="#000000" stroke-opacity="0.22" stroke-width="1">${tiles}</g>
-<g font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="${sm}">
-<rect x="${w - sm * 14}" y="${h - sm * 2.1}" width="${sm * 13.6}" height="${sm * 1.7}" rx="4" fill="#000" fill-opacity="0.55"/>
-<text x="${w - sm * 13.4}" y="${h - sm * 0.85}" fill="#fff" fill-opacity="0.92">apexauto.md · ${code}</text></g></svg>`);
+  const canvas = await sharp({create: {width: D, height: D, channels: 4, background: {r: 0, g: 0, b: 0, alpha: 0}}}).composite(items).png().toBuffer();
+  const rot = await sharp(canvas).rotate(-22, {background: {r: 0, g: 0, b: 0, alpha: 0}}).toBuffer({resolveWithObject: true});
+  const left = Math.max(0, Math.round((rot.info.width - w) / 2)), top = Math.max(0, Math.round((rot.info.height - h) / 2));
+  const crop = await sharp(rot.data).extract({left, top, width: Math.min(w, rot.info.width - left), height: Math.min(h, rot.info.height - top)}).toBuffer();
+  return sharp(crop).ensureAlpha().linear([1, 1, 1, 0.46], [0, 0, 0, 0]).png().toBuffer();
+}
+async function badgeLayers(w, h, code){
+  const unit = Math.min(w, h), m = Math.round(unit * 0.025), pad = Math.round(unit * 0.018);
+  const rowH = unit * 0.075;
+  const [fe, ap] = await Promise.all([logoAt("feduk", rowH * 0.78), logoAt("apex", rowH)]);
+  const gap = Math.round(unit * 0.03), fs = Math.max(10, Math.round(unit * 0.021));
+  const pw = pad * 2 + fe.w + gap * 2 + 2 + ap.w, ph = pad * 2 + rowH + fs * 1.5;
+  const px = Math.round(w - pw - m), py = Math.round(h - ph - m);
+  const svg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect x="${px}" y="${py}" width="${Math.round(pw)}" height="${Math.round(ph)}" rx="${Math.round(unit * 0.014)}" fill="#fff" fill-opacity="0.95"/>
+<rect x="${Math.round(px + pad + fe.w + gap)}" y="${Math.round(py + pad)}" width="2" height="${Math.round(rowH)}" fill="#c8ccd2"/>
+<text x="${Math.round(px + pw / 2)}" y="${Math.round(py + ph - pad * 0.55)}" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="${fs}" letter-spacing="1.5" fill="#4b5563">apexauto.md · ${code}</text>
+<g font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="${Math.max(9, Math.round(unit * 0.017))}" fill="#fff" fill-opacity="0.5" stroke="#000" stroke-opacity="0.35" stroke-width="0.6">
+<text x="${Math.round(unit * 0.03)}" y="${Math.round(unit * 0.045)}">${code}</text><text x="${Math.round(w * 0.5)}" y="${Math.round(h * 0.93)}">${code}</text></g></svg>`);
+  return [
+    {input: svg, top: 0, left: 0},
+    {input: fe.buf, left: Math.round(px + pad), top: Math.round(py + pad + (rowH - fe.h) / 2)},
+    {input: ap.buf, left: Math.round(px + pad + fe.w + gap * 2 + 2), top: Math.round(py + pad)}
+  ];
 }
 async function watermark(buf, userId){
   const sharp = require("sharp");
-  const base = sharp(buf, {failOn: "none"}).rotate().resize({width: 1280, height: 1280, fit: "inside", withoutEnlargement: true});
-  const {data, info} = await base.toBuffer({resolveWithObject: true});
-  return sharp(data).composite([{input: watermarkSvg(info.width, info.height, codeOf(userId)), top: 0, left: 0}]).webp({quality: 74}).toBuffer();
+  const {data, info} = await sharp(buf, {failOn: "none"}).rotate().resize({width: 1280, height: 1280, fit: "inside", withoutEnlargement: true}).toBuffer({resolveWithObject: true});
+  const code = codeOf(userId);
+  const [tiles, badge] = await Promise.all([tileLayer(info.width, info.height), badgeLayers(info.width, info.height, code)]);
+  return sharp(data).composite([{input: tiles, top: 0, left: 0}, ...badge]).webp({quality: 76}).toBuffer();
 }
+// для тестов: SVG-часть содержит код клиента
+async function watermarkInfo(w, h, code){ return (await badgeLayers(w, h, code))[0].input.toString(); }
 
-module.exports = {COOKIE, SESSION_DAYS, MAX_SESSIONS, CAPS, hashPassword, verifyPassword, DUMMY_HASH, validateRegistration, normPhone, sessionCookie, clearCookie, cookieOf, ipOf, uaOf, isBot, rate, sha, hmac, seal, unseal, sealImage, openImage, watermarkSvg, watermark, codeOf};
+module.exports = {okPassword, TERMS_VERSION, COOKIE, SESSION_DAYS, MAX_SESSIONS, CAPS, hashPassword, verifyPassword, DUMMY_HASH, validateRegistration, normPhone, sessionCookie, clearCookie, cookieOf, ipOf, uaOf, isBot, rate, sha, hmac, seal, unseal, sealImage, openImage, watermarkInfo, watermark, codeOf};

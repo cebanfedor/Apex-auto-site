@@ -16,7 +16,7 @@
       P.users = r.users || [];
       const wait = P.users.filter(u => u.status === "pending").length;
       $("#ptCount").textContent = P.users.length ? `(${P.users.length}${wait ? ` · ждут: ${wait}` : ""})` : "";
-      say(r.configured ? "Источник Manheim подключён." : "Источник Manheim ещё не подключён (ждём API-ключ) — клиенты видят «каталог подключается». Вход, защита и водяной знак уже работают.");
+      say((r.configured ? "Источник Manheim подключён. " : "Источник Manheim ещё не подключён (ждём API-ключ) — клиенты видят «каталог подключается». ") + (r.mail ? "Письма (подтверждение почты, сброс пароля) включены." : "Отправка писем не настроена (нужен RESEND_API_KEY) — почту клиентов не проверяем, пароль сбрасываете вы."));
       render();
     }catch(err){
       say(/не|not|503/i.test(err.message) ? "Таблицы кабинета ещё не созданы: выполните SQL из чата в Supabase." : err.message, true);
@@ -27,8 +27,8 @@
     $("#ptList").innerHTML = list.length ? `<table><thead><tr><th>Клиент</th><th>Контакты</th><th>Дата рожд.</th><th>Статус</th><th>Заявка</th><th>Вход</th><th>За 7 дн.</th><th></th></tr></thead><tbody>${list.map(u => {
       const [lab, cls] = ST[u.status] || [u.status, ""];
       return `<tr data-pt-id="${e(u.id)}"><td><b>${e(u.name)}</b><br><small>код ${e(u.code)}</small></td>
-        <td>${e(u.phone)}<br><small>${e(u.email)}</small></td><td>${e(u.birth_date || "")}</td>
-        <td><span class="badge ${cls}">${lab}</span></td><td>${dt(u.created_at)}</td><td>${dt(u.last_login_at)}<br><small>${u.login_count || 0} раз</small></td>
+        <td>${e(u.phone)}<br><small>${e(u.email)} ${u.email_verified_at ? '<b style="color:#15803d" title="Почта подтверждена">✓</b>' : '<b style="color:#b45309" title="Почта не подтверждена">?</b>'}</small></td><td>${e(u.birth_date || "")}</td>
+        <td><span class="badge ${cls}">${lab}</span><br><small>${u.terms_accepted_at ? "условия ✓" : "условия —"}</small></td><td>${dt(u.created_at)}</td><td>${dt(u.last_login_at)}<br><small>${u.login_count || 0} раз</small></td>
         <td>${u.week.lot} лотов · ${u.week.list} поисков${u.week.flag ? `<br><b style="color:#c62828">⚠ ${u.week.flag}</b>` : ""}</td>
         <td style="white-space:nowrap">${u.status !== "approved" ? `<button class="ghost" data-pt-do="approved">Одобрить</button> ` : ""}${u.status !== "blocked" ? `<button class="ghost" data-pt-do="blocked">Блок</button> ` : ""}<button class="ghost" data-pt-do="card">Подробнее</button></td></tr>`;
     }).join("")}</tbody></table>` : '<p class="formHintV1">Пока никого.</p>';
@@ -39,7 +39,7 @@
     const u = r.user;
     panel.hidden = false; P.open = id;
     panel.innerHTML = `<h2>${e(u.name)} <small>· код ${e(u.code)}</small></h2>
-      <p>${e(u.phone)} · ${e(u.email)} · ${e(u.birth_date || "")}<br><small>IP при регистрации: ${e(u.reg_ip || "—")} · активных устройств: ${(r.sessions || []).length}</small></p>
+      <p>${e(u.phone)} · ${e(u.email)} ${u.email_verified_at ? "(почта подтверждена)" : "(почта не подтверждена)"} · ${e(u.birth_date || "")}<br><small>Условия приняты: ${u.terms_accepted_at ? dt(u.terms_accepted_at) + " (версия " + e(u.terms_version || "") + ", IP " + e(u.terms_ip || "—") + ")" : "нет"}</small><br><small>IP при регистрации: ${e(u.reg_ip || "—")} · активных устройств: ${(r.sessions || []).length}</small></p>
       <label style="display:grid;gap:4px;max-width:520px;margin:8px 0">Заметка<textarea id="ptNote" rows="2">${e(u.notes || "")}</textarea></label>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
         <button class="ghost" id="ptSaveNote">Сохранить заметку</button><button class="ghost" id="ptReset">Сбросить пароль</button><button class="ghost" id="ptDel" style="color:#c62828">Удалить клиента</button><button class="ghost" id="ptClose">Закрыть</button></div>
