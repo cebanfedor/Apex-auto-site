@@ -7401,7 +7401,10 @@ const handlerInner = async function handler(request, response){
     }catch(_){}
     // Фасеты (счётчики марок по фильтрам): холодный расчёт 4–8 с — греем самые частые наборы, в том же порядке ключей, что шлёт клиент.
     const facetUrls = ["saleStatus=timed&auction=all&tab=all", "auction=all&tab=soon", "auction=copart&tab=soon", "auction=iaai&tab=soon", "auction=all&tab=buy_now", "auction=all&tab=archived"].map(q => `/api/auctions?action=facets&${q}`);
-    const rest = [...tabs, ...types, ...makes, ...facetUrls];
+    // 28.12.2026: быстрые чипы каталога («Без перекупов», «Электро и гибриды», «Страховые», «Заводятся и едут», «Без запретов экспорта») — запросы без марки,
+    // холодные 3–10 с (и 503 при нагрузке БД). Греем теми же параметрами, что шлёт UI (сняты с реального клика: sort=soon, per_page=30).
+    const chipUrls = ["smart=1", "fuel=3,5,2", "sellerKind=1", "condition=0", "noBan=1"].map(q => `${S}${q}&auction=all&tab=all&sort=soon&page=1&per_page=30`);
+    const rest = [...tabs, ...types, ...makes, ...chipUrls, ...facetUrls];
     const phase = Math.floor(Date.now() / 180e3) % 3;
     const paths = [...always, ...rest.filter((_, i) => i % 3 === phase)];
     let idx = 0;
