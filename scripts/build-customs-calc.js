@@ -217,8 +217,8 @@ function build(l) {
   h = h.replace(/(?:<script type="application\/ld\+json">[\s\S]*?<\/script>\s*)+/, ld);
   // стили и скрипты
   h = h.replace("</head>", CSS + "\n</head>");
-  const i18n = {rateNote: t.rateNote, errCc: t.errCc, errKg: t.errKg, fIce: t.fIce, fEv: t.fEv, fDisc: t.fDisc, luxNote: t.luxNote, age: t.age};
-  h = h.replace('<script src="/analytics.js', `<script>window.CC_I18N=${JSON.stringify(i18n).replace(/</g, "\\u003c")};</script>\n<script src="/calc-core.js?v=core-v37"></script>\n<script src="/customs-calc.js?v=cc-v1" defer></script>\n<script src="/analytics.js`);
+  // ⚠️ CSP сайта запрещает inline-скрипты (script-src 'self' + хеши): строки интерфейса лежат в customs-calc.js, здесь — только подключение файлов
+  h = h.replace('<script src="/analytics.js', `<script src="/calc-core.js?v=core-v37"></script>\n<script src="/customs-calc.js?v=cc-v2" defer></script>\n<script src="/analytics.js`);
   wr(FILES[l], h);
   console.log("создано", FILES[l]);
 }

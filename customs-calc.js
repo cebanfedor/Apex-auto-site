@@ -5,8 +5,9 @@
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
   var form = $("ccForm"); if(!form || !window.ApexCalc) return;
-  var I = window.CC_I18N || {};
+  var DICT = {"ru": {"rateNote": "Курс НБМ: 1 USD = {usd} лей, 1 EUR = {eur} лей", "errCc": "Укажите объём двигателя от 300 до 12 000 см³.", "errKg": "Укажите массу от 500 до 8 000 кг.", "fIce": "Ставка {rate} лей/см³ × {cc} см³ = {sum} лей", "fEv": "Ставка {rate} лей/кг × {kg} кг = {sum} лей", "fDisc": "С учётом скидки {pct}%.", "luxNote": "Ступень налога на роскошь: {pct}%", "age": "Возраст на момент ввоза: {age} лет (группа {band}); считается как {year} минус год выпуска."}, "ro": {"rateNote": "Cursul BNM: 1 USD = {usd} lei, 1 EUR = {eur} lei", "errCc": "Indicați capacitatea motorului între 300 și 12 000 cm³.", "errKg": "Indicați masa între 500 și 8 000 kg.", "fIce": "Tarif {rate} lei/cm³ × {cc} cm³ = {sum} lei", "fEv": "Tarif {rate} lei/kg × {kg} kg = {sum} lei", "fDisc": "Cu reducerea de {pct}%.", "luxNote": "Treapta taxei de lux: {pct}%", "age": "Vârsta la momentul importului: {age} ani (grupa {band}); se calculează ca {year} minus anul fabricației."}, "en": {"rateNote": "NBM rate: 1 USD = {usd} lei, 1 EUR = {eur} lei", "errCc": "Enter an engine size from 300 to 12,000 cm³.", "errKg": "Enter a weight from 500 to 8,000 kg.", "fIce": "Rate {rate} lei/cm³ × {cc} cm³ = {sum} lei", "fEv": "Rate {rate} lei/kg × {kg} kg = {sum} lei", "fDisc": "With a {pct}% discount.", "luxNote": "Luxury tax step: {pct}%", "age": "Age at import: {age} years (group {band}); calculated as {year} minus the year of manufacture."}};   // строки интерфейса (инлайн-скрипты закрыты CSP, поэтому словарь здесь)
   var LANG = document.documentElement.lang === "ro" ? "ro" : document.documentElement.lang === "en" ? "en" : "ru";
+  var I = DICT[LANG];
   var LOCALE = LANG === "en" ? "en-US" : LANG === "ro" ? "ro-RO" : "ru-RU";
   var RULES = "2027";
   var base = Math.max(2027, new Date().getFullYear());          // как CUSTOMS_YEAR в calc-core
