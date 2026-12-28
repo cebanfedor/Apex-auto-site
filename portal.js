@@ -84,17 +84,6 @@
       : c === "blocked" ? t("e_blocked") : c === "cap" ? t("cap") : t("e_srv");
   };
 
-  // персональная «сетка» поверх страницы: имя+код клиента (фон слабый — но видна на скриншотах)
-  function mark(){
-    var old = document.getElementById("ptMark"); if(old) old.remove();
-    if(!state.user) return;
-    var txt = e(state.user.code + " · " + state.user.name.split(" ")[0]);
-    var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='260' height='150'><text x='10' y='90' transform='rotate(-24 130 75)' font-family='Arial' font-weight='700' font-size='15' fill='#000'>" + txt + "</text></svg>";
-    var d = document.createElement("div"); d.id = "ptMark"; d.className = "ptMarkV1";
-    d.style.backgroundImage = "url(\"data:image/svg+xml;utf8," + encodeURIComponent(svg) + "\")";
-    document.body.appendChild(d);
-  }
-
   function landing(){
     var up = state.tab === "up";
     root.innerHTML =
@@ -178,7 +167,7 @@
     var nt = state.notice ? '<p class="ptOkV1" style="margin-bottom:12px">' + e(state.notice) + '</p>' : ""; state.notice = "";
     return nt + '<div class="ptBarV1"><div><b>' + t("hello") + ', ' + e(state.user.name.split(" ")[0]) + '</b><br><small>' + e(state.user.email) + '</small></div><button class="ptBtnV1 ptBtnGhostV1" type="button" id="ptOut">' + t("out") + '</button></div>';
   }
-  function bindOut(){ var o = document.getElementById("ptOut"); if(o) o.onclick = function(){ api("logout", {body: {}}).then(function(){ state.user = null; state.tab = "in"; mark(); landing(); }); }; }
+  function bindOut(){ var o = document.getElementById("ptOut"); if(o) o.onclick = function(){ api("logout", {body: {}}).then(function(){ state.user = null; state.tab = "in"; landing(); }); }; }
   function stateBox(h, p, btn){ return '<div class="ptStateV1"><h2>' + h + '</h2><p>' + p + '</p>' + (btn || "") + '</div>'; }
 
   function pending(){
@@ -247,7 +236,6 @@
       }
     }
     var go = function(){
-      mark();
       if(!state.user) return landing();
       if(state.user.status === "approved") return approved();
       if(state.user.status === "blocked") return blocked();

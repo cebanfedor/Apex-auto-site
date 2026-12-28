@@ -4,7 +4,7 @@
 const crypto = require("node:crypto");
 
 const COOKIE = "apex_portal";
-const TERMS_VERSION = "2026-12-28";   // версия условий (/manheim/terms); при изменении текста — поднять дату
+const TERMS_VERSION = "2026-12-28.2";   // версия условий (/manheim/terms); при изменении текста — поднять дату
 const SESSION_DAYS = 14;
 const MAX_SESSIONS = 2;              // один аккаунт — не больше двух устройств одновременно (против «одного логина на всех»)
 const CAPS = {lot: 300, list: 800, img: 2500};   // суточные лимиты на пользователя (24 ч скользящим окном)
