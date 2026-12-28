@@ -56,7 +56,12 @@ function create(deps){
     if(!okToken(token)) return {error:"bad_token"};
     const rows = await sb(`/alert_links?token=eq.${q(token)}&select=chat_id,lang&limit=1`).catch(() => null);
     if(!rows || !rows[0]) return {error:"unknown_token"};
-    if(!rows[0].chat_id) return {error:"unbound", lang:rows[0].lang};
+    if(!rows[0].chat_id){
+      // единый аккаунт (server/portal-account.js): вход по почте без Telegram — данные кабинета лежат под служебным ключом аккаунта
+      const cab = await require("./portal-account").cabIdByToken(token).catch(() => null);
+      if(cab != null) return {chat:cab, lang:rows[0].lang, email:true};
+      return {error:"unbound", lang:rows[0].lang};
+    }
     return {chat:rows[0].chat_id, lang:rows[0].lang};
   }
   const tableMissing = e => /cab_items|cab_deals|cab_events|cab_picks|relation|PGRST20|42P01|schema cache/i.test(String(e && e.message || e));

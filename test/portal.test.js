@@ -112,3 +112,15 @@ test("страницы /manheim: для гостей индексируются 
   for(const l of ["ru", "ro", "en"]) assert.match(t, new RegExp('<article data-l="' + l + '"'));
   assert.match(t, /Feduk\.USA/);
 });
+
+test("единый аккаунт: служебные ключи, маска почты, закрытые действия без токена/сессии", async () => {
+  const A = require("../server/portal-account.js");
+  assert.ok(A.synthId() < 0 && A.synthId() !== A.synthId());
+  assert.strictEqual(A.maskEmail("fedor@gmail.com"), "fe•••@gmail.com");
+  assert.ok(A.okToken("a".repeat(24)) && !A.okToken("short") && !A.okToken("a b".repeat(10)));
+  const tg = await call("action=tg_enter", {method: "POST", headers: {"x-forwarded-for": "9.9.9.1"}, body: {token: "bad"}});
+  assert.strictEqual(tg.b.account, false); assert.strictEqual(tg.b.tg, false);
+  const ln = await call("action=link_email", {method: "POST", headers: {"x-forwarded-for": "9.9.9.2"}, body: {email: "no", password: "1", consent: false}});
+  assert.strictEqual(ln.c, 400); assert.ok(ln.b.fields.email && ln.b.fields.password && ln.b.fields.consent);
+  assert.strictEqual((await call("action=request_access", {method: "POST", headers: {"x-forwarded-for": "9.9.9.3"}, body: {}})).c, 401);
+});

@@ -366,3 +366,21 @@
 .cabOnbV1 { margin-bottom: 18px; border-color: var(--red-line, #f3c2c7); background: linear-gradient(135deg, #fff, var(--red-soft, #fff1f2)); }
 .cabOnbFormV1 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; gap: 12px; align-items: end; }
 @media (max-width: 720px) { .cabOnbFormV1 { grid-template-columns: minmax(0,1fr); } .cabOnbFormV1 .cabBtnV1 { width: 100%; } }
+
+/* ---- единый аккаунт: вход по почте (29.12.2026) ---- */
+.cabAcOrV1 { margin-top: 4px; }
+.cabConnV1 .cabAcOrV1 .cabLinkV1 { color: #fff; opacity: .85; font-size: 14px; padding: 0; background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.cabAcBoxV1 { margin-top: 6px; padding: 16px; border-radius: 16px; background: #fff; color: var(--ink); }
+.cabAcBoxV1 .cabMutedV1, .cabAcBoxV1 small { color: var(--muted); }
+.cabAcV1 { position: relative; margin-top: 8px; }
+.cabAcV1 .cabChkV1 { display: flex; align-items: flex-start; gap: 9px; }
+.cabAcV1 .cabChkV1 input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--red); }
+.cabAcV1 .cabChkV1 span { font-weight: 500; font-size: 13.5px; line-height: 1.4; color: var(--ink-2); }
+.cabAcLinksV1 { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.cabAcLinksV1 button.cabLinkV1 { background: none; border: 0; padding: 0; cursor: pointer; font: 600 14px var(--font); color: var(--red); }
+.cabAcPromoV1 { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 14px; padding: 18px 22px; border-color: #fde2e4; background: linear-gradient(90deg, #fff6f6, #fff 60%); }
+.cabAcPromoV1 h2 { margin: 0 0 4px; font-size: 17px; }
+.cabAcPromoV1 p { margin: 0; }
+.cabOkTxtV1 { color: #14532d; } .cabWarnTxtV1 { color: #b45309; }
+.cabOkV1 { margin: 6px 0; padding: 9px 12px; border-radius: 10px; background: #ecfdf3; color: #14532d; font-size: 13.5px; }
+@media (max-width: 640px) { .cabAcPromoV1 { flex-direction: column; align-items: stretch; } .cabAcPromoV1 .cabBtnV1 { align-self: stretch; } }

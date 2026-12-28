@@ -188,4 +188,4 @@ async function watermark(buf, userId){
 // для тестов: SVG-часть содержит код клиента
 async function watermarkInfo(w, h, code){ return (await badgeLayers(w, h, code))[0].input.toString(); }
 
-module.exports = {okPassword, TERMS_VERSION, COOKIE, SESSION_DAYS, MAX_SESSIONS, CAPS, hashPassword, verifyPassword, DUMMY_HASH, validateRegistration, normPhone, sessionCookie, clearCookie, cookieOf, ipOf, uaOf, isBot, rate, sha, hmac, seal, unseal, sealImage, openImage, watermarkInfo, watermark, codeOf};
+module.exports = {EMAIL_RE, okPassword, TERMS_VERSION, COOKIE, SESSION_DAYS, MAX_SESSIONS, CAPS, hashPassword, verifyPassword, DUMMY_HASH, validateRegistration, normPhone, sessionCookie, clearCookie, cookieOf, ipOf, uaOf, isBot, rate, sha, hmac, seal, unseal, sealImage, openImage, watermarkInfo, watermark, codeOf};

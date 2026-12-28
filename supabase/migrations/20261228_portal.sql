@@ -64,3 +64,18 @@ create table if not exists portal_tokens (
 );
 create index if not exists portal_tokens_user_idx on portal_tokens (user_id, kind, created_at desc);
 alter table portal_tokens enable row level security;
+
+-- Часть 3 (29.12.2026): один аккаунт на кабинет, Telegram и Manheim. Безопасно выполнять повторно.
+-- chat_id — привязанный Telegram, alert_token — «ключ устройства» (тот же токен, что в localStorage кабинета),
+-- cab_id — ключ данных кабинета (cab_items): chat_id или, если Telegram не подключён, служебное отрицательное число.
+alter table portal_users add column if not exists chat_id bigint;
+alter table portal_users add column if not exists alert_token text;
+alter table portal_users add column if not exists cab_id bigint;
+alter table portal_users alter column name drop not null;
+alter table portal_users alter column phone drop not null;
+alter table portal_users alter column birth_date drop not null;
+alter table portal_users drop constraint if exists portal_users_status_check;
+alter table portal_users add constraint portal_users_status_check check (status in ('none','pending','approved','blocked'));
+create unique index if not exists portal_users_chat_uq on portal_users (chat_id) where chat_id is not null;
+create index if not exists portal_users_token_idx on portal_users (alert_token) where alert_token is not null;
+notify pgrst, 'reload schema';

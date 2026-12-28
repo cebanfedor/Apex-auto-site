@@ -6,6 +6,12 @@
   var LANG = (function(){ var l = String(window.APEX_LANG || document.documentElement.lang || "ru").slice(0, 2); return l === "ro" || l === "en" ? l : "ru"; })();
   var LI = LANG === "ro" ? 1 : LANG === "en" ? 2 : 0;
   var TX = {
+    tg_hint:["Вы вошли через Telegram","Ești conectat prin Telegram","You are signed in via Telegram"],
+    tg_hint_p:["Оставьте заявку — Telegram останется вашим входом, а почта и пароль добавятся как второй способ. Избранное и заметки из кабинета сохранятся.","Trimite cererea — Telegram rămâne metoda ta de acces, iar emailul și parola se adaugă ca a doua metodă. Favoritele și notițele din cabinet se păstrează.","Send a request — Telegram stays your sign-in, and email + password are added as a second way. Your favourites and notes stay."],
+    none_h:["Запросите доступ к Manheim","Solicită acces la Manheim","Request access to Manheim"],
+    none_p:["Вы уже в личном кабинете Apex Auto. Для закрытого каталога нужна заявка: мы проверим данные и откроем доступ вручную.","Ești deja în contul personal Apex Auto. Pentru catalogul privat este nevoie de o cerere: verificăm datele și deschidem accesul manual.","You are already in your Apex Auto account. The private catalogue needs a request: we check your details and open access manually."],
+    none_go:["Отправить заявку","Trimite cererea","Send request"], acc_link:["Личный кабинет: избранное, заметки, уведомления","Cabinet personal: favorite, notițe, notificări","My account: favourites, notes, alerts"],
+    e_has:["К вашему Telegram уже привязан аккаунт. Войдите по почте.","La Telegram-ul tău este deja legat un cont. Intră cu emailul.","An account is already linked to your Telegram. Sign in with email."],
     k:["ЗАКРЫТЫЙ КАБИНЕТ","CONT PRIVAT","PRIVATE ACCOUNT"],
     h:["Автомобили Manheim — только для клиентов Apex Auto","Mașini Manheim — doar pentru clienții Apex Auto","Manheim cars — for Apex Auto clients only"],
     p:["Доступ по заявке: мы проверяем каждого клиента и открываем каталог вручную.","Acces pe bază de cerere: verificăm fiecare client și deschidem catalogul manual.","Access by request: we check every client and open the catalog manually."],
@@ -68,7 +74,12 @@
   var t = function(k){ return (TX[k] || [k, k, k])[LI]; };
   var e = function(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
   var TG = "https://t.me/fedukusa";
-  var state = {user: null, manheim: false, mailOn: false, tab: "in", items: [], total: 0, f: {}, notice: ""};
+  var state = {tg: null, user: null, manheim: false, mailOn: false, tab: "in", items: [], total: 0, f: {}, notice: ""};
+
+  // Один вход на кабинет и Manheim: токен аккаунта лежит там же, где у Telegram-кабинета (apexAlertTokenV1)
+  var TOKEN_KEY = "apexAlertTokenV1";
+  function devTok(){ try{ return localStorage.getItem(TOKEN_KEY) || ""; }catch(_){ return ""; } }
+  function keepTok(j){ try{ if(j && j.token && /^[A-Za-z0-9_-]{20,64}$/.test(j.token) && j.token !== devTok()) localStorage.setItem(TOKEN_KEY, j.token); }catch(_){} }
 
   function api(action, opts, qs){
     opts = opts || {};
@@ -81,7 +92,7 @@
   var errText = function(j){
     var c = j && j.error;
     return c === "bad_credentials" ? t("e_bad") : c === "locked" ? t("e_lock") : c === "too_many" || c === "slow_down" ? t("e_many") : c === "exists" ? t("e_exists") : c === "invalid" ? t("e_inv") : c === "bad_token" ? t("e_tok")
-      : c === "blocked" ? t("e_blocked") : c === "cap" ? t("cap") : t("e_srv");
+      : c === "has_account" ? t("e_has") : c === "blocked" ? t("e_blocked") : c === "cap" ? t("cap") : t("e_srv");
   };
 
   function landing(){
@@ -103,8 +114,9 @@
       '<p class="ptErrV1" hidden></p><button class="ptBtnV1" type="submit">' + t("go_in") + '</button><button type="button" class="ptLinkV1" data-forgot>' + t("forgot") + '</button></form>';
   }
   function signupForm(){
-    return '<form class="ptFormV1" novalidate>' + field("name", t("name"), "text", "name", 'maxlength="80"') +
-      '<div class="ptRow2V1">' + field("phone", t("phone"), "tel", "tel", 'placeholder="+373 …"') + field("birth", t("birth"), "date", "bday", 'max="' + new Date().toISOString().slice(0, 10) + '"') + '</div>' +
+    var tg = state.tg;
+    return '<form class="ptFormV1" novalidate>' + (tg ? '<p class="ptOkV1"><b>' + t("tg_hint") + '</b><br>' + t("tg_hint_p") + '</p>' : "") + field("name", t("name"), "text", "name", 'maxlength="80"' + (tg && tg.name ? ' value="' + e(tg.name) + '"' : "")) +
+      '<div class="ptRow2V1">' + field("phone", t("phone"), "tel", "tel", 'placeholder="+373 …"' + (tg && tg.phone ? ' value="' + e(tg.phone) + '"' : "")) + field("birth", t("birth"), "date", "bday", 'max="' + new Date().toISOString().slice(0, 10) + '"') + '</div>' +
       field("email", t("email"), "email", "email") + field("password", t("pass"), "password", "new-password", 'minlength="8"') + '<p class="ptHintV1">' + t("pass_h") + '</p>' +
       '<label class="ptHpV1" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"></label>' +
       '<label class="ptConsentV1"><input type="checkbox" name="consent" required><span>' + t("consent") + ' <a href="/privacy" target="_blank" rel="noopener">' + t("privacy") + '</a></span></label>' +
@@ -117,16 +129,16 @@
   }
   function submitIn(f){
     var b = f.querySelector("button[type=submit]"); b.disabled = true; showErr(f, "");
-    api("login", {body: {email: f.email.value, password: f.password.value}}).then(function(j){
+    api("login", {body: {email: f.email.value, password: f.password.value, token: devTok()}}).then(function(j){
       b.disabled = false;
-      if(j.ok){ state.user = j.user; boot(); } else showErr(f, errText(j));
+      if(j.ok){ keepTok(j); state.user = j.user; boot(); } else showErr(f, errText(j));
     });
   }
   function submitUp(f){
     var b = f.querySelector("button[type=submit]"); b.disabled = true; showErr(f, "");
-    api("register", {body: {name: f.name.value, phone: f.phone.value, birth: f.birth.value, email: f.email.value, password: f.password.value, website: f.website.value, consent: f.consent.checked, terms: f.terms.checked, lang: LANG}}).then(function(j){
+    api("register", {body: {name: f.name.value, phone: f.phone.value, birth: f.birth.value, email: f.email.value, password: f.password.value, website: f.website.value, consent: f.consent.checked, terms: f.terms.checked, lang: LANG, token: devTok()}}).then(function(j){
       b.disabled = false;
-      if(j.ok){ state.user = j.user; boot(); } else showErr(f, errText(j), j.fields);
+      if(j.ok){ keepTok(j); state.user = j.user; boot(); } else showErr(f, errText(j), j.fields);
     });
   }
   function shell(inner){
@@ -165,11 +177,31 @@
   }
   function bar(){
     var nt = state.notice ? '<p class="ptOkV1" style="margin-bottom:12px">' + e(state.notice) + '</p>' : ""; state.notice = "";
-    return nt + '<div class="ptBarV1"><div><b>' + t("hello") + ', ' + e(state.user.name.split(" ")[0]) + '</b><br><small>' + e(state.user.email) + '</small></div><button class="ptBtnV1 ptBtnGhostV1" type="button" id="ptOut">' + t("out") + '</button></div>';
+    return nt + '<div class="ptBarV1"><div><b>' + t("hello") + ', ' + e((state.user.name || "").split(" ")[0] || String(state.user.email).split("@")[0]) + '</b><br><small>' + e(state.user.email) + '</small></div><button class="ptBtnV1 ptBtnGhostV1" type="button" id="ptOut">' + t("out") + '</button></div>';
   }
   function bindOut(){ var o = document.getElementById("ptOut"); if(o) o.onclick = function(){ api("logout", {body: {}}).then(function(){ state.user = null; state.tab = "in"; landing(); }); }; }
   function stateBox(h, p, btn){ return '<div class="ptStateV1"><h2>' + h + '</h2><p>' + p + '</p>' + (btn || "") + '</div>'; }
 
+  function noneView(){
+    var u = state.user, ph = u.phone || "";
+    root.innerHTML = bar() + '<div class="ptStateV1"><h2>' + t("none_h") + '</h2><p>' + t("none_p") + '</p>' +
+      '<form class="ptFormV1" novalidate style="text-align:left;max-width:520px;margin:0 auto">' + field("name", t("name"), "text", "name", 'maxlength="80" value="' + e(u.name || "") + '"') +
+      '<div class="ptRow2V1">' + field("phone", t("phone"), "tel", "tel", 'placeholder="+373 …" value="' + e(ph) + '"') + field("birth", t("birth"), "date", "bday", 'max="' + new Date().toISOString().slice(0, 10) + '"') + '</div>' +
+      '<label class="ptConsentV1"><input type="checkbox" name="consent" required><span>' + t("consent") + ' <a href="/privacy" target="_blank" rel="noopener">' + t("privacy") + '</a></span></label>' +
+      '<label class="ptConsentV1"><input type="checkbox" name="terms" required><span>' + t("terms") + ' <a href="/manheim/terms" target="_blank" rel="noopener">' + t("terms_l") + '</a></span></label>' +
+      '<p class="ptErrV1" hidden></p><button class="ptBtnV1" type="submit">' + t("none_go") + '</button></form>' +
+      '<p style="margin-top:14px"><a class="ptLinkV1" href="/cabinet">' + t("acc_link") + '</a></p></div>';
+    bindOut();
+    var f = root.querySelector("form");
+    f.onsubmit = function(ev){
+      ev.preventDefault();
+      var b = f.querySelector("button[type=submit]"); b.disabled = true; showErr(f, "");
+      api("request_access", {body: {name: f.name.value, phone: f.phone.value, birth: f.birth.value, consent: f.consent.checked, terms: f.terms.checked, lang: LANG}}).then(function(j){
+        b.disabled = false;
+        if(j.ok){ state.user = j.user; boot(true); } else showErr(f, errText(j), j.fields);
+      });
+    };
+  }
   function pending(){
     if(state.mailOn && state.user && !state.user.verified) return verifyNeeded();
     root.innerHTML = bar() + stateBox(t("pend_h"), t("pend_p"), '<a class="ptBtnV1" href="' + TG + '" target="_blank" rel="noopener">' + t("tg") + '</a>');
@@ -239,10 +271,20 @@
       if(!state.user) return landing();
       if(state.user.status === "approved") return approved();
       if(state.user.status === "blocked") return blocked();
+      if(state.user.status === "none") return noneView();
       pending();
     };
     if(skipMe) return go();
-    api("me").then(function(j){ if(j.ok){ state.user = j.user; state.manheim = !!j.manheim; state.mailOn = !!j.mailOn; } else if(j.error === "not_ready"){ root.innerHTML = stateBox(t("e_srv"), ""); return; } go(); });
+    api("me").then(function(j){
+      if(j.ok){ state.user = j.user; state.manheim = !!j.manheim; state.mailOn = !!j.mailOn; keepTok(j); } else if(j.error === "not_ready"){ root.innerHTML = stateBox(t("e_srv"), ""); return; }
+      if(state.user || !devTok()) return go();
+      // сессии нет, но устройство уже вошло в кабинет через Telegram — входим по токену (второй логин не нужен)
+      api("tg_enter", {body: {token: devTok()}}).then(function(k){
+        if(k.ok && k.account){ state.user = k.user; keepTok(k); return api("me").then(function(m){ if(m.ok){ state.user = m.user; state.manheim = !!m.manheim; state.mailOn = !!m.mailOn; } go(); }); }
+        if(k.ok && k.tg){ state.tg = {name: k.name || "", phone: k.phone || ""}; state.tab = "up"; }
+        go();
+      });
+    });
   }
   boot();
 })();

@@ -7,6 +7,7 @@ const P = require("../server/portal");
 const manheim = require("../server/manheim");
 const cl = require("../server/clients");
 const mail = require("../server/mail");
+const A = require("../server/portal-account");
 const crypto = require("node:crypto");
 
 const sb = supabase.rest;
@@ -23,7 +24,7 @@ async function logEvent(userId, kind, ref, ip){
 async function getSession(request){
   const tok = P.cookieOf(request);
   if(!tok || tok.length < 20) return null;
-  const rows = await sb(`/portal_sessions?token_hash=eq.${P.sha(tok)}&select=user_id,expires_at,ua_hash,portal_users(id,email,name,phone,status,email_verified_at,lang)&limit=1`);
+  const rows = await sb(`/portal_sessions?token_hash=eq.${P.sha(tok)}&select=user_id,expires_at,ua_hash,portal_users(id,email,name,phone,status,email_verified_at,lang,chat_id,alert_token,cab_id)&limit=1`);
   const r = rows && rows[0];
   if(!r || !r.portal_users) return null;
   if(Date.parse(r.expires_at) < Date.now()) return null;
@@ -43,7 +44,7 @@ async function startSession(request, response, userId){
   response.setHeader("set-cookie", P.sessionCookie(raw));
 }
 
-const pubUser = u => ({id: u.id, name: u.name, email: u.email, phone: u.phone, status: u.status, code: P.codeOf(u.id), verified: !!u.email_verified_at});
+const pubUser = u => ({id: u.id, name: u.name || "", email: u.email, phone: u.phone || "", status: u.status, code: P.codeOf(u.id), verified: !!u.email_verified_at, tg: !!u.chat_id});
 
 async function issueToken(userId, kind, ttlMs){
   const raw = crypto.randomBytes(32).toString("base64url");
@@ -93,11 +94,12 @@ module.exports = async function handler(request, response){
     if(action.startsWith("admin_")){
       if(!isAuthenticated(request)) return J(response, 401, {ok: false, error: "Unauthorized"});
       if(action === "admin_users"){
-        const users = await sb(`/portal_users?select=id,email,name,phone,birth_date,status,notes,reg_ip,created_at,approved_at,last_login_at,login_count,email_verified_at,terms_version,terms_accepted_at&order=created_at.desc&limit=1000`);
+        const users = await sb(`/portal_users?status=neq.none&select=id,email,name,phone,birth_date,status,notes,reg_ip,created_at,approved_at,last_login_at,login_count,email_verified_at,terms_version,terms_accepted_at,chat_id&order=created_at.desc&limit=1000`);
+        const noReq = await supabase.count("portal_users", {status: "eq.none"}).catch(() => 0);
         const ev = await sb(`/portal_events?at=gte.${iso(Date.now() - 7 * 86400e3)}&select=user_id,kind&limit=30000`).catch(() => []);
         const agg = {};
         for(const e of ev || []){ const a = agg[e.user_id] || (agg[e.user_id] = {lot: 0, list: 0, flag: 0}); if(a[e.kind] !== undefined) a[e.kind]++; }
-        return J(response, 200, {ok: true, configured: manheim.configured(), mail: mail.configured(), users: (users || []).map(u => ({...u, code: P.codeOf(u.id), week: agg[u.id] || {lot: 0, list: 0, flag: 0}}))});
+        return J(response, 200, {ok: true, configured: manheim.configured(), mail: mail.configured(), accounts: noReq, users: (users || []).map(u => ({...u, tg: !!u.chat_id, code: P.codeOf(u.id), week: agg[u.id] || {lot: 0, list: 0, flag: 0}}))});
       }
       const body = request.method === "POST" ? await readBody(request) : {};
       const id = String(body.id || query.get("id") || "");
@@ -150,15 +152,21 @@ module.exports = async function handler(request, response){
       if(body.website) return J(response, 200, {ok: true});          // ловушка для ботов: настоящее поле скрыто
       const v = P.validateRegistration(body);
       if(!v.ok) return J(response, 400, {ok: false, error: "invalid", fields: v.errors});
-      const dupe = await sb(`/portal_users?email=eq.${q(v.value.email)}&select=id&limit=1`);
-      if(dupe && dupe[0]) return J(response, 409, {ok: false, error: "exists"});
+      const dupe = await sb(`/portal_users?email=eq.${q(v.value.email)}&select=id,status,email_verified_at&limit=1`);
+      if(dupe && dupe[0]){
+        // «занятая» почта без заявки и без подтверждения — захват чужого адреса: освобождаем (владелец почты подтвердит её письмом)
+        if(MAIL_ON() && dupe[0].status === "none" && !dupe[0].email_verified_at) await sb(`/portal_users?id=eq.${dupe[0].id}`, {method: "DELETE", headers: {prefer: "return=minimal"}});
+        else return J(response, 409, {ok: false, error: "exists"});
+      }
       const recent = await supabase.count("portal_users", {reg_ip: `eq.${ip}`, created_at: `gte.${iso(Date.now() - 86400e3)}`}).catch(() => 0);
       if(ip && recent >= 5) return J(response, 429, {ok: false, error: "too_many"});
       const u = await supabase.create("portal_users", {email: v.value.email, name: v.value.name, phone: v.value.phone, birth_date: v.value.birth, pass_hash: P.hashPassword(v.value.password), reg_ip: ip, reg_ua: P.uaOf(request), lang: v.value.lang, terms_version: P.TERMS_VERSION, terms_accepted_at: iso(Date.now()), terms_ip: ip});
+      const idn = await A.giveIdentity(u.id, body.token, v.value.lang).catch(() => ({ok: true, token: ""}));
+      if(!idn.ok){ await sb(`/portal_users?id=eq.${u.id}`, {method: "DELETE", headers: {prefer: "return=minimal"}}); return J(response, 409, {ok: false, error: "has_account", email: A.maskEmail(idn.email)}); }
       if(MAIL_ON()){ try{ await mail.sendVerify(v.value.email, v.value.lang, await issueToken(u.id, "verify", 48 * 3600e3)); }catch(_){} }
       await startSession(request, response, u.id);
       cl.notifyManager(sb, "msg", `📝 <b>Новая заявка в кабинет Manheim</b>\n${cl.esc(v.value.name)} · ${cl.esc(v.value.phone)}\n${cl.esc(v.value.email)}\nРодился: ${v.value.birth}\n\nОдобрить или заблокировать — в админке → «Кабинет Manheim».`, [{text: "Открыть админку", url: "https://apexauto.md/admin"}]).catch(() => {});
-      return J(response, 200, {ok: true, user: pubUser({...u, status: "pending"})});
+      return J(response, 200, {ok: true, user: pubUser({...u, status: "pending", chat_id: idn.chat}), token: idn.token || ""});
     }
 
     // ----- вход -----
@@ -182,7 +190,10 @@ module.exports = async function handler(request, response){
       await sb(`/portal_users?id=eq.${u.id}`, {method: "PATCH", headers: {prefer: "return=minimal"}, body: JSON.stringify({fail_count: 0, locked_until: null, last_login_at: iso(Date.now()), login_count: (u.login_count || 0) + 1})}).catch(() => {});
       await startSession(request, response, u.id);
       logEvent(u.id, "login", null, ip);
-      return J(response, 200, {ok: true, user: pubUser(u)});
+      const tok = await A.ensureIdentity(u);
+      if(tok){ await A.adoptDeviceToken({...u, alert_token: tok}, String(body.token || "")); }
+      const fresh = (await sb(`/portal_users?id=eq.${u.id}&select=*&limit=1`).catch(() => null) || [])[0] || u;
+      return J(response, 200, {ok: true, user: pubUser(fresh), token: fresh.alert_token || tok || ""});
     }
 
     // ----- подтверждение почты по ссылке из письма -----
@@ -221,6 +232,53 @@ module.exports = async function handler(request, response){
       return J(response, 200, {ok: true});
     }
 
+    // ----- вход по Telegram-токену устройства (кабинет → Manheim без второго логина) -----
+    if(action === "tg_enter"){
+      if(request.method !== "POST") return methodNotAllowed(response, ["POST"]);
+      if(!P.rate("tge:" + ip, 40, 10 * 60e3)) return J(response, 429, {ok: false, error: "too_many"});
+      const body = await readBody(request);
+      const info = await A.tokenInfo(String(body.token || ""));
+      if(!info || !info.chat) return J(response, 200, {ok: true, tg: false, account: false});
+      const u = await A.byChat(info.chat);
+      if(!u){
+        const M = await sb(`/alert_meta?k=in.(${["tgname", "profile", "phone"].map(x => q(x + ":" + info.chat)).join(",")})&select=k,v`).catch(() => []);
+        const m = {}; for(const r of M || []) m[String(r.k).split(":")[0]] = r.v || {};
+        return J(response, 200, {ok: true, tg: true, account: false, name: (m.profile && m.profile.name) || (m.tgname && m.tgname.n) || "", phone: m.phone && m.phone.n ? "+" + m.phone.n : ((m.profile && m.profile.phone) || "")});
+      }
+      if(u.status === "blocked") return J(response, 403, {ok: false, error: "blocked"});
+      await startSession(request, response, u.id);
+      sb(`/portal_users?id=eq.${u.id}`, {method: "PATCH", headers: {prefer: "return=minimal"}, body: JSON.stringify({last_login_at: iso(Date.now()), login_count: (u.login_count || 0) + 1})}).catch(() => {});
+      logEvent(u.id, "login", "telegram", ip);
+      return J(response, 200, {ok: true, tg: true, account: true, user: pubUser(u), token: u.alert_token || String(body.token)});
+    }
+    // ----- «добавить вход по почте» из кабинета (Telegram или просто устройство) -----
+    if(action === "link_email"){
+      if(request.method !== "POST") return methodNotAllowed(response, ["POST"]);
+      if(!P.rate("lnk:" + ip, 8, 3600e3)) return J(response, 429, {ok: false, error: "too_many"});
+      const body = await readBody(request);
+      if(body.website) return J(response, 200, {ok: true});
+      const email = String(body.email || "").trim().toLowerCase(), pw = String(body.password || ""), err = {};
+      if(!P.EMAIL_RE.test(email) || email.length > 120) err.email = "email";
+      if(!P.okPassword(pw, email)) err.password = "password";
+      if(!(body.consent === true || body.consent === "true")) err.consent = "consent";
+      if(Object.keys(err).length) return J(response, 400, {ok: false, error: "invalid", fields: err});
+      const lang = ["ru", "ro", "en"].includes(String(body.lang)) ? String(body.lang) : "ru";
+      const dupe = await sb(`/portal_users?email=eq.${q(email)}&select=id,status,email_verified_at&limit=1`);
+      if(dupe && dupe[0]){
+        if(MAIL_ON() && dupe[0].status === "none" && !dupe[0].email_verified_at) await sb(`/portal_users?id=eq.${dupe[0].id}`, {method: "DELETE", headers: {prefer: "return=minimal"}});
+        else return J(response, 409, {ok: false, error: "exists"});
+      }
+      const info = await A.tokenInfo(String(body.token || ""));
+      const mine = info && info.chat ? await A.byChat(info.chat) : null;
+      if(mine) return J(response, 409, {ok: false, error: "has_account", email: A.maskEmail(mine.email)});
+      const u = await supabase.create("portal_users", {email, name: String(body.name || "").slice(0, 80), phone: "", birth_date: null, pass_hash: P.hashPassword(pw), status: "none", reg_ip: ip, reg_ua: P.uaOf(request), lang});
+      const idn = await A.giveIdentity(u.id, String(body.token || ""), lang).catch(() => ({ok: false}));
+      if(!idn.ok){ await sb(`/portal_users?id=eq.${u.id}`, {method: "DELETE", headers: {prefer: "return=minimal"}}).catch(() => {}); return J(response, 409, {ok: false, error: "has_account"}); }
+      if(MAIL_ON()){ try{ await mail.sendVerify(email, lang, await issueToken(u.id, "verify", 48 * 3600e3)); }catch(_){} }
+      await startSession(request, response, u.id);
+      return J(response, 200, {ok: true, user: pubUser({...u, chat_id: idn.chat}), token: idn.token});
+    }
+
     // ----- всё остальное — только по сессии -----
     const sess = await getSession(request);
     if(action === "logout"){
@@ -230,7 +288,8 @@ module.exports = async function handler(request, response){
     }
     if(action === "me"){
       if(!sess) return J(response, 200, {ok: true, user: null});
-      return J(response, 200, {ok: true, user: pubUser(sess.user), manheim: manheim.configured(), mailOn: MAIL_ON()});
+      const tok = await A.ensureIdentity(sess.user);
+      return J(response, 200, {ok: true, user: pubUser(sess.user), manheim: manheim.configured(), mailOn: MAIL_ON(), token: sess.user.alert_token || tok || ""});
     }
     if(!sess) return J(response, 401, {ok: false, error: "auth"});
     const user = sess.user;
@@ -241,7 +300,19 @@ module.exports = async function handler(request, response){
       await mail.sendVerify(user.email, user.lang || "ru", await issueToken(user.id, "verify", 48 * 3600e3));
       return J(response, 200, {ok: true});
     }
-    if(user.status !== "approved") return J(response, 403, {ok: false, error: user.status === "blocked" ? "blocked" : "pending"});
+    if(action === "request_access"){
+      if(request.method !== "POST") return methodNotAllowed(response, ["POST"]);
+      if(user.status !== "none") return J(response, 200, {ok: true, user: pubUser(user)});
+      if(!P.rate("rqa:" + user.id, 6, 3600e3)) return J(response, 429, {ok: false, error: "too_many"});
+      const body = await readBody(request);
+      const v = P.validateRegistration({...body, email: user.email, password: "Aa1" + "x".repeat(8)});
+      const f = {...v.errors}; delete f.email; delete f.password;
+      if(Object.keys(f).length) return J(response, 400, {ok: false, error: "invalid", fields: f});
+      await sb(`/portal_users?id=eq.${user.id}`, {method: "PATCH", headers: {prefer: "return=minimal"}, body: JSON.stringify({name: v.value.name, phone: v.value.phone, birth_date: v.value.birth, status: "pending", terms_version: P.TERMS_VERSION, terms_accepted_at: iso(Date.now()), terms_ip: ip})});
+      cl.notifyManager(sb, "msg", `📝 <b>Заявка на доступ к Manheim</b> (клиент уже в личном кабинете)\n${cl.esc(v.value.name)} · ${cl.esc(v.value.phone)}\n${cl.esc(user.email)}${user.chat_id ? "\n✈️ Telegram подключён" : ""}\nРодился: ${v.value.birth}\n\nОдобрить или заблокировать — в админке → «Кабинет Manheim».`, [{text: "Открыть админку", url: "https://apexauto.md/admin"}]).catch(() => {});
+      return J(response, 200, {ok: true, user: pubUser({...user, ...{name: v.value.name, phone: v.value.phone}, status: "pending"})});
+    }
+    if(user.status !== "approved") return J(response, 403, {ok: false, error: user.status === "blocked" ? "blocked" : user.status === "none" ? "none" : "pending"});
     if(MAIL_ON() && !user.email_verified_at) return J(response, 403, {ok: false, error: "verify"});
 
     if(action === "img"){

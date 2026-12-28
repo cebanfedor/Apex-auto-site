@@ -448,6 +448,7 @@ function create(deps){
           if(link){
             // Токен привязывается один раз; повторный /start с тем же токеном — просто подтверждение
             if(!link.chat_id) await sb(`/alert_links?token=eq.${q(token)}&chat_id=is.null`, {method:"PATCH", headers:{prefer:"return=minimal"}, body:JSON.stringify({chat_id:chatId, bound_at:new Date().toISOString()})}).catch(() => {});
+            if(!link.chat_id) await require("./portal-account").onTelegramBound(token, chatId);   // единый аккаунт: «почтовый» токен получил Telegram
             if(!link.chat_id || Number(link.chat_id) === Number(chatId)){
               bound++;
               const lang = link.lang || "ru";
@@ -1103,7 +1104,8 @@ function create(deps){
       }
       const subs = await sb(`/alert_subs?token=eq.${q(token)}&active=eq.true&select=id,kind,name,qs,lot_id,lot_title,sale_date,stage&order=created_at.desc&limit=60`).catch(() => []);
       const name = await botUsername();
-      sendJson(response, 200, {ok:true, exists:true, bound:!!(links[0] && links[0].chat_id), prefs:{...PREF_DEFAULT, ...((links[0] && links[0].prefs) || {})}, url:name ? `https://t.me/${name}?start=${token}` : "", subs}, NO);
+      const acct = links[0] && links[0].chat_id ? null : await require("./portal-account").byToken(token).catch(() => null);   // вход по почте без Telegram
+      sendJson(response, 200, {ok:true, exists:true, account:!!acct, bound:!!(links[0] && links[0].chat_id), prefs:{...PREF_DEFAULT, ...((links[0] && links[0].prefs) || {})}, url:name ? `https://t.me/${name}?start=${token}` : "", subs}, NO);
       return true;
     }
 

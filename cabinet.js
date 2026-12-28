@@ -9,6 +9,27 @@
 
   // ---------- переводы [ru, ro, en] ----------
   var TX = {
+    // ---- единый аккаунт: вход по почте (29.12.2026) ----
+    ac_h:["Вход по почте","Autentificare cu email","Sign in with email"],
+    ac_p:["Один аккаунт для кабинета и закрытого каталога Manheim: войдёте с любого устройства без Telegram, избранное и заметки будут везде.","Un singur cont pentru cabinet și catalogul privat Manheim: intri de pe orice dispozitiv fără Telegram, favoritele și notițele sunt peste tot.","One account for your cabinet and the private Manheim catalogue: sign in from any device without Telegram — favourites and notes follow you."],
+    ac_promo_h:["Добавьте вход по почте","Adaugă autentificarea cu email","Add email sign-in"],
+    ac_promo_p:["Входите с любого устройства и получите доступ к закрытому каталогу Manheim — без повторных логинов.","Intră de pe orice dispozitiv și primești acces la catalogul privat Manheim — fără autentificări repetate.","Sign in from any device and unlock the private Manheim catalogue — no repeated logins."],
+    ac_promo_b:["Настроить","Configurează","Set up"],
+    ac_email:["Почта","Email","Email"], ac_pass:["Пароль","Parolă","Password"], ac_pass_h:["Не короче 8 знаков, с буквой и цифрой","Minim 8 caractere, cu literă și cifră","At least 8 characters, with a letter and a digit"],
+    ac_consent:["Согласен на обработку персональных данных","Sunt de acord cu prelucrarea datelor personale","I agree to the processing of my personal data"],
+    ac_create:["Создать вход по почте","Creează autentificarea cu email","Create email sign-in"], ac_login:["Войти","Intră","Sign in"],
+    ac_have:["Уже есть аккаунт? Войти","Ai deja cont? Intră","Already have an account? Sign in"], ac_new:["Нет аккаунта? Создать","Nu ai cont? Creează","No account? Create one"],
+    ac_or:["или войдите по почте","sau intră cu emailul","or sign in with email"], ac_forgot:["Забыли пароль?","Ai uitat parola?","Forgot password?"],
+    ac_on:["Вход по почте подключён","Autentificarea cu email este activă","Email sign-in is on"],
+    ac_ver:["почта подтверждена","email confirmat","email confirmed"], ac_notver:["почта не подтверждена — проверьте письмо","email neconfirmat — verifică mesajul","email not confirmed — check your inbox"],
+    ac_mh:["Закрытый каталог Manheim","Catalog privat Manheim","Private Manheim catalogue"],
+    ac_st_none:["Доступ не запрошен","Acces nesolicitat","Access not requested"], ac_st_pending:["Заявка на проверке","Cerere în verificare","Request under review"], ac_st_approved:["Доступ открыт","Acces deschis","Access granted"], ac_st_blocked:["Доступ закрыт","Acces închis","Access closed"],
+    ac_open:["Открыть Manheim","Deschide Manheim","Open Manheim"],
+    ac_sent:["Письмо для подтверждения отправлено на вашу почту.","Am trimis un mesaj de confirmare pe email.","We sent a confirmation email."],
+    ac_e_email:["Проверьте адрес почты.","Verifică adresa de email.","Please check the email address."], ac_e_password:["Пароль не короче 8 знаков, с буквой и цифрой.","Parola: minim 8 caractere, cu literă și cifră.","Password: at least 8 characters, with a letter and a digit."], ac_e_consent:["Нужно ваше согласие.","Este nevoie de acordul tău.","Your consent is required."],
+    ac_e_exists:["Эта почта уже зарегистрирована — нажмите «Войти».","Acest email este deja înregistrat — apasă „Intră”.","This email is already registered — use “Sign in”."],
+    ac_e_has:["К вашему Telegram уже привязана почта","La Telegram-ul tău este deja legat emailul","An email is already linked to your Telegram"],
+    ac_e_bad:["Неверная почта или пароль.","Email sau parolă greșite.","Wrong email or password."], ac_e_locked:["Слишком много попыток — подождите 15 минут.","Prea multe încercări — așteaptă 15 minute.","Too many attempts — wait 15 minutes."], ac_e_blocked:["Доступ закрыт. Свяжитесь с менеджером.","Acces închis. Contactează managerul.","Access closed. Please contact the manager."], ac_e_many:["Слишком часто — попробуйте позже.","Prea des — încearcă mai târziu.","Too many requests — try later."], ac_e_net:["Не удалось. Попробуйте ещё раз.","Nu a reușit. Încearcă din nou.","Something went wrong. Try again."],
     hero_k:["ЛИЧНЫЙ КАБИНЕТ","CONTUL PERSONAL","MY ACCOUNT"],
     hero_h:["Ваши машины, торги и расчёты — в одном месте","Mașinile, licitațiile și calculele tale — într-un singur loc","Your cars, auctions and quotes — in one place"],
     hero_p:["Избранные лоты с живыми ставками, заметки, авто в пути и уведомления. Всё синхронизируется между телефоном и компьютером.","Loturi favorite cu oferte live, notițe, mașini în drum și notificări. Totul se sincronizează între telefon și calculator.","Favourite lots with live bids, notes, cars in transit and alerts. Everything syncs between your phone and computer."],
@@ -146,7 +167,7 @@
   function cab(){ return window.apexCab || null; }
 
   var S = {
-    bound:false, ready:true, connecting:false, url:"", bot:"",
+    bound:false, ready:true, connecting:false, url:"", bot:"", acct:null, acctLoaded:false, mailOn:false, viaMail:false, mailMode:"", acctMsg:"",
     name:"", profile:{name:"", city:"", phone:""}, tgName:"", phoneVerified:false, verifiedPhone:"", autopick:false, picks:null, band:{}, deals:null, dealsTries:0, feed:[], cmp:{}, favs:[], notes:{}, cars:[], recent:[], subs:[], prefs:{}, live:{}, track:{}, tab:"over", favFilter:"all", favSort:"date", booted:false, subsLoaded:false
   };
   function loadLocal(){
@@ -224,7 +245,7 @@
     return getApi("alertstatus", "token=" + encodeURIComponent(token())).then(function(r){
       if(!r || !r.ok){ return; }
       if(r.exists === false){ S.bound = false; return; }
-      S.bound = !!r.bound; S.url = r.url || S.url; S.prefs = r.prefs || {}; S.subs = r.subs || []; S.subsLoaded = true;
+      S.bound = !!r.bound; S.viaMail = !!r.account; S.url = r.url || S.url; S.prefs = r.prefs || {}; S.subs = r.subs || []; S.subsLoaded = true;
     });
   }
   function startConnect(){
@@ -801,10 +822,86 @@
     return '<section class="cabBoxV1"><h2>' + ico("bell") + t("ap_h") + '</h2><p class="cabMutedV1">' + t("ap_d") + '</p><div class="cabSetRowV1"><div><b>' + t(on ? "ap_st_on" : "ap_st_off") + '</b></div><button type="button" class="' + (on ? "cabGhostV1" : "cabBtnV1") + '" data-act="autopick">' + t(on ? "ap_off" : "ap_on") + '</button></div></section>';
   }
   function paneSet(){
-    return '<div class="cabGridV1"><div class="cabColV1">' + profileBox() + '<section class="cabBoxV1"><h2>' + ico("tg") + t("set_dev_h") + '</h2><p class="cabMutedV1">' + t("set_dev") + '</p></section></div>' +
+    return '<div class="cabGridV1"><div class="cabColV1">' + accountBox() + profileBox() + '<section class="cabBoxV1"><h2>' + ico("tg") + t("set_dev_h") + '</h2><p class="cabMutedV1">' + t("set_dev") + '</p></section></div>' +
       '<div class="cabColV1">' + pushBox() + autoPickBox() + '<section class="cabBoxV1"><h2>' + t("set_h") + '</h2>' +
       '<div class="cabSetRowV1"><div><b>' + t("set_out") + '</b><small>' + t("set_out_d") + '</small></div><button type="button" class="cabGhostV1" data-act="logout">' + ico("out") + '</button></div>' +
       '<div class="cabSetRowV1"><div><b>' + t("set_wipe") + '</b><small>' + t("set_wipe_d") + '</small></div><button type="button" class="cabGhostV1 isDanger" data-act="wipe">' + ico("trash") + '</button></div></section></div></div>';
+  }
+
+  // ---------- единый аккаунт: вход по почте (29.12.2026) ----------
+  // Почтовый вход выдаёт на устройство тот же токен, что и Telegram — вся синхронизация кабинета работает как раньше.
+  // Cookie-сессия (HttpOnly) одновременно открывает закрытый каталог /manheim: второй раз логиниться не нужно.
+  function pApi(action, body){
+    var o = body ? {method:"POST", headers:{"content-type":"application/json"}, credentials:"same-origin", body:JSON.stringify(body)} : {credentials:"same-origin"};
+    return fetch("/api/portal?action=" + action, o).then(function(r){ return r.json().then(function(j){ j.__s = r.status; return j; }, function(){ return {ok:false, error:"net", __s:r.status}; }); }).catch(function(){ return {ok:false, error:"net"}; });
+  }
+  function accountInit(){
+    return pApi("me").then(function(r){
+      S.acctLoaded = true;
+      if(r && r.ok && r.user){
+        S.acct = r.user; S.mailOn = !!r.mailOn;
+        if(r.token && r.token !== token()){ lsSet(K.tok, r.token); }
+      }
+    });
+  }
+  function acctErr(r, form){
+    var e = r && r.error, f = r && r.fields || {};
+    if(e === "invalid") return t(f.email ? "ac_e_email" : f.password ? "ac_e_password" : "ac_e_consent");
+    if(e === "exists") return t("ac_e_exists");
+    if(e === "has_account") return t("ac_e_has") + (r.email ? " " + r.email : "") + " — " + t("ac_login") + ".";
+    if(e === "bad_credentials") return t("ac_e_bad");
+    if(e === "locked") return t("ac_e_locked");
+    if(e === "blocked") return t("ac_e_blocked");
+    if(e === "too_many") return t("ac_e_many");
+    return t("ac_e_net");
+  }
+  function mailForm(mode){
+    var create = mode === "create";
+    return '<form class="cabPfV1 cabAcV1" data-form="' + (create ? "acct_link" : "acct_login") + '" novalidate>' +
+      '<label><span>' + t("ac_email") + '</span><input name="email" type="email" maxlength="120" autocomplete="email" inputmode="email" required></label>' +
+      '<label><span>' + t("ac_pass") + '</span><input name="password" type="password" maxlength="100" autocomplete="' + (create ? "new-password" : "current-password") + '" required>' + (create ? '<small class="cabMutedV1">' + t("ac_pass_h") + '</small>' : "") + '</label>' +
+      (create ? '<label class="cabChkV1"><input name="consent" type="checkbox"><span>' + t("ac_consent") + '</span></label>' : "") +
+      '<input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0">' +
+      '<p class="cabErrV1" id="cabAcErr" hidden></p>' +
+      '<button class="cabBtnV1" type="submit">' + t(create ? "ac_create" : "ac_login") + '</button>' +
+      '<div class="cabAcLinksV1"><button type="button" class="cabLinkV1" data-act="mailmode" data-v="' + (create ? "login" : "create") + '">' + t(create ? "ac_have" : "ac_new") + '</button>' + (create ? "" : '<a class="cabLinkV1" href="/manheim">' + t("ac_forgot") + '</a>') + '</div></form>';
+  }
+  // Блок на карточке «Подключите Telegram»: вход/регистрация по почте для тех, у кого нет Telegram или кто уже заводил почту
+  function mailEntry(){
+    if(S.acct) return "";
+    if(!S.mailMode) return '<div class="cabAcOrV1"><button type="button" class="cabLinkV1" data-act="mailmode" data-v="login">' + t("ac_or") + ' →</button></div>';
+    return '<div class="cabAcBoxV1">' + mailForm(S.mailMode) + '</div>';
+  }
+  function acctPromo(){
+    if(!S.acctLoaded || S.acct || !S.bound) return "";
+    return '<section class="cabBoxV1 cabAcPromoV1"><div><h2>' + t("ac_promo_h") + '</h2><p class="cabMutedV1">' + t("ac_promo_p") + '</p></div><button type="button" class="cabBtnV1" data-act="acctgo">' + t("ac_promo_b") + '</button></section>';
+  }
+  function accountBox(){
+    var a = S.acct, body;
+    if(a){
+      var st = a.status || "none";
+      body = '<div class="cabSetRowV1"><div><b>' + esc(a.email) + '</b><small class="' + (a.verified || !S.mailOn ? "cabOkTxtV1" : "cabWarnTxtV1") + '">' + t(a.verified || !S.mailOn ? "ac_ver" : "ac_notver") + '</small></div></div>' +
+        '<div class="cabSetRowV1"><div><b>' + t("ac_mh") + '</b><small>' + t("ac_st_" + st) + '</small></div><a class="cabBtnV1" href="/manheim">' + t("ac_open") + '</a></div>';
+    }else{
+      body = (S.acctMsg ? '<p class="cabOkV1">' + esc(S.acctMsg) + '</p>' : "") + mailForm(S.mailMode === "login" ? "login" : "create");
+    }
+    return '<section class="cabBoxV1" id="cabAcct"><h2>' + ico("tg") + t(a ? "ac_on" : "ac_h") + '</h2><p class="cabMutedV1">' + t("ac_p") + '</p>' + body + '</section>';
+  }
+  function submitAccount(f, create){
+    var err = $("#cabAcErr"), btn = f.querySelector("button[type=submit]");
+    var body = {email:f.elements.email.value, password:f.elements.password.value, lang:LANG, website:f.elements.website ? f.elements.website.value : "", token:token()};
+    if(create) body.consent = !!(f.elements.consent && f.elements.consent.checked);
+    if(btn) btn.disabled = true; if(err) err.hidden = true;
+    pApi(create ? "link_email" : "login", body).then(function(r){
+      if(r && r.ok && r.token){
+        lsSet(K.tok, r.token);
+        try{ if(cab()) cab().setBound(true, true); }catch(e){}
+        location.reload();
+        return;
+      }
+      if(btn) btn.disabled = false;
+      if(err){ err.textContent = acctErr(r); err.hidden = false; }
+    });
   }
 
   function connectCard(){
@@ -819,7 +916,7 @@
     }
     return '<div class="cabConnV1"><div class="cabConnHeadV1">' + ico("tg") + '<b>' + t("c_off_h") + '</b></div><p>' + t("c_off_p") + '</p>' +
       '<ul><li>' + t("c_b1") + '</li><li>' + t("c_b2") + '</li><li>' + t("c_b3") + '</li></ul>' +
-      '<button type="button" class="cabBtnV1" data-act="connect">' + t("c_btn") + '</button><small>' + t("c_local") + '</small></div>';
+      '<button type="button" class="cabBtnV1" data-act="connect">' + t("c_btn") + '</button><small>' + t("c_local") + '</small>' + mailEntry() + '</div>';
   }
 
   function render(soft){
@@ -833,7 +930,7 @@
     var tabs = [["over", "t_over", ""], ["deals", "t_deals", S.deals && S.deals.list.length ? S.deals.list.length : ""], ["picks", "t_picks", newPicks || (S.picks && S.picks.list.length) || ""], ["fav", "t_fav", S.favs.length], ["cars", "t_cars", S.cars.length], ["subs", "t_subs", S.subs.length || ""], ["recent", "t_recent", S.recent.length || ""], ["set", "t_set", ""]];
     var pane = S.tab === "picks" ? panePicks() : S.tab === "deals" ? paneDeals() : S.tab === "fav" ? paneFav() : S.tab === "cars" ? paneCars() : S.tab === "subs" ? paneSubs() : S.tab === "recent" ? paneRecent() : S.tab === "set" ? paneSet() : paneOver();
     root.innerHTML =
-      '<section class="cabHeroV1"><div class="cabHeroTxtV1"><span class="cabKickerV1">' + t("hero_k") + '</span><h1>' + (S.bound && S.name ? esc(t("hello") + S.name) + "! " : "") + t("hero_h") + '</h1><p>' + t("hero_p") + '</p></div>' + connectCard() + '</section>' +
+      '<section class="cabHeroV1"><div class="cabHeroTxtV1"><span class="cabKickerV1">' + t("hero_k") + '</span><h1>' + (S.bound && S.name ? esc(t("hello") + S.name) + "! " : "") + t("hero_h") + '</h1><p>' + t("hero_p") + '</p></div>' + connectCard() + '</section>' + acctPromo() +
       onbCard() +
       '<div class="cabStatsV1">' + stats.map(function(s){ return '<button type="button" class="cabStatV1" data-act="tab" data-v="' + s[3] + '"><span class="cabStatIcoV1">' + s[0] + '</span><b>' + s[1] + '</b><small>' + t(s[2]) + '</small></button>'; }).join("") + '</div>' +
       '<nav class="cabTabsV1" role="tablist">' + tabs.map(function(x){ return '<button type="button" role="tab" aria-selected="' + (S.tab === x[0]) + '" class="' + (S.tab === x[0] ? "on" : "") + '" data-act="tab" data-v="' + x[0] + '">' + t(x[1]) + (x[2] !== "" && x[2] !== 0 ? ' <em>' + x[2] + '</em>' : "") + '</button>'; }).join("") + '</nav>' +
@@ -979,6 +1076,8 @@
     var act = b.getAttribute("data-act"), id = b.getAttribute("data-id");
     if(act === "tab"){ e.preventDefault(); return setTab(b.getAttribute("data-v")); }
     if(act === "connect") return startConnect();
+    if(act === "mailmode"){ S.mailMode = b.getAttribute("data-v"); return render(); }
+    if(act === "acctgo"){ S.mailMode = "create"; setTab("set"); setTimeout(function(){ var el = document.getElementById("cabAcct"); if(el && el.scrollIntoView) el.scrollIntoView({behavior:"smooth", block:"start"}); }, 60); return; }
     if(act === "refcopy"){ var u = refUrl(); try{ navigator.clipboard.writeText(u).then(function(){ toast(t("ref_ok")); }); }catch(e){ window.prompt("", u); } return; }
     if(act === "ics") return downloadIcs(id);
     if(act === "pkreact") return reactPick(Number(id), b.getAttribute("data-v"), b);
@@ -1025,11 +1124,11 @@
     }
     if(act === "pushoff"){ window.apexPush.disable().then(function(){ pushSt = "off"; render(); }); return; }
     if(act === "pushtest"){ window.apexPush.test().then(function(){ toast(t("push_sent")); }); return; }
-    if(act === "logout"){ if(!confirm(t("confirm_out"))) return; if(cab()) cab().logout(); ["apexFavsV1", "apexNotesV1", "apexRecentV1"].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); location.reload(); return; }
+    if(act === "logout"){ if(!confirm(t("confirm_out"))) return; pApi("logout"); if(cab()) cab().logout(); ["apexFavsV1", "apexNotesV1", "apexRecentV1"].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); location.reload(); return; }
     if(act === "wipe"){
       if(!confirm(t("confirm_wipe"))) return;
       var tk = token(), p = tk ? api("cabwipe", {token:tk}) : Promise.resolve();
-      Promise.resolve(p).then(function(){ if(cab()) cab().logout(); ["apexFavsV1", "apexNotesV1", "apexRecentV1"].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); location.reload(); });
+      Promise.resolve(p).then(function(){ pApi("logout"); if(cab()) cab().logout(); ["apexFavsV1", "apexNotesV1", "apexRecentV1"].forEach(function(k){ try{ localStorage.removeItem(k); }catch(e){} }); location.reload(); });
     }
   });
   root.addEventListener("change", function(e){
@@ -1046,6 +1145,8 @@
     e.preventDefault();
     if(f.getAttribute("data-form") === "car") addCar(f.elements.v.value);
     if(f.getAttribute("data-form") === "profile") saveProfile(f);
+    if(f.getAttribute("data-form") === "acct_link") submitAccount(f, true);
+    if(f.getAttribute("data-form") === "acct_login") submitAccount(f, false);
   });
   document.addEventListener("keydown", function(e){ if(e.key === "Escape" && S.cmpOpen){ S.cmpOpen = false; document.body.style.overflow = ""; render(); } });
   window.addEventListener("hashchange", function(){ var h = location.hash.replace("#", ""); if(h && h !== S.tab) setTab(h); });
@@ -1055,10 +1156,10 @@
   function boot(){
     var h = location.hash.replace("#", ""); if(["over", "deals", "picks", "fav", "cars", "subs", "recent", "set"].indexOf(h) >= 0) S.tab = h;
     loadLocal(); render();
-    var c = cab(), p = Promise.resolve();
-    if(token()){
-      p = refreshStatus().then(function(){
-        if(S.bound && c) return c.pull(true).then(function(r){
+    var c = cab(), p = accountInit().then(function(){ if(S.acctLoaded) render(); });
+    if(true){
+      p = p.then(function(){ return token() ? refreshStatus() : null; }).then(function(){
+        if((S.bound || S.viaMail) && c) return c.pull(true).then(function(r){
           if(r && r.ready === false) S.ready = false;
           applyLoad(r);
           if(r && r.name){ lsSet(K.name, r.name); }
