@@ -312,6 +312,7 @@ module.exports = async function handler(request, response){
       cl.notifyManager(sb, "msg", `📝 <b>Заявка на доступ к Manheim</b> (клиент уже в личном кабинете)\n${cl.esc(v.value.name)} · ${cl.esc(v.value.phone)}\n${cl.esc(user.email)}${user.chat_id ? "\n✈️ Telegram подключён" : ""}\nРодился: ${v.value.birth}\n\nОдобрить или заблокировать — в админке → «Кабинет Manheim».`, [{text: "Открыть админку", url: "https://apexauto.md/admin"}]).catch(() => {});
       return J(response, 200, {ok: true, user: pubUser({...user, ...{name: v.value.name, phone: v.value.phone}, status: "pending"})});
     }
+    if(!user.email) return J(response, 403, {ok: false, error: "none"});   // Manheim — только при подключённой почте (Telegram сам по себе доступа не даёт)
     if(user.status !== "approved") return J(response, 403, {ok: false, error: user.status === "blocked" ? "blocked" : user.status === "none" ? "none" : "pending"});
     if(MAIL_ON() && !user.email_verified_at) return J(response, 403, {ok: false, error: "verify"});
 
