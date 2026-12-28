@@ -50,34 +50,50 @@
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <script src="/img-fallback.js?v=v4" defer></script>
 <style>
-  .ccWrapV1{max-width:980px;margin:0 auto;padding:0 16px 48px}
-  .ccCardV1{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;margin:18px 0 8px}
-  @media(max-width:760px){.ccCardV1{grid-template-columns:1fr}}
-  .ccFormV1,.ccResV1{background:var(--surface,#fff);border:1px solid var(--line,#e4e8ee);border-radius:18px;padding:18px}
-  .ccFormV1 label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px;color:var(--ink,#14181f)}
-  .ccFormV1 label:first-child{margin-top:0}
-  .ccFormV1 input,.ccFormV1 select{width:100%;box-sizing:border-box;min-height:46px;padding:0 12px;border:1px solid var(--line,#d5dae2);border-radius:12px;background:#fff;font:inherit;font-size:16px;color:var(--ink,#14181f)}
-  .ccHintV1{display:block;margin-top:4px;font-size:12px;color:var(--muted,#6b7280);font-weight:400}
-  .ccRowV1{display:grid;grid-template-columns:1fr 110px;gap:8px}
-  .ccResV1 h2{margin:0 0 10px;font-size:16px}
-  .ccLineV1{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line,#eef0f4);font-size:15px}
-  .ccLineV1 b{white-space:nowrap}
-  .ccSubV1{font-size:12.5px;color:var(--muted,#6b7280);margin:2px 0 6px}
-  .ccTotalV1{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:12px;padding:14px;border-radius:14px;background:#14181f;color:#fff}
-  .ccTotalV1 strong{font-size:26px;letter-spacing:-.02em}
-  .ccAltV1{font-size:13px;color:var(--muted,#6b7280);margin:8px 0 0;text-align:right}
+  .ccWrapV1{max-width:760px;margin:0 auto;padding:0 16px 48px}
+  .ccBreadV1{font-size:13px;color:var(--muted,#6b7280);margin:14px 0 6px}.ccBreadV1 a{color:inherit}
+  .ccBadgesV1{list-style:none;margin:14px 0 18px;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px}
+  .ccBadgesV1 li{font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
+  .ccBadgesV1 li::before{content:"✓";display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#e6f6ec;color:#177a43;font-size:12px}
+  .ccWizV1{background:var(--surface,#fff);border:1px solid var(--line,#e4e8ee);border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(20,24,31,.06)}
+  .ccForV1{margin:0 0 6px;font-size:12.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#6b7280)}
+  .ccStepV1{padding:14px 0;border-top:1px solid var(--line,#eef0f4)}.ccStepV1:first-of-type{border-top:0}
+  .ccStepV1 h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:19px}
+  .ccStepV1 h2 i{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:#ed0012;color:#fff;font:700 14px/1 inherit;font-style:normal}
+  .ccTilesV1{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+  .ccTilesV1 button,.ccChipsV1 button,.ccFreqV1 button,.ccSegV1 button{font:inherit;cursor:pointer;border:1px solid var(--line,#d5dae2);background:#fff;color:var(--ink,#14181f)}
+  .ccTilesV1 button{min-height:62px;border-radius:14px;font-size:16px;font-weight:700}
+  .ccChipsV1{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.ccChipsV1 button{min-height:42px;padding:0 15px;border-radius:999px;font-weight:700}
+  .ccTilesV1 button[aria-pressed=true],.ccChipsV1 button[aria-pressed=true],.ccSegV1 button[aria-pressed=true]{background:#ed0012;border-color:#ed0012;color:#fff}
+  #ccYearMore{min-height:42px;padding:0 12px;border:1px solid var(--line,#d5dae2);border-radius:999px;background:#fff;font:inherit;font-weight:700}
+  .ccStepV1 label{display:block;font-size:15px;font-weight:700;margin:0 0 6px}.ccStepV1 label small{font-weight:400;color:var(--muted,#6b7280)}
+  .ccValLab{margin-top:18px!important}
+  .ccInpV1{position:relative}.ccInpV1 input,.ccValRowV1 input{width:100%;box-sizing:border-box;min-height:52px;padding:0 54px 0 14px;border:1px solid var(--line,#d5dae2);border-radius:14px;background:#fff;font:inherit;font-size:18px;color:var(--ink,#14181f)}
+  .ccInpV1 span{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:var(--muted,#6b7280);font-weight:700}
+  .ccFreqV1{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted,#6b7280)}
+  .ccFreqV1 button{min-height:34px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:600}
+  .ccValRowV1{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}.ccValRowV1 input{padding-right:14px}
+  .ccSegV1{display:flex;background:#eef0f4;border-radius:14px;padding:4px;gap:2px}
+  .ccSegV1 button{border:0;background:transparent;border-radius:10px;padding:0 12px;min-height:44px;font-weight:700}
+  .ccSegV1 button[aria-pressed=true]{background:#fff;color:#14181f;box-shadow:0 1px 4px rgba(20,24,31,.12)}
+  .ccResV1{margin-top:16px;border-top:2px solid var(--line,#eef0f4);padding-top:18px}
+  .ccResV1 h2{margin:0 0 10px;font-size:19px}.ccResV1 h3{margin:16px 0 4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted,#6b7280)}
+  .ccBigV1{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding:16px;border-radius:16px;background:#14181f;color:#fff}
+  .ccBigV1 strong{font-size:clamp(26px,6vw,34px);letter-spacing:-.02em}.ccBigV1 strong span{font-size:inherit;color:inherit}.ccBigV1>span{font-size:14px;color:#cfd5de}
+  .ccLineV1{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,#eef0f4);font-size:15px}
+  .ccLineV1 small{display:block;font-size:12px;color:var(--muted,#6b7280);font-weight:400}.ccLineV1 b{white-space:nowrap}
+  .ccSumV1{font-weight:800;border-bottom:0;background:#f6f7f9;border-radius:10px;padding:12px;margin-top:6px}
+  .ccSubV1{font-size:12.5px;color:var(--muted,#6b7280);margin:4px 0;line-height:1.5}
   .ccErrV1{color:#c62828;font-size:13px;min-height:18px;margin:8px 0 0}
   .ccNoteV1{font-size:12.5px;color:var(--muted,#6b7280);margin:10px 0 0;line-height:1.5}
-  .ccWrapV1 h2.ccH2{font-size:clamp(20px,2.6vw,26px);margin:30px 0 10px}
+  .ccWrapV1 h2.ccH2{font-size:clamp(20px,2.6vw,26px);margin:32px 0 10px}
   .ccWrapV1 p,.ccWrapV1 li{line-height:1.65;font-size:15.5px}
   .ccFaqV1 details{border:1px solid var(--line,#e4e8ee);border-radius:12px;background:#fff;margin:8px 0;padding:0 14px}
-  .ccFaqV1 summary{cursor:pointer;font-weight:700;padding:13px 0;list-style:none}
-  .ccFaqV1 p{margin:0 0 13px}
+  .ccFaqV1 summary{cursor:pointer;font-weight:700;padding:13px 0;list-style:none}.ccFaqV1 p{margin:0 0 13px}
   .ccCtaV1{margin:28px 0 0;padding:20px;border-radius:18px;background:#14181f;color:#fff}
   .ccCtaV1 h2{margin:0 0 6px;font-size:20px;color:#fff}.ccCtaV1 p{margin:0 0 14px;color:#cfd5de}
   .ccCtaV1 a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;margin:0 8px 8px 0;border-radius:12px;font-weight:700;text-decoration:none;background:#ed0012;color:#fff}
   .ccCtaV1 a.ghost{background:#fff;color:#14181f}
-  .ccBreadV1{font-size:13px;color:var(--muted,#6b7280);margin:14px 0 6px}.ccBreadV1 a{color:inherit}
 </style>
 </head>
 <body>
@@ -171,30 +187,40 @@
       <span class="guideKicker">Customs · Moldova · 2027 rates</span>
       <h1>Moldova car customs calculator 2027</h1>
       <p class="guideLead">Calculate the excise on importing a passenger car into Moldova at 2027 rates: by engine size, age and fuel type, and by weight for electric cars. Free, no registration.</p>
-      <section class="ccCardV1" aria-label="Moldova car customs calculator 2027">
-        <form class="ccFormV1" id="ccForm" novalidate>
-          <label for="ccFuel">Fuel type</label>
-          <select id="ccFuel"><option value="gasoline">Petrol / gas</option><option value="diesel">Diesel</option><option value="hybrid">Hybrid (HEV)</option><option value="phev">Plug-in hybrid (PHEV)</option><option value="electric">Electric car</option></select>
-          <label for="ccYear">Year of manufacture</label>
-          <select id="ccYear"></select>
-          <div id="ccCcRow"><label for="ccCc">Engine size, cm³</label><input id="ccCc" inputmode="numeric" autocomplete="off" placeholder="1998" value="1998"><span class="ccHintV1">For example 1998 for a 2.0 l engine</span></div>
-          <div id="ccKgRow" hidden><label for="ccKg">Unladen weight, kg</label><input id="ccKg" inputmode="numeric" autocomplete="off" placeholder="1800"><span class="ccHintV1">Excise on electric cars is calculated by weight — take it from the registration certificate</span></div>
-          <label for="ccValue">Customs value (optional)</label>
-          <div class="ccRowV1"><input id="ccValue" inputmode="decimal" autocomplete="off" placeholder="0"><select id="ccCur" aria-label="Customs value (optional)"><option value="usd">USD</option><option value="eur">EUR</option><option value="mdl">MDL</option></select></div>
-          <span class="ccHintV1">Needed only for the luxury tax, which applies when the value is above 600,000 lei</span>
-          <p class="ccErrV1" id="ccErr" role="alert"></p>
-        </form>
-        <div class="ccResV1" id="ccOut" aria-live="polite">
-          <h2>Moldova car customs calculator 2027</h2>
+      <ul class="ccBadgesV1"><li>2027 rates included</li><li>Today’s NBM rate</li><li>Free, no registration</li></ul>
+      <section class="ccWizV1" id="ccWiz" aria-label="Moldova car customs calculator 2027">
+        <p class="ccForV1">For passenger cars</p>
+        <div class="ccStepV1" id="ccS2"><h2><i>1</i>Which engine?</h2>
+          <div class="ccTilesV1" id="ccFuels"><button type="button" data-fuel="gasoline" aria-pressed="false">Petrol</button><button type="button" data-fuel="diesel" aria-pressed="false">Diesel</button><button type="button" data-fuel="hybrid" aria-pressed="false">Hybrid</button><button type="button" data-fuel="phev" aria-pressed="false">Plug-in hybrid</button><button type="button" data-fuel="electric" aria-pressed="false">Electric</button></div></div>
+        <div class="ccStepV1" id="ccS3" hidden><h2><i>2</i>Which year?</h2>
+          <div class="ccChipsV1" id="ccYears"></div>
+          <select id="ccYearMore" aria-label="Other year"><option value="">Other year</option></select>
+          <p class="ccSubV1" id="ccAgeNow"></p></div>
+        <div class="ccStepV1" id="ccS4" hidden><h2><i>3</i>Engine and price</h2>
+          <div id="ccCcRow"><label for="ccCc">Engine size <small>· from the registration certificate</small></label>
+            <div class="ccInpV1"><input id="ccCc" inputmode="numeric" autocomplete="off" placeholder="0"><span>cm³</span></div>
+            <div class="ccFreqV1"><span>Common values:</span><button type="button" data-cc="1000">1 000 cm³</button><button type="button" data-cc="1400">1 400 cm³</button><button type="button" data-cc="1600">1 600 cm³</button><button type="button" data-cc="2000">2 000 cm³</button><button type="button" data-cc="3000">3 000 cm³</button></div></div>
+          <div id="ccKgRow" hidden><label for="ccKg">Unladen weight <small>· from the registration certificate</small></label>
+            <div class="ccInpV1"><input id="ccKg" inputmode="numeric" autocomplete="off" placeholder="0"><span>kg</span></div>
+            <div class="ccFreqV1"><span>Common values:</span><button type="button" data-kg="1500">1 500 kg</button><button type="button" data-kg="1800">1 800 kg</button><button type="button" data-kg="2000">2 000 kg</button><button type="button" data-kg="2500">2 500 kg</button></div></div>
+          <label for="ccValue" class="ccValLab">Customs value <small>· purchase price, from the invoice</small></label>
+          <div class="ccValRowV1"><input id="ccValue" inputmode="decimal" autocomplete="off" placeholder="0">
+            <div class="ccSegV1" id="ccCurSeg" role="group"><button type="button" data-cur="usd" aria-pressed="false">$ USD</button><button type="button" data-cur="eur" aria-pressed="true">€ EUR</button><button type="button" data-cur="mdl" aria-pressed="false">MDL</button></div></div>
+          <p class="ccErrV1" id="ccErr" role="alert"></p></div>
+        <div class="ccResV1" id="ccOut" aria-live="polite" hidden>
+          <h2>Customs clearance at 2027 rates</h2>
+          <div class="ccBigV1"><strong><span id="ccTotal">0</span> lei</strong><span id="ccTotalAlt"></span></div>
+          <h3>What the amount consists of</h3>
           <div class="ccLineV1"><span>Excise</span><b><span id="ccExcise">0</span> lei</b></div>
           <p class="ccSubV1" id="ccFormula"></p>
-          <div class="ccLineV1" id="ccLuxRow" hidden><span>Luxury tax</span><b><span id="ccLux">0</span> lei</b></div>
-          <p class="ccSubV1" id="ccLuxNote"></p>
-          <div class="ccTotalV1"><span>Total payable (excise and luxury tax), lei</span><strong id="ccTotal">0</strong></div>
-          <p class="ccAltV1" id="ccTotalAlt"></p>
+          <div class="ccLineV1" id="ccFeeRow"><span>Customs procedures fee<small>0.4% of the customs value, up to 36,087 lei</small></span><b><span id="ccFee">0</span> lei</b></div>
+          <div class="ccLineV1" id="ccLuxRow" hidden><span>Luxury tax<small id="ccLuxNote"></small></span><b><span id="ccLux">0</span> lei</b></div>
+          <div class="ccLineV1 ccSumV1"><span>TOTAL customs payments</span><b><span id="ccAll">0</span> lei</b></div>
+          <div class="ccLineV1" id="ccGrandRow" hidden><span>Total amount for the car</span><b id="ccGrand"></b></div>
+          <p class="ccSubV1" id="ccNoVal">Enter the customs value — we will add the customs procedures fee and the luxury tax.</p>
           <p class="ccSubV1" id="ccAge"></p>
           <p class="ccSubV1" id="ccRate"></p>
-          <p class="ccNoteV1">The calculation covers excise and luxury tax. It does not include the car’s price, delivery, customs processing fees, broker services and registration. It is indicative — the exact amount is confirmed by customs.</p>
+          <p class="ccNoteV1">The result is indicative: the final amount is set by the Customs Service. It does not include delivery, broker services and the car’s registration.</p>
         </div>
       </section>
       <h2 class="ccH2">How excise is calculated at customs</h2>
@@ -255,7 +281,7 @@
 {"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://apexauto.md/en"},{"@type":"ListItem","position":2,"name":"Customs clearance","item":"https://apexauto.md/en/customs-clearance-moldova"},{"@type":"ListItem","position":3,"name":"Moldova car customs calculator 2027","item":"https://apexauto.md/en/customs-calculator-moldova"}]}
 </script>
 <script src="/calc-core.js?v=core-v37"></script>
-<script src="/customs-calc.js?v=cc-v2" defer></script>
+<script src="/customs-calc.js?v=cc-v3" defer></script>
 <script src="/analytics.js?v=4" defer></script>
 <script src="/cookie-consent.js?v=2" defer></script>
 <script src="/site-nav.js?v=v34" defer></script>
