@@ -1,0 +1,52 @@
+/* Закрытый кабинет Manheim (28.12.2026). Токены из styles.css; каркас страницы — cabinet.css (.cabMainV1/.cabWrapV1). */
+.ptHeroV1 { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.ptTxtV1 { position: relative; overflow: hidden; padding: 34px 36px; border-radius: 24px; background: linear-gradient(135deg, #fff 55%, #fff1f2); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.ptTxtV1 h1 { margin: 10px 0 12px; font: 800 clamp(26px, 3vw, 38px)/1.12 var(--font-display); color: var(--ink); letter-spacing: -.01em; }
+.ptTxtV1 p { margin: 0 0 10px; max-width: 540px; font-size: 16px; line-height: 1.55; color: var(--ink-2); }
+.ptKickV1 { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; color: var(--red); }
+.ptListV1 { margin: 14px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.ptListV1 li { position: relative; padding-left: 24px; font-size: 14.5px; color: var(--ink-2); }
+.ptListV1 li::before { content: ""; position: absolute; left: 3px; top: 6px; width: 10px; height: 6px; border-left: 2px solid #16a34a; border-bottom: 2px solid #16a34a; transform: rotate(-45deg); }
+.ptCardV1 { padding: 26px 28px; border-radius: 24px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; }
+.ptTabsV1 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: #f1f2f4; }
+.ptTabsV1 button { border: 0; border-radius: 11px; padding: 10px 12px; font: 700 14.5px var(--font-body, inherit); color: var(--muted); background: transparent; cursor: pointer; }
+.ptTabsV1 button.is-on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+.ptFormV1 { display: grid; gap: 12px; }
+.ptFormV1 label { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.ptFormV1 input:not([type=checkbox]) { height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; font: 500 15.5px inherit; color: var(--ink); background: #fff; width: 100%; box-sizing: border-box; }
+.ptFormV1 input:focus-visible { outline: 2px solid var(--red); outline-offset: 1px; border-color: transparent; }
+.ptFormV1 input.is-bad { border-color: #dc2626; background: #fff5f5; }
+.ptRow2V1 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ptConsentV1 { display: flex !important; grid-template-columns: none; gap: 10px !important; align-items: flex-start; font-weight: 500 !important; font-size: 13px !important; line-height: 1.4; }
+.ptConsentV1 input { margin-top: 2px; width: 18px; height: 18px; flex: none; accent-color: var(--red); }
+.ptHpV1 { position: absolute !important; left: -9999px !important; width: 1px; height: 1px; opacity: 0; }
+.ptBtnV1 { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 48px; padding: 0 22px; border: 0; border-radius: 13px; background: var(--red); color: #fff; font: 700 15.5px inherit; cursor: pointer; text-decoration: none; }
+.ptBtnV1:hover { filter: brightness(.94); }
+.ptBtnV1:disabled { opacity: .6; cursor: wait; }
+.ptBtnGhostV1 { background: #f1f2f4; color: var(--ink); }
+.ptErrV1 { margin: 0; padding: 10px 12px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 13.5px; }
+.ptOkV1 { margin: 0; padding: 10px 12px; border-radius: 10px; background: #f0fdf4; color: #15803d; font-size: 13.5px; }
+.ptHintV1 { margin: 0; font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.ptBarV1 { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-radius: 16px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); margin-bottom: 16px; }
+.ptBarV1 b { font-size: 16px; }
+.ptBarV1 small { color: var(--muted); }
+.ptStateV1 { text-align: center; padding: 56px 24px; border-radius: 24px; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.ptStateV1 h2 { margin: 0 0 10px; font: 800 26px/1.2 var(--font-display); }
+.ptStateV1 p { margin: 0 auto 18px; max-width: 520px; color: var(--ink-2); line-height: 1.55; }
+.ptGridV1 { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+.ptLotV1 { display: flex; flex-direction: column; border-radius: 18px; overflow: hidden; background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); cursor: pointer; text-align: left; padding: 0; font: inherit; color: inherit; }
+.ptLotV1 img { width: 100%; aspect-ratio: 4/3; object-fit: cover; background: #e5e7eb; display: block; -webkit-user-drag: none; user-select: none; pointer-events: none; }
+.ptLotBodyV1 { padding: 12px 14px 14px; display: grid; gap: 4px; }
+.ptLotBodyV1 b { font-size: 15.5px; line-height: 1.25; }
+.ptLotBodyV1 span { font-size: 13px; color: var(--muted); }
+.ptPriceV1 { font-weight: 800; color: var(--ink); font-size: 16px; }
+.ptModalV1 { position: fixed; inset: 0; z-index: 300; background: rgba(10,12,16,.72); display: flex; align-items: flex-start; justify-content: center; overflow: auto; padding: 24px 12px; }
+.ptModalBoxV1 { width: min(980px, 100%); background: #fff; border-radius: 22px; padding: 22px; position: relative; }
+.ptCloseV1 { position: absolute; right: 14px; top: 12px; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #f1f2f4; font-size: 22px; cursor: pointer; }
+.ptGalV1 { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 14px 0; }
+.ptGalV1 img { width: 100%; border-radius: 12px; aspect-ratio: 4/3; object-fit: cover; background: #e5e7eb; -webkit-user-drag: none; user-select: none; }
+.ptKVV1 { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 18px; margin: 10px 0 0; }
+.ptKVV1 div { font-size: 13.5px; color: var(--muted); }
+.ptKVV1 div b { display: block; color: var(--ink); font-size: 15px; }
+.ptMarkV1 { position: fixed; inset: 0; z-index: 250; pointer-events: none; opacity: .06; }   /* персональная «сетка» с кодом клиента — отпугивает скриншоты */
+@media (max-width: 860px) { .ptHeroV1 { grid-template-columns: 1fr; } .ptTxtV1 { padding: 26px 22px; } .ptRow2V1 { grid-template-columns: 1fr; } }

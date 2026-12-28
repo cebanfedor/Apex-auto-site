@@ -1,0 +1,233 @@
+// API закрытого кабинета клиентов (Manheim). Клиентские действия: register / login / logout / me / list / lot / img.
+// Админские (cookie админки): admin_users / admin_user / admin_set / admin_reset / admin_delete.
+const {sendJson, methodNotAllowed, readBody, getQuery} = require("../server/http");
+const {isAuthenticated} = require("../server/auth");
+const supabase = require("../server/supabase");
+const P = require("../server/portal");
+const manheim = require("../server/manheim");
+const cl = require("../server/clients");
+
+const sb = supabase.rest;
+const q = encodeURIComponent;
+const NOSTORE = {"cache-control": "private, no-store", "x-robots-tag": "noindex, nofollow"};
+const J = (res, status, body) => sendJson(res, status, body, NOSTORE);
+const missing = e => /portal_|relation|PGRST20|42P01|schema cache/i.test(String((e && e.message) || e));
+const iso = ms => new Date(ms).toISOString();
+
+async function logEvent(userId, kind, ref, ip){
+  try{ await sb("/portal_events", {method: "POST", headers: {prefer: "return=minimal"}, body: JSON.stringify({user_id: userId, kind, ref: ref ? String(ref).slice(0, 200) : null, ip: ip || null})}); }catch(_){}
+}
+
+async function getSession(request){
+  const tok = P.cookieOf(request);
+  if(!tok || tok.length < 20) return null;
+  const rows = await sb(`/portal_sessions?token_hash=eq.${P.sha(tok)}&select=user_id,expires_at,ua_hash,portal_users(id,email,name,phone,status)&limit=1`);
+  const r = rows && rows[0];
+  if(!r || !r.portal_users) return null;
+  if(Date.parse(r.expires_at) < Date.now()) return null;
+  if(r.ua_hash && r.ua_hash !== P.sha(P.uaOf(request))) return null;   // токен украли и подставили в другой браузер — не пускаем
+  return {user: r.portal_users, tokenHash: P.sha(tok)};
+}
+
+async function startSession(request, response, userId){
+  const raw = require("node:crypto").randomBytes(32).toString("base64url");
+  await sb("/portal_sessions", {method: "POST", headers: {prefer: "return=minimal"}, body: JSON.stringify({
+    token_hash: P.sha(raw), user_id: userId, ua_hash: P.sha(P.uaOf(request)), ip: P.ipOf(request), expires_at: iso(Date.now() + P.SESSION_DAYS * 86400e3)
+  })});
+  // не больше MAX_SESSIONS устройств: старые выходят
+  const all = await sb(`/portal_sessions?user_id=eq.${userId}&select=token_hash,created_at&order=created_at.desc&limit=20`);
+  const drop = (all || []).slice(P.MAX_SESSIONS).map(x => x.token_hash);
+  if(drop.length) await sb(`/portal_sessions?token_hash=in.(${drop.map(q).join(",")})`, {method: "DELETE", headers: {prefer: "return=minimal"}}).catch(() => {});
+  response.setHeader("set-cookie", P.sessionCookie(raw));
+}
+
+const pubUser = u => ({id: u.id, name: u.name, email: u.email, phone: u.phone, status: u.status, code: P.codeOf(u.id)});
+
+// ---------- публичные лоты: ссылки на фото шифруются, VIN маскируется ----------
+function publicLot(l, userId){
+  const imgs = (Array.isArray(l.images) ? l.images : []).filter(u => /^https:\/\//i.test(u)).slice(0, 40)
+    .map(u => `/api/portal?action=img&t=${P.sealImage(u, userId)}`);
+  return {
+    pid: P.seal({id: l.id}, userId, 3 * 3600), title: l.title || [l.year, l.make, l.model, l.trim].filter(Boolean).join(" "),
+    year: l.year || null, make: l.make || "", model: l.model || "", odometer: l.odometer || null, odometerUnit: l.odometerUnit || "mi",
+    color: l.color || "", grade: l.grade || "", location: l.location || "", saleDate: l.saleDate || null, price: l.price || null, priceKind: l.priceKind || "",
+    condition: l.condition || "", damages: l.damages || [], vin: manheim.maskVin(l.vin), images: imgs
+  };
+}
+
+async function capOk(userId, kind, ip){
+  const n = await supabase.count("portal_events", {user_id: `eq.${userId}`, kind: `eq.${kind}`, at: `gte.${iso(Date.now() - 86400e3)}`});
+  if(n >= P.CAPS[kind]){
+    await logEvent(userId, "flag", `cap:${kind}:${n}`, ip);
+    if(P.rate("flagmsg:" + userId, 1, 6 * 3600e3)){
+      cl.notifyManager(sb, "msg", `⚠️ <b>Кабинет Manheim</b>: клиент превысил суточный лимит просмотров (${kind}: ${n}). Похоже на выкачивание данных. Проверьте в админке → «Кабинет Manheim».`).catch(() => {});
+    }
+    return false;
+  }
+  return true;
+}
+
+module.exports = async function handler(request, response){
+  const query = getQuery(request);
+  const action = query.get("action") || "";
+  const ip = P.ipOf(request);
+  try{
+    // ----- админские действия -----
+    if(action.startsWith("admin_")){
+      if(!isAuthenticated(request)) return J(response, 401, {ok: false, error: "Unauthorized"});
+      if(action === "admin_users"){
+        const users = await sb(`/portal_users?select=id,email,name,phone,birth_date,status,notes,reg_ip,created_at,approved_at,last_login_at,login_count&order=created_at.desc&limit=1000`);
+        const ev = await sb(`/portal_events?at=gte.${iso(Date.now() - 7 * 86400e3)}&select=user_id,kind&limit=30000`).catch(() => []);
+        const agg = {};
+        for(const e of ev || []){ const a = agg[e.user_id] || (agg[e.user_id] = {lot: 0, list: 0, flag: 0}); if(a[e.kind] !== undefined) a[e.kind]++; }
+        return J(response, 200, {ok: true, configured: manheim.configured(), users: (users || []).map(u => ({...u, code: P.codeOf(u.id), week: agg[u.id] || {lot: 0, list: 0, flag: 0}}))});
+      }
+      const body = request.method === "POST" ? await readBody(request) : {};
+      const id = String(body.id || query.get("id") || "");
+      if(!/^[0-9a-f-]{36}$/i.test(id)) return J(response, 400, {ok: false, error: "bad id"});
+      if(action === "admin_user"){
+        const [u, events, sess] = await Promise.all([
+          sb(`/portal_users?id=eq.${id}&select=*&limit=1`),
+          sb(`/portal_events?user_id=eq.${id}&select=kind,ref,ip,at&order=at.desc&limit=150`),
+          sb(`/portal_sessions?user_id=eq.${id}&select=ip,created_at,expires_at`)
+        ]);
+        if(!u || !u[0]) return J(response, 404, {ok: false, error: "not found"});
+        const {pass_hash, ...user} = u[0];
+        return J(response, 200, {ok: true, user: {...user, code: P.codeOf(id)}, events: events || [], sessions: sess || []});
+      }
+      if(request.method !== "POST") return methodNotAllowed(response, ["POST"]);
+      if(action === "admin_set"){
+        const patch = {};
+        if(["pending", "approved", "blocked"].includes(body.status)){ patch.status = body.status; if(body.status === "approved") patch.approved_at = iso(Date.now()); }
+        if(typeof body.notes === "string") patch.notes = body.notes.slice(0, 2000);
+        if(!Object.keys(patch).length) return J(response, 400, {ok: false, error: "nothing to change"});
+        await sb(`/portal_users?id=eq.${id}`, {method: "PATCH", headers: {prefer: "return=minimal"}, body: JSON.stringify(patch)});
+        if(patch.status === "blocked" || patch.status === "pending") await sb(`/portal_sessions?user_id=eq.${id}`, {method: "DELETE", headers: {prefer: "return=minimal"}}).catch(() => {});
+        return J(response, 200, {ok: true});
+      }
+      if(action === "admin_reset"){
+        const pw = require("node:crypto").randomBytes(9).toString("base64url").replace(/[-_]/g, "x").slice(0, 10) + "7";
+        await sb(`/portal_users?id=eq.${id}`, {method: "PATCH", headers: {prefer: "return=minimal"}, body: JSON.stringify({pass_hash: P.hashPassword(pw), fail_count: 0, locked_until: null})});
+        await sb(`/portal_sessions?user_id=eq.${id}`, {method: "DELETE", headers: {prefer: "return=minimal"}}).catch(() => {});
+        return J(response, 200, {ok: true, password: pw});
+      }
+      if(action === "admin_delete"){
+        await sb(`/portal_users?id=eq.${id}`, {method: "DELETE", headers: {prefer: "return=minimal"}});
+        return J(response, 200, {ok: true});
+      }
+      return J(response, 400, {ok: false, error: "unknown action"});
+    }
+
+    // ----- регистрация -----
+    if(action === "register"){
+      if(request.method !== "POST") return methodNotAllowed(response, ["POST"]);
+      if(!P.rate("reg:" + ip, 5, 3600e3)) return J(response, 429, {ok: false, error: "too_many"});
+      const body = await readBody(request);
+      if(body.website) return J(response, 200, {ok: true});          // ловушка для ботов: настоящее поле скрыто
+      const v = P.validateRegistration(body);
+      if(!v.ok) return J(response, 400, {ok: false, error: "invalid", fields: v.errors});
+      const dupe = await sb(`/portal_users?email=eq.${q(v.value.email)}&select=id&limit=1`);
+      if(dupe && dupe[0]) return J(response, 409, {ok: false, error: "exists"});
+      const recent = await supabase.count("portal_users", {reg_ip: `eq.${ip}`, created_at: `gte.${iso(Date.now() - 86400e3)}`}).catch(() => 0);
+      if(ip && recent >= 5) return J(response, 429, {ok: false, error: "too_many"});
+      const u = await supabase.create("portal_users", {email: v.value.email, name: v.value.name, phone: v.value.phone, birth_date: v.value.birth, pass_hash: P.hashPassword(v.value.password), reg_ip: ip, reg_ua: P.uaOf(request)});
+      await startSession(request, response, u.id);
+      cl.notifyManager(sb, "msg", `📝 <b>Новая заявка в кабинет Manheim</b>\n${cl.esc(v.value.name)} · ${cl.esc(v.value.phone)}\n${cl.esc(v.value.email)}\nРодился: ${v.value.birth}\n\nОдобрить или заблокировать — в админке → «Кабинет Manheim».`, [{text: "Открыть админку", url: "https://apexauto.md/admin"}]).catch(() => {});
+      return J(response, 200, {ok: true, user: pubUser({...u, status: "pending"})});
+    }
+
+    // ----- вход -----
+    if(action === "login"){
+      if(request.method !== "POST") return methodNotAllowed(response, ["POST"]);
+      if(!P.rate("login:" + ip, 12, 10 * 60e3)) return J(response, 429, {ok: false, error: "too_many"});
+      const body = await readBody(request);
+      const email = String(body.email || "").trim().toLowerCase();
+      const rows = email ? await sb(`/portal_users?email=eq.${q(email)}&select=*&limit=1`) : [];
+      const u = rows && rows[0];
+      if(u && u.locked_until && Date.parse(u.locked_until) > Date.now()) return J(response, 429, {ok: false, error: "locked"});
+      const ok = P.verifyPassword(String(body.password || ""), u ? u.pass_hash : P.DUMMY_HASH);
+      if(!u || !ok){
+        if(u){
+          const f = (u.fail_count || 0) + 1;
+          await sb(`/portal_users?id=eq.${u.id}`, {method: "PATCH", headers: {prefer: "return=minimal"}, body: JSON.stringify(f >= 5 ? {fail_count: 0, locked_until: iso(Date.now() + 15 * 60e3)} : {fail_count: f})}).catch(() => {});
+        }
+        return J(response, 401, {ok: false, error: "bad_credentials"});
+      }
+      if(u.status === "blocked") return J(response, 403, {ok: false, error: "blocked"});
+      await sb(`/portal_users?id=eq.${u.id}`, {method: "PATCH", headers: {prefer: "return=minimal"}, body: JSON.stringify({fail_count: 0, locked_until: null, last_login_at: iso(Date.now()), login_count: (u.login_count || 0) + 1})}).catch(() => {});
+      await startSession(request, response, u.id);
+      logEvent(u.id, "login", null, ip);
+      return J(response, 200, {ok: true, user: pubUser(u)});
+    }
+
+    // ----- всё остальное — только по сессии -----
+    const sess = await getSession(request);
+    if(action === "logout"){
+      if(sess) await sb(`/portal_sessions?token_hash=eq.${sess.tokenHash}`, {method: "DELETE", headers: {prefer: "return=minimal"}}).catch(() => {});
+      response.setHeader("set-cookie", P.clearCookie());
+      return J(response, 200, {ok: true});
+    }
+    if(action === "me"){
+      if(!sess) return J(response, 200, {ok: true, user: null});
+      return J(response, 200, {ok: true, user: pubUser(sess.user), manheim: manheim.configured()});
+    }
+    if(!sess) return J(response, 401, {ok: false, error: "auth"});
+    const user = sess.user;
+    if(user.status !== "approved") return J(response, 403, {ok: false, error: user.status === "blocked" ? "blocked" : "pending"});
+
+    if(action === "img"){
+      if(!P.rate("img:" + user.id, 150, 60e3)) return J(response, 429, {ok: false, error: "slow_down"});
+      if(!P.rate("imgday:" + user.id, P.CAPS.img, 86400e3)) return J(response, 429, {ok: false, error: "cap"});
+      const fetchSite = String(request.headers["sec-fetch-site"] || "");
+      if(fetchSite && fetchSite !== "same-origin") return J(response, 403, {ok: false, error: "hotlink"});
+      if(P.isBot(request)) return J(response, 403, {ok: false, error: "bot"});
+      const src = P.openImage(query.get("t"), user.id);
+      if(!src) return J(response, 404, {ok: false, error: "gone"});
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+      let buf;
+      try{
+        const r = await fetch(src, {signal: ctl.signal, redirect: "follow"});
+        if(!r.ok || !/^image\//i.test(r.headers.get("content-type") || "")) return J(response, 502, {ok: false, error: "source"});
+        buf = Buffer.from(await r.arrayBuffer());
+        if(buf.length > 15 * 1024 * 1024) return J(response, 502, {ok: false, error: "source"});
+      }finally{ clearTimeout(timer); }
+      const out = await P.watermark(buf, user.id);
+      response.status(200);
+      response.setHeader("content-type", "image/webp");
+      response.setHeader("cache-control", "private, max-age=1800");
+      response.setHeader("x-robots-tag", "noindex, nofollow");
+      response.setHeader("content-disposition", 'inline; filename="apex-auto.webp"');
+      response.end(out);
+      return;
+    }
+
+    if(action === "list" || action === "lot"){
+      if(P.isBot(request)){ logEvent(user.id, "flag", "bot-ua", ip); return J(response, 403, {ok: false, error: "bot"}); }
+      if(!P.rate("api:" + user.id, 60, 60e3)) return J(response, 429, {ok: false, error: "slow_down"});
+      if(!manheim.configured()) return J(response, 200, {ok: true, connected: false, items: [], total: 0});
+      const kind = action === "list" ? "list" : "lot";
+      if(!(await capOk(user.id, kind, ip))) return J(response, 429, {ok: false, error: "cap"});
+      try{
+        if(action === "list"){
+          const params = Object.fromEntries([...query.entries()].filter(([k]) => k !== "action"));
+          const r = await manheim.fetchSearch(params);
+          logEvent(user.id, "list", JSON.stringify(params).slice(0, 180), ip);
+          return J(response, 200, {ok: true, connected: true, total: r.total || (r.items || []).length, items: (r.items || []).map(l => publicLot(l, user.id))});
+        }
+        const ref = P.unseal(query.get("pid"), user.id);
+        if(!ref || !ref.id) return J(response, 404, {ok: false, error: "gone"});
+        const l = await manheim.fetchDetail(ref.id);
+        logEvent(user.id, "lot", `${l.year || ""} ${l.make || ""} ${l.model || ""}`.trim() + ` #${String(l.id).slice(-6)}`, ip);
+        return J(response, 200, {ok: true, lot: publicLot(l, user.id)});
+      }catch(e){
+        if(e && e.code === "not_configured") return J(response, 200, {ok: true, connected: false, items: [], total: 0});
+        throw e;
+      }
+    }
+    return J(response, 400, {ok: false, error: "unknown action"});
+  }catch(e){
+    if(missing(e)) return J(response, 503, {ok: false, error: "not_ready"});
+    console.error("portal", action, e && e.message);
+    return J(response, 500, {ok: false, error: "server"});
+  }
+};

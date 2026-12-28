@@ -648,6 +648,7 @@ async function refresh(){
   if(state.view === "customers") await loadCustomers();
   if(state.view === "deals") await loadDeals();
   if(state.view === "cabclients" && window.loadCabClients) await window.loadCabClients();
+  if(state.view === "portal" && window.loadPortalAdmin) await window.loadPortalAdmin();
   if(state.view === "vinhide" && window.loadVinHide) await window.loadVinHide();
   if(state.view === "system" && window.loadSystem) await window.loadSystem();
   if(state.view === "leads"){

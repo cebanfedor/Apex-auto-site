@@ -37,6 +37,7 @@
           <button data-view="vehicles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 16l1.6-5.4A2 2 0 0 1 7.5 9h9a2 2 0 0 1 1.9 1.6L20 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/><circle cx="7.5" cy="20.5" r="1.3"/><circle cx="16.5" cy="20.5" r="1.3"/></svg><span class="navLabelV1">Автомобили</span></button>
           <button data-view="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M15.5 14.2c2.7.3 4.8 2.6 4.9 5.3"/></svg><span class="navLabelV1">Контакты CRM</span></button>
           <button data-view="cabclients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/><circle cx="19" cy="5" r="2" fill="currentColor" stroke="none"/></svg><span class="navLabelV1">Клиенты</span></button>
+          <button data-view="portal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Кабинет Manheim</span></button>
           <button data-view="deals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h14v16H5z"/><path d="M8 9h8M8 13h8M8 17h4"/></svg><span class="navLabelV1">Сделки</span></button>
           <button data-view="leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-6 9 6-9 6-9-6Z"/><path d="M7 11.5V17c0 1 2.2 2.5 5 2.5s5-1.5 5-2.5v-5.5"/></svg><span class="navLabelV1">Заявки</span></button>
           <button data-view="analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V10M11 19V5M18 19v-7"/></svg><span class="navLabelV1">Аналитика</span></button>
@@ -361,6 +362,22 @@
             <div id="sysList"></div>
           </div>
         </section>
+        <section id="portalView" class="view">
+          <div class="panel">
+            <h2>Кабинет Manheim <span class="ccBadgeV1" id="ptCount"></span></h2>
+            <p class="formHintV1" id="ptState">Клиенты, которые подали заявку на закрытый кабинет (страница /portal). Одобрите — человек увидит каталог Manheim; заблокируйте — доступ и все его сессии закрываются.</p>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+              <button type="button" class="ccChipV1 is-on" data-pt-filter="all">Все</button>
+              <button type="button" class="ccChipV1" data-pt-filter="pending">Ждут одобрения</button>
+              <button type="button" class="ccChipV1" data-pt-filter="approved">Одобрены</button>
+              <button type="button" class="ccChipV1" data-pt-filter="blocked">Заблокированы</button>
+              <button type="button" class="ccChipV1" data-pt-filter="flag">Подозрительные</button>
+            </div>
+            <div id="ptList" style="overflow-x:auto"></div>
+          </div>
+          <div class="panel" id="ptCardPanel" hidden></div>
+        </section>
+
         <section id="vinhideView" class="view">
           <div class="panel">
             <h2>Скрыть данные по VIN</h2>
@@ -461,10 +478,11 @@
     </section>
   </main>
 
-  <script src="/admin/admin.js?v=admin-v198"></script>
+  <script src="/admin/admin.js?v=admin-v199"></script>
   <script src="/admin-badge.js?v=v1" defer></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
+  <script src="/admin/portal.js?v=pt-v1"></script>
   <script src="/admin/system.js?v=sys-v2"></script>
   <script src="/admin/demand.js?v=dem-v2"></script>
   <script src="/admin/dashboard.js?v=dash-v6"></script>
