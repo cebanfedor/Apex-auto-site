@@ -87,7 +87,7 @@
     var age = Math.max(0, base - st.year);
     var formula = isEv ? I.fEv.replace("{rate}", fmt(r.rate, 2)).replace("{kg}", fmt(r.kg)).replace("{sum}", fmt(excise, 0))
                        : I.fIce.replace("{rate}", fmt(r.rate, 2)).replace("{cc}", fmt(r.cc)).replace("{sum}", fmt(excise, 0));
-    if(!isEv && r.discount && r.discount < 1) formula += " " + I.fDisc.replace("{pct}", fmt(Math.round((1 - r.discount) * 100)));
+    if(!isEv && r.discount && r.discount < 1) formula += ". " + I.fDisc.replace("{pct}", fmt(Math.round((1 - r.discount) * 100)));
     $("ccExcise").textContent = fmt(excise, 0); $("ccFormula").textContent = formula;
     $("ccFeeRow").hidden = !hasVal; $("ccFee").textContent = fmt(fee, 0);
     $("ccLuxRow").hidden = !(lux > 0); $("ccLux").textContent = fmt(lux, 0); $("ccLuxNote").textContent = lux > 0 ? I.luxNote.replace("{pct}", String(r.luxuryPct)) : "";
