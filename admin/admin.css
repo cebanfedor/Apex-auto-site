@@ -745,3 +745,4 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
 .ptaPwV1{margin:10px 0;padding:12px 14px;border-radius:12px;background:var(--gold-soft);font-size:13.5px}
 .ptaPwV1 b{font:700 18px ui-monospace,Menlo,monospace;user-select:all;letter-spacing:.04em}
 @media (max-width:1180px){.ptaCardV1{grid-template-columns:48px minmax(0,1fr) auto}.ptaCardV1>:nth-child(n+3):not(.ptaBtnsV1){grid-column:2 / -1}.ptaBtnsV1{grid-column:1 / -1;justify-content:flex-start}}
+.ptaLineV1 .ptaChipV1{display:table;margin:4px 0 0}.ptaLineV1{overflow-wrap:anywhere}

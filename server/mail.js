@@ -5,8 +5,10 @@ const SITE = "https://apexauto.md";
 const configured = () => !!process.env.RESEND_API_KEY;
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 
+let lastError = "";
 async function send({to, subject, html, text}){
-  if(!configured()) return false;
+  lastError = "";
+  if(!configured()){ lastError = "RESEND_API_KEY не задан"; return false; }
   const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 10000);
   try{
     const r = await fetch("https://api.resend.com/emails", {
@@ -14,8 +16,9 @@ async function send({to, subject, html, text}){
       headers: {"content-type": "application/json", authorization: "Bearer " + process.env.RESEND_API_KEY},
       body: JSON.stringify({from: process.env.MAIL_FROM || "Apex Auto <noreply@apexauto.md>", to: [to], subject, html, text, reply_to: "apexauto.import@gmail.com"})
     });
+    if(!r.ok){ let t = ""; try{ t = (await r.text()).slice(0, 300); }catch(_){} lastError = "Resend " + r.status + ": " + t; }
     return r.ok;
-  }catch(_){ return false; }
+  }catch(e){ lastError = "сеть: " + String((e && e.message) || e); return false; }
   finally{ clearTimeout(timer); }
 }
 
@@ -43,4 +46,4 @@ function render(kind, lang, url){
 const sendVerify = (to, lang, token) => { const m = render("verify", lang, `${SITE}/manheim?verify=${token}`); return send({to, ...m}); };
 const sendReset = (to, lang, token) => { const m = render("reset", lang, `${SITE}/manheim?reset=${token}`); return send({to, ...m}); };
 
-module.exports = {configured, send, sendVerify, sendReset, render};
+module.exports = {configured, send, sendVerify, sendReset, render, lastError: () => lastError};

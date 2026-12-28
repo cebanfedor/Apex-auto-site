@@ -70,7 +70,7 @@
         ${fact("Дата рождения", dateRu(u.birth_date) + (age(u.birth_date) ? " · " + age(u.birth_date) : ""))}${fact("Заявка", dt(u.created_at))}${fact("Последний вход", u.last_login_at ? dt(u.last_login_at) + " · " + ago(u.last_login_at) : "")}
         ${fact("Условия", u.terms_accepted_at ? dt(u.terms_accepted_at) + " · версия " + e(u.terms_version || "") : "не приняты")}${fact("IP при заявке", e(u.reg_ip))}${fact("Устройств сейчас", String((r.sessions || []).length))}</div>
       <label style="display:grid;gap:4px;max-width:560px;margin:6px 0 10px;font-size:13px;font-weight:600">Заметка<textarea id="ptNote" rows="2" style="font-weight:400;border:1px solid var(--line);border-radius:10px;padding:8px 10px">${e(u.notes || "")}</textarea></label>
-      <div class="ptaBtnsV1" style="justify-content:flex-start"><button class="ptaBtnV1 main" id="ptSaveNote">Сохранить заметку</button><button class="ptaBtnV1" id="ptReset">Сбросить пароль</button><button class="ptaBtnV1 bad" id="ptDel">Удалить клиента</button><button class="ptaBtnV1" id="ptClose">Закрыть</button></div>
+      <div class="ptaBtnsV1" style="justify-content:flex-start"><button class="ptaBtnV1 main" id="ptSaveNote">Сохранить заметку</button>${u.email_verified_at ? "" : '<button class="ptaBtnV1" id="ptMail">Отправить письмо ещё раз</button><button class="ptaBtnV1" id="ptVerify">Подтвердить почту вручную</button>'}<button class="ptaBtnV1" id="ptReset">Сбросить пароль</button><button class="ptaBtnV1 bad" id="ptDel">Удалить клиента</button><button class="ptaBtnV1" id="ptClose">Закрыть</button></div>
       <div id="ptPw"></div>
       <h3 style="margin:20px 0 8px">Что делал <small style="color:var(--muted);font-weight:500">(последние ${(r.events || []).length})</small></h3>
       ${(r.events || []).length ? `<div style="overflow-x:auto"><table class="ptaTblV1"><thead><tr><th>Когда</th><th>Действие</th><th>Что</th><th>IP</th></tr></thead><tbody>${r.events.map(v => `<tr><td>${dt(v.at)}</td><td><span class="ptaKindV1 ${e(v.kind)}">${e(KIND[v.kind] || v.kind)}</span></td><td>${e(v.ref || "")}</td><td>${e(v.ip || "")}</td></tr>`).join("")}</tbody></table></div>` : '<div class="ptaEmptyV1">Действий пока нет.</div>'}`;
@@ -94,7 +94,13 @@
     try{
       if(ev.target.id === "ptClose"){ $("#ptCardPanel").hidden = true; P.open = ""; }
       else if(ev.target.id === "ptSaveNote"){ await post("admin_set", {id, notes: $("#ptNote").value}); $("#ptPw").innerHTML = '<p class="formHintV1">Заметка сохранена.</p>'; }
-      else if(ev.target.id === "ptReset"){
+      else if(ev.target.id === "ptMail"){
+        $("#ptPw").innerHTML = '<p class="formHintV1">Отправляю…</p>';
+        const r = await post("admin_mail", {id});
+        $("#ptPw").innerHTML = r.sent ? `<div class="ptaPwV1">Письмо отправлено на <b style="font:600 14px var(--font-body);letter-spacing:0">${e(r.to)}</b>. Проверьте «Входящие» и «Спам».</div>` : `<div class="ptaPwV1" style="background:#fee2e2">Письмо не ушло. Причина: <b style="font:600 13px var(--font-body);letter-spacing:0;user-select:text">${e(r.error || "неизвестна")}</b></div>`;
+      }else if(ev.target.id === "ptVerify"){
+        await post("admin_set", {id, verified: true}); await load(); await card(id);
+      }else if(ev.target.id === "ptReset"){
         if(!confirm("Сбросить пароль? Клиент выйдет со всех устройств.")) return;
         const r = await post("admin_reset", {id});
         $("#ptPw").innerHTML = `<div class="ptaPwV1">Новый пароль (показывается один раз — передайте клиенту): <b>${e(r.password)}</b></div>`;

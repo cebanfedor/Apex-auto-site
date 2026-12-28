@@ -117,10 +117,17 @@ module.exports = async function handler(request, response){
         const patch = {};
         if(["pending", "approved", "blocked"].includes(body.status)){ patch.status = body.status; if(body.status === "approved") patch.approved_at = iso(Date.now()); }
         if(typeof body.notes === "string") patch.notes = body.notes.slice(0, 2000);
+        if(body.verified === true) patch.email_verified_at = iso(Date.now());
         if(!Object.keys(patch).length) return J(response, 400, {ok: false, error: "nothing to change"});
         await sb(`/portal_users?id=eq.${id}`, {method: "PATCH", headers: {prefer: "return=minimal"}, body: JSON.stringify(patch)});
         if(patch.status === "blocked" || patch.status === "pending") await sb(`/portal_sessions?user_id=eq.${id}`, {method: "DELETE", headers: {prefer: "return=minimal"}}).catch(() => {});
         return J(response, 200, {ok: true});
+      }
+      if(action === "admin_mail"){
+        const [u] = await sb(`/portal_users?id=eq.${id}&select=email,lang&limit=1`);
+        if(!u) return J(response, 404, {ok: false, error: "not found"});
+        const sent = await mail.sendVerify(u.email, u.lang || "ru", await issueToken(id, "verify", 48 * 3600e3));
+        return J(response, 200, {ok: true, sent: !!sent, to: u.email, error: sent ? "" : mail.lastError()});
       }
       if(action === "admin_reset"){
         const pw = require("node:crypto").randomBytes(9).toString("base64url").replace(/[-_]/g, "x").slice(0, 10) + "7";
