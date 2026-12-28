@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=admin-v188">
+  <link rel="stylesheet" href="/admin/admin.css?v=admin-v191">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="512x512">
@@ -364,18 +364,19 @@
         </section>
         <section id="portalView" class="view">
           <div class="panel">
-            <h2>Кабинет Manheim <span class="ccBadgeV1" id="ptCount"></span></h2>
-            <p class="formHintV1" id="ptState">Клиенты, которые подали заявку на закрытый кабинет (страница /portal). Одобрите — человек увидит каталог Manheim; заблокируйте — доступ и все его сессии закрываются.</p>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+            <div class="ptaHeadV1"><div><h2>Кабинет Manheim</h2><p class="formHintV1" style="margin:4px 0 0">Заявки и клиенты закрытого кабинета (страница <b>/manheim</b>). «Одобрить» — человек видит каталог; «Блок» — доступ и все сессии закрываются.</p></div></div>
+            <div class="ptaStatsV1" id="ptStats"></div>
+            <div class="ptaNoteV1" id="ptState"></div>
+            <div class="ptaFilterV1">
               <button type="button" class="ccChipV1 is-on" data-pt-filter="all">Все</button>
               <button type="button" class="ccChipV1" data-pt-filter="pending">Ждут одобрения</button>
               <button type="button" class="ccChipV1" data-pt-filter="approved">Одобрены</button>
               <button type="button" class="ccChipV1" data-pt-filter="blocked">Заблокированы</button>
               <button type="button" class="ccChipV1" data-pt-filter="flag">Подозрительные</button>
             </div>
-            <div id="ptList" style="overflow-x:auto"></div>
+            <div class="ptaListV1" id="ptList"></div>
           </div>
-          <div class="panel" id="ptCardPanel" hidden></div>
+          <div class="panel ptaDetailV1" id="ptCardPanel" hidden></div>
         </section>
 
         <section id="vinhideView" class="view">
@@ -482,7 +483,7 @@
   <script src="/admin-badge.js?v=v1" defer></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
-  <script src="/admin/portal.js?v=pt-v2"></script>
+  <script src="/admin/portal.js?v=pt-v3"></script>
   <script src="/admin/system.js?v=sys-v2"></script>
   <script src="/admin/demand.js?v=dem-v2"></script>
   <script src="/admin/dashboard.js?v=dash-v6"></script>

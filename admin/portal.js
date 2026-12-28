@@ -1,51 +1,79 @@
 /* Админка → «Кабинет Manheim» (28.12.2026): заявки и клиенты закрытого кабинета, одобрение/блокировка, журнал просмотров.
-   Сервер — /api/portal?action=admin_* (cookie админки). */
+   Сервер — /api/portal?action=admin_* (cookie админки). Карточки клиентов вместо таблицы; стили .pta* в admin.css. */
 (function(){
   "use strict";
   const e = escapeHtml;
-  const P = {users: [], filter: "all", open: ""};
-  const ST = {pending: ["Ждёт", "amber"], approved: ["Одобрен", "good"], blocked: ["Заблокирован", "red"]};
-  const KIND = {login: "вход", list: "поиск", lot: "просмотр лота", flag: "⚠ подозрительно"};
-  const dt = v => v ? new Date(v).toLocaleString("ru-RU", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "—";
-  const say = (t, bad) => { const m = $("#ptState"); if(m){ m.textContent = t; m.style.color = bad ? "#c62828" : ""; } };
+  const P = {users: [], filter: "all", open: "", info: null};
+  const ST = {pending: ["Ждёт одобрения", "wait"], approved: ["Одобрен", "ok"], blocked: ["Заблокирован", "no"]};
+  const KIND = {login: "Вход", list: "Поиск", lot: "Просмотр лота", flag: "⚠ Подозрительно"};
+  const MON = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+  const parts = v => { const d = new Date(v); return Number.isFinite(+d) ? d : null; };
+  const dt = v => { const d = parts(v); return d ? `${d.getDate()} ${MON[d.getMonth()]}, ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : "—"; };
+  const ago = v => {
+    const d = parts(v); if(!d) return "ещё не входил";
+    const m = Math.round((Date.now() - d) / 60000);
+    return m < 1 ? "только что" : m < 60 ? `${m} мин назад` : m < 1440 ? `${Math.round(m / 60)} ч назад` : `${Math.round(m / 1440)} дн назад`;
+  };
+  const dateRu = v => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); return m ? `${m[3]}.${m[2]}.${m[1]}` : "—"; };
+  const age = v => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ""); if(!m) return "";
+    const n = new Date(); let a = n.getFullYear() - +m[1];
+    if(n.getMonth() + 1 < +m[2] || (n.getMonth() + 1 === +m[2] && n.getDate() < +m[3])) a--;
+    const w = a % 10 === 1 && a % 100 !== 11 ? "год" : [2, 3, 4].includes(a % 10) && ![12, 13, 14].includes(a % 100) ? "года" : "лет";
+    return `${a} ${w}`;
+  };
+  const initials = n => String(n || "?").split(/\s+/).slice(0, 2).map(x => x[0] || "").join("").toUpperCase();
   const post = (action, body) => api("/api/portal?action=" + action, {method: "POST", body});
+  const note = html => { const m = $("#ptState"); if(m) m.innerHTML = html; };
+  const pill = (txt, cls) => `<span class="ptaPillV1 ${cls || ""}">${e(txt)}</span>`;
 
   async function load(){
     try{
       const r = await api("/api/portal?action=admin_users");
       P.users = r.users || [];
-      const wait = P.users.filter(u => u.status === "pending").length;
-      $("#ptCount").textContent = P.users.length ? `(${P.users.length}${wait ? ` · ждут: ${wait}` : ""})` : "";
-      say((r.configured ? "Источник Manheim подключён. " : "Источник Manheim ещё не подключён (ждём API-ключ) — клиенты видят «каталог подключается». ") + (r.mail ? "Письма (подтверждение почты, сброс пароля) включены." : "Отправка писем не настроена (нужен RESEND_API_KEY) — почту клиентов не проверяем, пароль сбрасываете вы."));
-      render();
+      P.info = {configured: r.configured, mail: r.mail};
+      note(pill(r.configured ? "Источник Manheim подключён" : "Источник Manheim не подключён — ждём API-ключ, клиенты видят «каталог подключается»", r.configured ? "ok" : "wait") +
+           pill(r.mail ? "Письма включены (подтверждение почты, сброс пароля)" : "Письма не настроены — нужен RESEND_API_KEY", r.mail ? "ok" : "wait"));
+      stats(); render();
     }catch(err){
-      say(/не|not|503/i.test(err.message) ? "Таблицы кабинета ещё не созданы: выполните SQL из чата в Supabase." : err.message, true);
+      note(pill(/503|not_ready/i.test(err.message) ? "Таблицы кабинета ещё не созданы — выполните SQL в Supabase" : err.message, "wait"));
     }
+  }
+  function stats(){
+    const U = P.users, by = s => U.filter(u => u.status === s).length;
+    const flags = U.filter(u => u.week.flag > 0).length;
+    const cell = (n, l, warn) => `<div class="ptaStatV1${warn && n ? " is-warn" : ""}"><b>${n}</b><span>${l}</span></div>`;
+    $("#ptStats").innerHTML = cell(U.length, "всего клиентов") + cell(by("pending"), "ждут одобрения", true) + cell(by("approved"), "одобрены") + cell(by("blocked"), "заблокированы") + cell(flags, "подозрительных", true);
   }
   function render(){
     const list = P.users.filter(u => P.filter === "all" ? true : P.filter === "flag" ? u.week.flag > 0 : u.status === P.filter);
-    $("#ptList").innerHTML = list.length ? `<table><thead><tr><th>Клиент</th><th>Контакты</th><th>Дата рожд.</th><th>Статус</th><th>Заявка</th><th>Вход</th><th>За 7 дн.</th><th></th></tr></thead><tbody>${list.map(u => {
+    $("#ptList").innerHTML = list.length ? list.map(u => {
       const [lab, cls] = ST[u.status] || [u.status, ""];
-      return `<tr data-pt-id="${e(u.id)}"><td><b>${e(u.name)}</b><br><small>код ${e(u.code)}</small></td>
-        <td>${e(u.phone)}<br><small>${e(u.email)} ${u.email_verified_at ? '<b style="color:#15803d" title="Почта подтверждена">✓</b>' : '<b style="color:#b45309" title="Почта не подтверждена">?</b>'}</small></td><td>${e(u.birth_date || "")}</td>
-        <td><span class="badge ${cls}">${lab}</span><br><small>${u.terms_accepted_at ? "условия ✓" : "условия —"}</small></td><td>${dt(u.created_at)}</td><td>${dt(u.last_login_at)}<br><small>${u.login_count || 0} раз</small></td>
-        <td>${u.week.lot} лотов · ${u.week.list} поисков${u.week.flag ? `<br><b style="color:#c62828">⚠ ${u.week.flag}</b>` : ""}</td>
-        <td style="white-space:nowrap">${u.status !== "approved" ? `<button class="ghost" data-pt-do="approved">Одобрить</button> ` : ""}${u.status !== "blocked" ? `<button class="ghost" data-pt-do="blocked">Блок</button> ` : ""}<button class="ghost" data-pt-do="card">Подробнее</button></td></tr>`;
-    }).join("")}</tbody></table>` : '<p class="formHintV1">Пока никого.</p>';
+      return `<div class="ptaCardV1 is-${e(u.status)}" data-pt-id="${e(u.id)}">
+        <div class="ptaAvV1">${e(initials(u.name))}</div>
+        <div><p class="ptaNameV1">${e(u.name)}</p><div class="ptaSubV1">${pill(lab, cls)}</div><div class="ptaSubV1" style="margin-top:4px">код <code>${e(u.code)}</code> · заявка ${dt(u.created_at)}</div></div>
+        <div class="ptaLineV1"><b>${e(u.phone)}</b><br>${e(u.email)}<span class="ptaChipV1 ${u.email_verified_at ? "ok" : "no"}">${u.email_verified_at ? "почта подтверждена" : "почта не подтверждена"}</span></div>
+        <div class="ptaLineV1">${dateRu(u.birth_date)} <span class="ptaSubV1">· ${age(u.birth_date)}</span><div class="ptaSubV1">${u.terms_accepted_at ? "условия приняты " + dt(u.terms_accepted_at) : "условия не приняты"}</div></div>
+        <div class="ptaActV1">${u.last_login_at ? `вход <b>${ago(u.last_login_at)}</b>` : "ещё не входил"}<div class="ptaSubV1">${u.week.lot} лотов · ${u.week.list} поисков за 7 дн.${u.week.flag ? ` <b style="color:var(--red)">⚠ ${u.week.flag}</b>` : ""}</div></div>
+        <div class="ptaBtnsV1">${u.status !== "approved" ? '<button class="ptaBtnV1 main" data-pt-do="approved">Одобрить</button>' : ""}<button class="ptaBtnV1" data-pt-do="card">Подробнее</button>${u.status !== "blocked" ? '<button class="ptaBtnV1 bad" data-pt-do="blocked">Блок</button>' : ""}</div>
+      </div>`;
+    }).join("") : '<div class="ptaEmptyV1">Здесь пока никого.</div>';
   }
   async function card(id){
     const panel = $("#ptCardPanel");
     const r = await api("/api/portal?action=admin_user&id=" + encodeURIComponent(id));
-    const u = r.user;
+    const u = r.user, [lab, cls] = ST[u.status] || [u.status, ""];
     panel.hidden = false; P.open = id;
-    panel.innerHTML = `<h2>${e(u.name)} <small>· код ${e(u.code)}</small></h2>
-      <p>${e(u.phone)} · ${e(u.email)} ${u.email_verified_at ? "(почта подтверждена)" : "(почта не подтверждена)"} · ${e(u.birth_date || "")}<br><small>Условия приняты: ${u.terms_accepted_at ? dt(u.terms_accepted_at) + " (версия " + e(u.terms_version || "") + ", IP " + e(u.terms_ip || "—") + ")" : "нет"}</small><br><small>IP при регистрации: ${e(u.reg_ip || "—")} · активных устройств: ${(r.sessions || []).length}</small></p>
-      <label style="display:grid;gap:4px;max-width:520px;margin:8px 0">Заметка<textarea id="ptNote" rows="2">${e(u.notes || "")}</textarea></label>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">
-        <button class="ghost" id="ptSaveNote">Сохранить заметку</button><button class="ghost" id="ptReset">Сбросить пароль</button><button class="ghost" id="ptDel" style="color:#c62828">Удалить клиента</button><button class="ghost" id="ptClose">Закрыть</button></div>
-      <p id="ptPw" class="formHintV1"></p>
-      <h3>Что делал (последние ${(r.events || []).length})</h3>
-      ${(r.events || []).length ? `<table><thead><tr><th>Когда</th><th>Действие</th><th>Что</th><th>IP</th></tr></thead><tbody>${r.events.map(v => `<tr><td>${dt(v.at)}</td><td>${e(KIND[v.kind] || v.kind)}</td><td>${e(v.ref || "")}</td><td>${e(v.ip || "")}</td></tr>`).join("")}</tbody></table>` : '<p class="formHintV1">Действий пока нет.</p>'}`;
+    const fact = (k, v) => `<div class="ptaFactV1"><span>${k}</span><b>${v || "—"}</b></div>`;
+    panel.innerHTML = `<h2>${e(u.name)} ${pill(lab, cls)} <small style="font:500 13px var(--font-body);color:var(--muted)">код ${e(u.code)}</small></h2>
+      <div class="ptaGridV1">${fact("Телефон", e(u.phone))}${fact("Почта", e(u.email) + `<span class="ptaChipV1 ${u.email_verified_at ? "ok" : "no"}">${u.email_verified_at ? "подтверждена" : "не подтверждена"}</span>`)}
+        ${fact("Дата рождения", dateRu(u.birth_date) + (age(u.birth_date) ? " · " + age(u.birth_date) : ""))}${fact("Заявка", dt(u.created_at))}${fact("Последний вход", u.last_login_at ? dt(u.last_login_at) + " · " + ago(u.last_login_at) : "")}
+        ${fact("Условия", u.terms_accepted_at ? dt(u.terms_accepted_at) + " · версия " + e(u.terms_version || "") : "не приняты")}${fact("IP при заявке", e(u.reg_ip))}${fact("Устройств сейчас", String((r.sessions || []).length))}</div>
+      <label style="display:grid;gap:4px;max-width:560px;margin:6px 0 10px;font-size:13px;font-weight:600">Заметка<textarea id="ptNote" rows="2" style="font-weight:400;border:1px solid var(--line);border-radius:10px;padding:8px 10px">${e(u.notes || "")}</textarea></label>
+      <div class="ptaBtnsV1" style="justify-content:flex-start"><button class="ptaBtnV1 main" id="ptSaveNote">Сохранить заметку</button><button class="ptaBtnV1" id="ptReset">Сбросить пароль</button><button class="ptaBtnV1 bad" id="ptDel">Удалить клиента</button><button class="ptaBtnV1" id="ptClose">Закрыть</button></div>
+      <div id="ptPw"></div>
+      <h3 style="margin:20px 0 8px">Что делал <small style="color:var(--muted);font-weight:500">(последние ${(r.events || []).length})</small></h3>
+      ${(r.events || []).length ? `<div style="overflow-x:auto"><table class="ptaTblV1"><thead><tr><th>Когда</th><th>Действие</th><th>Что</th><th>IP</th></tr></thead><tbody>${r.events.map(v => `<tr><td>${dt(v.at)}</td><td><span class="ptaKindV1 ${e(v.kind)}">${e(KIND[v.kind] || v.kind)}</span></td><td>${e(v.ref || "")}</td><td>${e(v.ip || "")}</td></tr>`).join("")}</tbody></table></div>` : '<div class="ptaEmptyV1">Действий пока нет.</div>'}`;
     panel.scrollIntoView({behavior: "smooth", block: "start"});
   }
   document.addEventListener("click", async ev => {
@@ -59,22 +87,22 @@
         if(act === "blocked" && !confirm("Заблокировать клиента? Он сразу потеряет доступ.")) return;
         await post("admin_set", {id, status: act});
         await load();
-      }catch(err){ say(err.message, true); }
+      }catch(err){ note(pill(err.message, "wait")); }
       return;
     }
     const id = P.open;
     try{
       if(ev.target.id === "ptClose"){ $("#ptCardPanel").hidden = true; P.open = ""; }
-      else if(ev.target.id === "ptSaveNote"){ await post("admin_set", {id, notes: $("#ptNote").value}); say("Заметка сохранена."); }
+      else if(ev.target.id === "ptSaveNote"){ await post("admin_set", {id, notes: $("#ptNote").value}); $("#ptPw").innerHTML = '<p class="formHintV1">Заметка сохранена.</p>'; }
       else if(ev.target.id === "ptReset"){
         if(!confirm("Сбросить пароль? Клиент выйдет со всех устройств.")) return;
         const r = await post("admin_reset", {id});
-        $("#ptPw").innerHTML = `Новый пароль (покажется один раз, передайте клиенту): <b style="font-size:16px;user-select:all">${e(r.password)}</b>`;
+        $("#ptPw").innerHTML = `<div class="ptaPwV1">Новый пароль (показывается один раз — передайте клиенту): <b>${e(r.password)}</b></div>`;
       }else if(ev.target.id === "ptDel"){
         if(!confirm("Удалить клиента и всю его историю? Это нельзя отменить.")) return;
         await post("admin_delete", {id}); $("#ptCardPanel").hidden = true; await load();
       }
-    }catch(err){ say(err.message, true); }
+    }catch(err){ note(pill(err.message, "wait")); }
   });
   window.loadPortalAdmin = load;
 })();
