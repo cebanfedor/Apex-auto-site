@@ -4960,7 +4960,10 @@ async function computeCompsForQ(q){
       }else{ band = gb; src = "guide"; }
     }
     if(!band && hasCond && yearG){
-      const pool = await fetchSoldComps(makeId, modelId);
+      // 30.12.2026 (Федор: «Ориентир ставки» на странице лота появляется и через пару секунд пропадает): когда база отвечала statement timeout,
+      // пул продаж = null, computeComps(null) бросал TypeError → весь расчёт откатывался в «ориентира нет», хотя оценка по ACV (acvBand) не требует пула.
+      // Первый (лёгкий) запрос страницы брался из CDN-кэша и показывал вилку, второй (полный, с ACV/поколением) считался заново и падал — вилка исчезала.
+      const pool = (await fetchSoldComps(makeId, modelId)) || [];
       const g = await resolveGenRange(modelId, yearG, "");
       const cc = (g && g.genFrom) ? computeComps(pool, {modelId:Number(modelId) || 0, year:yearG, odometer:String(q.get("odometer") || "").replace(/[^0-9]/g, ""),
         fuelId:fuelTextToId(fuelText), genFrom:g.genFrom, genTo:g.genTo, cq:String(q.get("cq") || "mid"), coef}) : null;
