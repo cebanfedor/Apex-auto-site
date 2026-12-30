@@ -159,14 +159,20 @@ module.exports = async function(req, res){
     return;
   }
 
+  // 30.12.2026 (Search Console: 274 тыс. непроиндексированных, «Дубликат / Google выбрал другой canonical» 11,5 тыс., «Вариант с canonical» 89 тыс.):
+  // /auctions/<слаг> и /vin/<VIN> отдают ТУ ЖЕ страницу машины, и обе были canonical на себя — Google видел два адреса одного контента.
+  // Теперь у машины с валидным VIN единственный индексируемый адрес — /vin/<VIN> (он же в sitemap); адрес со слагом ссылается на него canonical-ом.
+  const vinCanon = (!vinMode && lot && /^[A-HJ-NPR-Z0-9]{17}$/i.test(String(lot.vin || ""))) ? String(lot.vin).toUpperCase() : "";
+  const canonBase = vinCanon ? `https://apexauto.md/vin/${vinCanon}` : baseUrl;
+  const canonUrl = lang === "ru" ? canonBase : `${canonBase}?lang=${lang}`;
   html = html
     .replace(/<title>[^<]*<\/title>/, `<title>${escapeHtml(ogTitle)}</title>`)
     .replace(/<html lang="[a-z-]*"/, `<html lang="${lang}"`).replace(/<meta property="og:locale"[^>]*>/, `<meta property="og:locale" content="${({ro:"ro_RO",en:"en_US"})[lang]||"ru_RU"}">`)
-    .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${escapeAttr(ogUrl)}">\n  <link rel="alternate" hreflang="ru" href="${escapeAttr(baseUrl)}">\n  <link rel="alternate" hreflang="ro" href="${escapeAttr(baseUrl)}?lang=ro">\n  <link rel="alternate" hreflang="en" href="${escapeAttr(baseUrl)}?lang=en">\n  <link rel="alternate" hreflang="x-default" href="${escapeAttr(baseUrl)}">`)
+    .replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${escapeAttr(canonUrl)}">\n  <link rel="alternate" hreflang="ru" href="${escapeAttr(canonBase)}">\n  <link rel="alternate" hreflang="ro" href="${escapeAttr(canonBase)}?lang=ro">\n  <link rel="alternate" hreflang="en" href="${escapeAttr(canonBase)}?lang=en">\n  <link rel="alternate" hreflang="x-default" href="${escapeAttr(canonBase)}">`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${escapeAttr(ogDesc)}">`)
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${escapeAttr(ogTitle)}">`)
     .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${escapeAttr(ogDesc)}">`)
-    .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${escapeAttr(ogUrl)}">`)
+    .replace(/<meta property="og:url"[^>]*>/, `<meta property="og:url" content="${escapeAttr(canonUrl)}">`)
     .replace(/<meta property="og:image"[^>]*>/, `<meta property="og:image" content="${escapeAttr(ogImage)}">${ogHasCard ? `\n  <meta property="og:image:width" content="1200">\n  <meta property="og:image:height" content="630">\n  <meta property="og:image:type" content="image/jpeg">\n  <meta property="og:image:alt" content="${escapeAttr(ogTitle)}">` : ""}`)
     .replace(/<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${escapeAttr(ogTitle)}">`)
     .replace(/<meta name="twitter:description"[^>]*>/, `<meta name="twitter:description" content="${escapeAttr(ogDesc)}">`)
@@ -192,7 +198,7 @@ module.exports = async function(req, res){
     html = html.replace("</head>", `<script type="application/json" id="ssrLotV1">${json}</script>\n</head>`);
     // JSON-LD Car+Offer для страницы лота (SEO/AEO): факты авто для поисковиков и LLM.
     try{
-      const ld = JSON.stringify(lotJsonLd(lot, {url:ogUrl, lang, description:ogDesc})).replace(/</g, "\\u003c");
+      const ld = JSON.stringify(lotJsonLd(lot, {url:canonUrl, lang, description:ogDesc})).replace(/</g, "\\u003c");
       html = html.replace("</head>", `<script type="application/ld+json">${ld}</script>\n</head>`);
     }catch(e){ /* schema — не критично, страница всё равно отдаётся */ }
     // Факт-текст в САМ HTML (не только meta/JSON-LD) — для не-JS краулеров (большинство AEO-ботов).
