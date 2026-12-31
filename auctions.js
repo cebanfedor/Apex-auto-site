@@ -641,6 +641,14 @@ function alertable(lot){
     document.querySelectorAll("[data-range]").forEach(r => { if(r._applyNums) r._applyNums(); else if(r._refresh) r._refresh(); });
   }
 
+  // 31.12.2026 (Федор: «можно написать просто Продан на Timed»): проданный лот Timed подписываем так, а не «Минимальный резерв · Timed».
+  function saleStatusText(lot){
+    try{
+      const st = lotSaleState(lot);
+      if(lot.timed && st.isSold && !st.onApproval && !/buy\s*now/i.test(String(lot.saleStatus || ""))) return "Продан на Timed";
+    }catch(_){}
+    return lot.saleStatus;
+  }
   function saleClass(value){
     const text = String(value || "").toLowerCase();
     if(text.includes("без")) return "noReserve";
@@ -1986,7 +1994,7 @@ function alertable(lot){
             })()}
           </div>
           <div class="dbForecastV1 dbForecastInPriceV1" data-forecast="${escapeHtml(lot.id)}"${forecastPending(lot) ? ' data-pending="1"><span class="dbForecastSkelV1"></span>' : " hidden>"}</div>
-          ${(() => { const t = Number(lot.sellerReserve) > 0 && !isSold ? (lot.timed ? "Timed аукцион" : "") : lot.saleStatus; return t ? `<div class="dbSale ${saleClass(t)}">${escapeHtml(t)}</div>` : ""; })()}
+          ${(() => { const t = Number(lot.sellerReserve) > 0 && !isSold ? (lot.timed ? "Timed аукцион" : "") : saleStatusText(lot); return t ? `<div class="dbSale ${saleClass(t)}">${escapeHtml(t)}</div>` : ""; })()}
           ${Number(lot.sellerReserve) > 0 && !isSold ? `<div class="dbReserveV1">${L("Резерв продавца")}: <b>${findCanadaLocation(lot) ? moneyCad(lot.sellerReserve) : money(lot.sellerReserve)}</b></div>` : ""}
         </div>
       </aside>
@@ -5661,7 +5669,7 @@ function alertable(lot){
               ${dPlain("Номер лота", `${copyChip(lot.lot, "Скопировать номер лота", "dCopyValV1", "")} ${aucLinkBadge(lot)}`)}
               ${Number(lot.sellerReserve) > 0 ? dPlain("Резерв продавца", `<b>${money(lot.sellerReserve)}</b>${lot.sellerReserveAt ? ` <i class="dReserveAtV1">${L("от")} ${escapeHtml(shortDate(lot.sellerReserveAt))}</i>` : ""}`) : ""}
               ${lot.timed && Number(lot.timedStartBid) > 0 ? dPlain("Стартовая цена", `<b>${findCanadaLocation(lot) ? moneyCad(lot.timedStartBid) : money(lot.timedStartBid)}</b>`) : ""}
-              ${lot.saleStatus ? dPlain("Статус продажи", escapeHtml(lot.timed && Number(lot.sellerReserve) > 0 ? "Timed аукцион" : lot.saleStatus)) : ""}
+              ${lot.saleStatus ? dPlain("Статус продажи", escapeHtml(saleStatusText(lot) === "Продан на Timed" ? L("Продан на Timed") : (lot.timed && Number(lot.sellerReserve) > 0 ? "Timed аукцион" : lot.saleStatus))) : ""}
               ${lot.seller ? dPlain("Тип продавца", sellerTypeLabel) : ""}
               ${dPlain("Продавец", escapeHtml(sellerName))}
               ${(() => {
