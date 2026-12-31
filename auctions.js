@@ -3748,7 +3748,7 @@ function alertable(lot){
         ${liveEnded ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L("Торги по этому лоту уже прошли — результат уточняем у аукциона. Ставка выше может быть не итоговой.")}</span></div>` : ""}
         ${timedEnded ? `<div class="calcTimedEndedV1">${dbIco("clock")}<span>${L(reserveMet ? "Timed-торги завершены — ставка превысила резерв, уточняем финал у аукциона." : "Timed-торги завершены — уточняем результат у аукциона.")}</span></div>` : ""}
         ${!noGuide ? `<div id="lotMarketLineV1" class="lotMarketLineV1" hidden></div>` : ""}
-        ${!noGuide && !liveEnded ? `<div id="bidPlanV1" class="bidPlanV1" hidden></div>` : ""}
+        <!-- 31.12.2026 (Федор): блок «Сколько ставить» (#bidPlanV1) убран с страницы лота; bidPlanRender без контейнера выходит сразу -->
         ${isLive ? `<p class="calcLiveNoteV1">${L("Аукцион идёт в прямом эфире — ставка растёт в реальном времени. Актуальную цену уточните у нас.")}</p>` : ""}
       </div>`}
       ${!isSold ? `<div id="lotQueueV1" class="lotQueueV1" hidden></div>` : ""}
