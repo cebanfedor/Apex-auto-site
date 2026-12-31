@@ -2166,7 +2166,11 @@ async function attachVinHistory(lot){
         const cur = String(pd).slice(0, 10) === curDay;
         const bnRound = /sold/.test(pst) && !/not/.test(pst) && new Date(pd).getUTCSeconds() !== 0 && safeNumber(l?.buy_now) > 0 && pb > 0 && Math.abs(pb - safeNumber(l?.buy_now)) <= safeNumber(l?.buy_now) * 0.01;
         // 17.12.2026: лот продан на Timed — промежуточные раунды ЭТОГО ЖЕ лота (15.12 $15 900 → закрытие 17.12 $16 900) не история, а ход этих же торгов.
-        const interimTimed = !!lot.soldOnTimed && lotNo === String(lot.lot || "") && Math.abs(Date.parse(pd) - Date.parse(lot.auctionDate || "")) < 14 * 864e5;
+        // 31.12.2026 (Федор, IAAI 46698486 BMW X3, логика как у DreamBid): у лота назначен ОБЫЧНЫЙ онлайн-аукцион (04.01), но за несколько дней машину ставят на Timed;
+        // если на Timed перебит резерв — продажа там, онлайна уже не будет. Поэтому и проданный по статусу Timed-лот (statusId 6, lot.timed), а не только
+        // «наш» вывод soldOnTimed: ставки того же лота в окне до закрытия — ход ЭТИХ ЖЕ торгов, не отдельные «продан $25 500» / «не продан $25 500».
+        const soldTimedLot = !!lot.soldOnTimed || (lot.timed === true && Number(lot.statusId) === 6 && Number(lot.finalBid) > 0 && Date.parse(lot.auctionDate || "") < Date.now());
+        const interimTimed = soldTimedLot && lotNo === String(lot.lot || "") && Math.abs(Date.parse(pd) - Date.parse(lot.auctionDate || "")) < 14 * 864e5;
         entries.push({bid:pb, buyNow:0, date:new Date(pd).toISOString(), status:pst, lot:lotNo, auction:dom, current:cur || interimTimed, timed:bnRound ? false : ptimed, ...(bnRound ? {bn:true} : {})});
       }
     }
