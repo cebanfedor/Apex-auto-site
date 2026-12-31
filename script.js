@@ -102,23 +102,10 @@ function syncEvEngine(){
 }
 
 function initCustomsRules(){
-  const row = $("customsRulesRow");
-  if(!row || !window.ApexCalc) return;
-  const paint = () => {
-    const cur = ApexCalc.getCustomsRules();
-    row.querySelectorAll("[data-rules]").forEach(b => { const on = b.dataset.rules === cur; b.classList.toggle("isOnV1", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
-    document.querySelectorAll("#customsRulesNote [data-rules-note]").forEach(n => { n.hidden = n.dataset.rulesNote !== cur; });
-  };
-  try{ const st = localStorage.getItem("apexCustomsRulesV1"); if(st === "2026" || st === "2027") ApexCalc.setCustomsRules(st); }catch(_){}
-  paint();
-  row.addEventListener("click", e => {
-    const b = e.target.closest("[data-rules]"); if(!b) return;
-    ApexCalc.setCustomsRules(b.dataset.rules);
-    try{ localStorage.setItem("apexCustomsRulesV1", b.dataset.rules); }catch(_){}
-    paint();
-    markCalcTouchedV1();
-    calculate();
-  });
+  // С 01.01.2027 растаможка считается только по правилам 2027 (переключателя 2026/2027 больше нет, Федор 01.01.2027).
+  // Старый выбор «2026» из localStorage посетителей не должен возвращать прежние правила — стираем.
+  try{ localStorage.removeItem("apexCustomsRulesV1"); }catch(_){}
+  if(window.ApexCalc && ApexCalc.setCustomsRules) ApexCalc.setCustomsRules("2027");
 }
 
 function closeGlassSelects(except){
@@ -1521,7 +1508,7 @@ document.addEventListener("DOMContentLoaded",()=>{
   // Prevent mouse wheel from changing number inputs while they're focused
   $("calcForm").addEventListener("wheel",()=>{if(document.activeElement?.type==="number")document.activeElement.blur();},{passive:true});
   ["location","vehicleType","fuel","lotPrice","engineLiters","evMass","year","insurance","exportDocs","paymentFee","offsite","usdMdl","eurMdl","marketMin","marketMax","repairMin","repairMax","targetSavings"].forEach(id=>{if($(id)){$(id).addEventListener("input",()=>{if(id==="fuel")updateHybridGuard();markCalcTouchedV1();calculate()});$(id).addEventListener("change",()=>{if(id==="fuel")updateHybridGuard();markCalcTouchedV1();calculate()})}});
-  // Кнопка «Таможня по правилам 2026 / 2027» (общий выбор для главной и страницы лота — localStorage apexCustomsRulesV1)
+  // Растаможка — только по правилам 2027 (переключатель убран 01.01.2027)
   initCustomsRules();
   document.querySelectorAll("[data-fuel-choice]").forEach(button=>button.addEventListener("click",()=>{if($("fuel")){$("fuel").value=button.dataset.fuelChoice;refreshGlassSelect($("fuel"))}updateHybridGuard();markCalcTouchedV1();calculate()}));
   if($("auction"))$("auction").addEventListener("change",()=>{if(calcMode==="canada"){initCanadaLocations();}else{initLocations();}calculate();});
