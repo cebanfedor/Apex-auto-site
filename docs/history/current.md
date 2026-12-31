@@ -542,3 +542,8 @@ CLAUDE.md весил ~1 МБ и съедал ≈250k токенов контек
 - Не сделано (предложено Федору): keyset-пагинация вместо offset (≈3,5× меньше чтения), удаление дублей индексов (`idx_lots_sale_act_only`=`idx_lots_sale_act`, `idx_lots_timed_expr`=`idx_lots_timed_act`, `idx_lots_ssk_expr`=`idx_lots_salekey_act`, ~265 МБ, плюс неиспользуемый `idx_lots_vtype_live`), vacuum (dead 182k).
 ## История продаж: «две разные цены продажи» (31.12.2026, Федор, IAAI 46698486 BMW X3)
 Фид по VIN отдаёт один лот с двумя раундами Timed: 29.12 23:15 — ставка $25 500, 31.12 02:04 — закрытие $25 750 (резерв продавца $21 000). Блок «Продано» показывал $25 750 (верно), а в «Истории продаж» строка «Timed · продан $25 500»: `foldSameLotSale` (auctions.js) с допуском 1% принимал промежуточную ставку за «ту же цену» и красил её в «продан». Допуск сужен до `max($1; 0,1%)` — теперь промежуточный раунд с меньшей ставкой остаётся «не продан» (как и задумано в правке Macan 28.12), а «продан» получает только раунд на цене итоговой продажи.
+
+
+## Удалены дубли индексов api_lots (31.12.2026, Федор: «делай 2»)
+- `DROP INDEX CONCURRENTLY` через Supabase MCP, по одному: `idx_lots_sale_act_only` (дубль `idx_lots_sale_act`), `idx_lots_timed_expr` (дубль `idx_lots_timed_act`), `idx_lots_ssk_expr` (дубль `idx_lots_salekey_act`), `idx_lots_vtype_live` (0 обращений). Индексы 4605 → 4302 МБ, 42 индекса. Оригиналы пар на месте и валидны; каталог/facets/live-лист после — 200, 1,1–1,7 с.
+- Откат при необходимости — пересоздать по определениям: sale_act = `(sale_date, id) WHERE archived=false`; timed_act = `((payload->>'timed')) WHERE archived=false`; salekey_act = `((payload->>'saleStatusKey')) WHERE archived=false`; vtype_live = `(vehicle_type_id, sale_date) WHERE archived=false`.
