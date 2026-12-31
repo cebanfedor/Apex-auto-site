@@ -27,6 +27,8 @@ test("суммы в таблице = calc.customsMdl (бензин 2.0 л, 2020 
 test("ставки 2026 и 2027 сверены с независимым источником (rapidasig.md, 25.12.2026)", () => {
   // пример источника: бензин 1 600 см³, 10 лет → 31,26 лей/см³ (2026) и 34,39 (2027) = 50 016 и 55 024 лей акциза
   const e = (rules, year) => Math.round(calc.customsMdl(0, 0, {vehicleType:"sedan", fuel:"gasoline", engineLiters:1.6, year, rules}).baseExcise);
-  assert.strictEqual(e("2026", 2016), 50016);
-  assert.strictEqual(e("2027", 2017), 55024);
+  // возраст считается от текущего года → «10 лет» = (текущий год − 10); с 01.01.2027 тест был привязан к 2026 и падал
+  const y10 = new Date().getFullYear() - 10;
+  assert.strictEqual(e("2026", y10), 50016);
+  assert.strictEqual(e("2027", y10), 55024);
 });

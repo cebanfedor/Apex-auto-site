@@ -8012,13 +8012,53 @@ const handlerInner = async function handler(request, response){
     try{ body = await readBody(request); }catch(e){ sendJson(response, 400, {ok:false, error:"bad body"}); return; }
     const items = Array.isArray(body?.items) ? body.items.slice(0, 40) : [];
     const out = {};
+    // 01.01.2027 (аудит скорости каталога): compsbatch отвечал 7–8 с — каждая холодная инстанция Vercel заново читала
+    // пул продаж из базы (самый тяжёлый запрос к api_lots). Оценка лота меняется медленно, поэтому результат кэшируем
+    // по «отпечатку» полей лота (id в него не входит — одинаковые машины делят запись): память инстанса 30 мин +
+    // общий api_cache 2 ч (одним пакетным чтением по первичному ключу). Правки таблицы Федора доезжают за ≤2 ч.
+    const crypto = require("crypto");
+    const keyOf = it => {
+      const o = {}; Object.keys(it).sort().forEach(k => { if(k !== "id") o[k] = it[k]; });
+      return "cmpb1:" + crypto.createHash("sha1").update(JSON.stringify(o)).digest("hex").slice(0, 24);
+    };
+    const keyById = new Map();
+    const dbHit = new Map();
+    const need = [];
+    for(const it of items){
+      const id = String(it?.id || "").slice(0, 80);
+      if(!id || typeof it !== "object") continue;
+      const k = keyOf(it);
+      keyById.set(id, k);
+      const mem = getCached(k);
+      if(mem !== null && mem !== undefined){ dbHit.set(k, mem); continue; }
+      need.push(k);
+    }
+    if(need.length){
+      const uniq = [...new Set(need)];
+      try{
+        const rows = await Promise.race([
+          sbGuard(supabase.list("api_cache", {cache_key:`in.(${uniq.join(",")})`, expires_at:`gt.${new Date().toISOString()}`, select:"cache_key,data", limit:uniq.length})),
+          new Promise(resolve => setTimeout(() => resolve(null), 1500))
+        ]);
+        for(const r of (rows || [])){ if(r && r.data){ dbHit.set(r.cache_key, r.data); setCached(r.cache_key, r.data, 30 * 60e3); } }
+      }catch(_){ /* общий кэш недоступен — считаем сами */ }
+    }
+    const toStore = new Map();
     await Promise.all(items.map(async it => {
       const id = String(it?.id || "").slice(0, 80);
       if(!id || typeof it !== "object") return;
+      const ckey = keyById.get(id);
+      if(dbHit.has(ckey)){ const h = dbHit.get(ckey); if(h && h.c) out[id] = h.c; return; }
       const q = {get:k => (it[k] != null ? String(it[k]) : null)};
       try{
         const comps = await computeCompsForQ(q);
-        if(comps){ out[id] = comps; return; }
+        if(comps){
+          out[id] = comps;
+          // В общий кэш — только оценки, опирающиеся на таблицу Федора / реальные продажи; «голая» ACV-оценка (пул не прочитался
+          // из-за таймаута базы) в общий кэш не идёт, чтобы деградированный ответ не жил 2 часа у всех.
+          if(comps.guide || Number(comps.count) > 0) toStore.set(ckey, {c:comps});
+          return;
+        }
         // Ни строки в таблице Федора, ни похожих продаж — фолбэк на агрегат /statistics
         // (то же самое, что клиент раньше добирал вторым запросом через statsRowsFor).
         const makeId = String(it.manufacturer_id || it.make_id || "").replace(/[^0-9]/g, "");
@@ -8028,10 +8068,25 @@ const handlerInner = async function handler(request, response){
           const yearQ = Number(String(it.year || "").replace(/[^0-9]/g, "")) || 0;
           const engineId = it.engine_id != null ? Number(it.engine_id) : 0;
           const f = statsForecast(rows, yearQ, engineId, 0) || statsForecast(rows, yearQ, engineId, 1);
-          if(f) out[id] = {guide:false, src:"stats", p25:f.lo, p75:f.hi, median:Math.round((f.lo + f.hi) / 2), trueMedian:Math.round((f.lo + f.hi) / 2), count:0, match:{}};
+          if(f){
+            out[id] = {guide:false, src:"stats", p25:f.lo, p75:f.hi, median:Math.round((f.lo + f.hi) / 2), trueMedian:Math.round((f.lo + f.hi) / 2), count:0, match:{}};
+            toStore.set(ckey, {c:out[id]});
+          }
         }
       }catch(e){ /* этот лот без оценки — остальные батча не страдают */ }
     }));
+    // Сохраняем посчитанное: память инстанса сразу, общий кэш — одним пакетным upsert (best-effort, не задерживает ответ дольше 1.5 с).
+    if(toStore.size){
+      const exp = new Date(Date.now() + 2 * 3600e3).toISOString();
+      const rowsToSave = [];
+      for(const [k, v] of toStore){ setCached(k, v, 30 * 60e3); rowsToSave.push({cache_key:k, data:v, expires_at:exp}); }
+      try{
+        await Promise.race([
+          sbGuard(supabase.upsert("api_cache", rowsToSave, "cache_key")),
+          new Promise(resolve => setTimeout(resolve, 1500))
+        ]);
+      }catch(_){}
+    }
     sendJson(response, 200, {ok:true, items:out}, {"cache-control":"no-store"});
     return;
   }

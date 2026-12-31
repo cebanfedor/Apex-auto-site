@@ -1,0 +1,20 @@
+# Дымовая проверка прода раз в 30 минут (см. scripts/smoke.sh): главная, каталог, лот-страницы,
+# статика и API каталога/фасетов. Если что-то не отвечает два раза подряд — запуск падает,
+# и GitHub присылает письмо о провале workflow владельцу репозитория.
+# Секретов не требует: проверяются только публичные адреса. Запросы идут последовательно.
+name: Smoke check
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/smoke.sh
+      - name: Smoke
+        run: bash scripts/smoke.sh https://apexauto.md
