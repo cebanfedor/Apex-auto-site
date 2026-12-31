@@ -4537,6 +4537,9 @@ async function fetchSoldCompsFromDb(makeId, modelId, opts = {}){
   return clean.length ? clean : null;
 }
 async function fetchSoldComps(makeId, modelId, opts = {}){
+  // 31.12.2026: make_id=0/model_id=0 — «не распознано», в базе это ~750 тыс. проданных лотов РАЗНЫХ машин (и ещё ~118 тыс. с NULL). Пул из них
+  // не имеет смысла как «похожие продажи», а читает до 6000 строк с диска постранично (offset до 5000 → ~1,5 с на страницу, ~21 тыс. строк на пул).
+  if(!(Number(makeId) > 0) || !(Number(modelId) > 0)) return null;
   const ck = `${makeId}:${modelId}` + (opts.yearFrom ? `:${opts.yearFrom}-${opts.yearTo || ""}` : "");
   const cc = soldPoolCache.get(ck);
   if(cc){
