@@ -1772,7 +1772,10 @@ function alertable(lot){
       if(!h.lot || String(h.lot) !== String(lot.lot)) return h;
       if(h.auction && String(h.auction).toLowerCase() !== String(lot.auction || "").toLowerCase()) return h;
       const b = Number(h.bid) || 0;
-      return (b > 0 && Math.abs(b - fin) <= fin * 0.01) ? {...h, status:"sold", foldedSale:true} : h;
+      // 31.12.2026 (Федор, IAAI 46698486 BMW X3: «две разные цены продажи» — $25 750 в блоке продажи и «Timed · продан $25 500» в истории):
+      // допуск был 1% → промежуточная ставка $25 500 (за 2 суток до закрытия) считалась «той же ценой» и превращалась в вторую продажу.
+      // Тот же раунд — это ТА ЖЕ ставка (до $1 / 0,1%); любая меньшая остаётся «не продан» (промежуточная ставка Timed).
+      return (b > 0 && Math.abs(b - fin) <= Math.max(1, fin * 0.001)) ? {...h, status:"sold", foldedSale:true} : h;
     });
   }
   const HIST_VISIBLE = 3;   // сколько записей истории цены показываем сразу, остальное — по кнопке «Показать все» (Федор 28.09.2026: короче список, кнопка сворачивает обратно)
