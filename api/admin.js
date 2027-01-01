@@ -4,7 +4,11 @@ const {
   clearSessionCookie,
   isAuthenticated,
   requireAdmin,
-  verifyPassword
+  verifyPassword,
+  createManagerCookie,
+  clearManagerCookie,
+  roleOf,
+  verifyManagerPassword
 } = require("../server/auth");
 const supabase = require("../server/supabase");
 
@@ -51,12 +55,14 @@ async function login(request, response){
 
   try{
     const body = await readBody(request);
-    if(!verifyPassword(body.password)){
+    const admin = verifyPassword(body.password);
+    if(!admin && !verifyManagerPassword(body.password)){
       await new Promise(r => setTimeout(r, 1500));
       sendJson(response, 401, {ok:false,error:"Неверный пароль"});
       return;
     }
-    response.setHeader("set-cookie", createSessionCookie());
+    // одна роль за раз: чужая cookie гасится
+    response.setHeader("set-cookie", admin ? [createSessionCookie(), clearManagerCookie()] : [createManagerCookie(), clearSessionCookie()]);
     sendJson(response, 200, {ok:true});
   }catch(error){
     sendJson(response, 400, {ok:false,error:"Bad request"});
@@ -68,7 +74,7 @@ function logout(request, response){
     methodNotAllowed(response, ["POST"]);
     return;
   }
-  response.setHeader("set-cookie", clearSessionCookie());
+  response.setHeader("set-cookie", [clearSessionCookie(), clearManagerCookie()]);
   sendJson(response, 200, {ok:true});
 }
 
@@ -77,7 +83,8 @@ function me(request, response){
     methodNotAllowed(response, ["GET"]);
     return;
   }
-  sendJson(response, 200, {ok:true,authenticated:isAuthenticated(request)});
+  const role = roleOf(request);
+  sendJson(response, 200, {ok:true, authenticated: !!role, role});
 }
 
 async function dashboard(request, response){

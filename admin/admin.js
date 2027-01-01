@@ -1207,7 +1207,11 @@ function bindFilters(){
 async function checkAuth(){
   const data = await api("/api/admin?action=me");
   setAuthScreen(data.authenticated);
-  try{ if(data.authenticated) localStorage.setItem("apexAdminV1", "1"); else localStorage.removeItem("apexAdminV1"); }catch(_){}
+  // менеджеру — только «Машины и оплаты» (сервер и так не отдаст остальное)
+  state.role = data.role || null;
+  document.body.classList.toggle("isManager", state.role === "manager");
+  if(state.role === "manager") $('.tabs [data-view="ledger"]').click();
+  try{ if(data.role === "admin") localStorage.setItem("apexAdminV1", "1"); else localStorage.removeItem("apexAdminV1"); }catch(_){}
   if(data.authenticated){
     try{
       await refresh();

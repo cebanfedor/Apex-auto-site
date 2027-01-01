@@ -31,10 +31,11 @@
   ];
   const SUMS = ["_due_lot","_due_ship","bid","auction_fee","lot_price","extra_pay","sea","land","insurance","commission","discount","_price","price_old","cost_usa","cost_eur","cost_extra","cost_sea_client","cost_land_client","_costs","_margin"];
   const PAGE = 100;
-  const S = {rows: [], q: "", stage: "", cost: false, warn: false, debtors: false, open: {new: true, active: true, archive: false}, limit: {new: PAGE, active: PAGE, archive: PAGE}};
+  const S = {rows: [], role: "manager", sel: new Set(), q: "", stage: "", cost: false, warn: false, debtors: false, open: {new: true, active: true, archive: false}, limit: {new: PAGE, active: PAGE, archive: PAGE}};
 
   const n = v => (v === null || v === undefined || v === "") ? 0 : Number(v) || 0;
   const filled = v => v !== null && v !== undefined && v !== "";
+  const isAdmin = () => S.role === "admin";
   // Формулы Monday
   const CALC = {
     _price: r => LedgerPay.clientPrice(r),
@@ -71,14 +72,15 @@
     if(type === "due") return `<td class="lgNum lgDue ${LedgerPay.urgency(r, k === "_due_lot" ? "lot" : "ship", isoToday())}" data-pay="1" title="Платежи">${v === null || v === undefined ? "" : v === 0 ? "✓" : money(v)}</td>`;
     if(type === "num" || type === "calc") return `<td${type === "num" ? ` data-k="${k}"` : ""} class="lgNum${type === "calc" ? " lgCalc" : ""}${k === "_margin" && v < 0 ? " lgNeg" : ""}">${money(v)}</td>`;
     if(type === "date") return `<td data-k="${k}">${dateRu(v)}</td>`;
-    return `<td data-k="${k}" title="${e(v || "")}">${e(v || "")}</td>`;
+    const card = k === "client" && v ? '<button type="button" class="lgCard" title="Все машины клиента">👤</button>' : "";
+    return `<td data-k="${k}" title="${e(v || "")}">${card}${e(v || "")}</td>`;
   }
   const isoToday = () => new Date().toLocaleDateString("en-CA");
   function rowHtml(r){
     const w = warning(r);
     const owes = [LedgerPay.urgency(r, "lot", isoToday()), LedgerPay.urgency(r, "ship", isoToday())];
     const mark = owes.includes("red") ? "red" : owes.includes("orange") ? "orange" : "";
-    return `<tr data-id="${r.id}"${w ? ' class="lgWarn"' : ""}><th data-k="title"${mark ? ` class="lgMark ${mark}"` : ""} title="${e(r.title)}">${w ? `<i title="${e(w)}">!</i>` : ""}<span>${e(r.title)}</span><button type="button" class="lgDel" title="Удалить строку">×</button></th>${cols().map(c => cell(r, c)).join("")}</tr>`;
+    return `<tr data-id="${r.id}"${w ? ' class="lgWarn"' : ""}><th data-k="title"${mark ? ` class="lgMark ${mark}"` : ""} title="${e(r.title)}"><input type="checkbox" class="lgSel" aria-label="Выбрать"${S.sel.has(r.id) ? " checked" : ""}>${w ? `<i title="${e(w)}">!</i>` : ""}<span>${e(r.title)}</span><button type="button" class="lgDel" title="В корзину">×</button></th>${cols().map(c => cell(r, c)).join("")}</tr>`;
   }
   function sumRow(rows){
     return `<tr class="lgSum"><th>Итого: ${rows.length}</th>${cols().map(([k]) => {
@@ -98,7 +100,8 @@
     const owing = S.rows.filter(r => LedgerPay.debt(r) > 0);
     $("#lgDebtBtn").textContent = `Должники: ${owing.length} · $${money(Math.round(owing.reduce((a, r) => a + LedgerPay.debt(r), 0)))}`;
     $("#lgDebtBtn").classList.toggle("on", S.debtors);
-    $("#lgOldBtn").hidden = !S.debtors || !owing.length;
+    $("#lgOldBtn").hidden = !isAdmin() || !S.debtors || !owing.length;
+    paintBulk();
     box.innerHTML = GROUPS.map(([g, name, color]) => {
       const list = rows.filter(r => (r.grp || "archive") === g);
       const open = searching ? list.length > 0 : S.open[g];
@@ -106,7 +109,7 @@
       return `<section class="lgGroup" data-g="${g}" style="--lg:${color}">
         <header><button type="button" class="lgToggle">${open ? "▾" : "▸"} ${name}</button><span>${list.length}</span><button type="button" class="lgAdd">+ Машина</button></header>
         ${open ? `<div class="lgScroll"><table style="width:${width}px"><colgroup><col style="width:260px">${cols().map(c => `<col style="width:${c[3]}px">`).join("")}</colgroup>
-          <thead><tr><th>Название</th>${cols().map(c => `<td>${c[1]}</td>`).join("")}</tr></thead>
+          <thead><tr><th><input type="checkbox" class="lgSelAll" aria-label="Выбрать все в группе"> Название</th>${cols().map(c => `<td>${c[1]}</td>`).join("")}</tr></thead>
           <tbody>${shown.map(rowHtml).join("")}${sumRow(list)}</tbody></table></div>
           ${list.length > shown.length ? `<button type="button" class="lgMore ghost">Показать ещё (${list.length - shown.length})</button>` : ""}` : ""}
       </section>`;
@@ -337,13 +340,13 @@
       const total = part === "lot" ? LedgerPay.lotTotal(r) : LedgerPay.clientPrice(r), d = LedgerPay.due(r, part);
       const state = d === null ? "сумма не заполнена" : d > 0 ? `<b class="lgOwes">долг $${money(d)}</b>` : d < 0 ? `переплата $${money(-d)}` : "долга нет ✓";
       return `<div><span>${LedgerPay.PARTS[part]}</span><small>${part === "lot" && Number(r.extra_pay) ? "лот + перевод" : "цена"} $${money(total) || "—"} · внесено $${money(LedgerPay.paidUsd(r, part)) || 0}</small>${state}
-        ${d > 0 ? `<button type="button" data-settle="${part}">Закрыть без записи суммы</button>` : ""}</div>`;
+        ${d > 0 && isAdmin() ? `<button type="button" data-settle="${part}">Закрыть без записи суммы</button>` : ""}</div>`;
     }).join("");
   }
   function payList(){
     const list = payRow().payments || [];
     if(!list.length) return '<p class="formHintV1">Платежей пока нет.</p>';
-    return `<table>${list.map(p => `<tr><td>${dateRu(p.at)}</td><td>${LedgerPay.PARTS[p.part]}</td><td class="lgNum">${p.settled ? "закрыто" : money(p.amount) + " " + p.cur}</td><td>${p.settled ? "" : LedgerPay.METHODS[p.method] + (p.cur === "MDL" ? ` · курс ${p.rate} = $${money(p.usd)}` : "")}</td><td>${e(p.note || "")}</td><td><button type="button" data-unpay="${p.id}" title="Удалить платёж">×</button></td></tr>`).join("")}</table>`;
+    return `<table>${list.map(p => `<tr><td>${dateRu(p.at)}</td><td>${LedgerPay.PARTS[p.part]}</td><td class="lgNum">${p.settled ? "закрыто" : money(p.amount) + " " + p.cur}</td><td>${p.settled ? "" : LedgerPay.METHODS[p.method] + (p.cur === "MDL" ? ` · курс ${p.rate} = $${money(p.usd)}` : "")}</td><td>${e(p.note || "")}</td><td>${isAdmin() ? `<button type="button" data-unpay="${p.id}" title="Удалить платёж">×</button>` : ""}</td></tr>`).join("")}</table>`;
   }
   // Валюта и способ — только те, что разрешены для этого плательщика
   function payOptions(){
@@ -409,7 +412,7 @@
   function bindPay(){
     $("#lgOldBtn").addEventListener("click", closeOld);
     const f = $("#lgPayForm");
-    $("#lgDebtBtn").addEventListener("click", () => { S.debtors = !S.debtors; render(); });
+    $("#lgDebtBtn").addEventListener("click", () => { S.debtors = !S.debtors; S.sel.clear(); render(); });
     $("#lgPayClose").addEventListener("click", () => $("#lgPayDlg").close());
     f.addEventListener("change", payOptions);
     f.addEventListener("submit", async ev => {
@@ -453,17 +456,84 @@
     });
   }
 
+  // ── Массовые действия ──
+  function paintBulk(){
+    const box = $("#lgBulk");
+    box.hidden = !S.sel.size;
+    $("#lgBulkCount").textContent = `Выбрано: ${S.sel.size}`;
+    $("#lgBulkSettle").hidden = !isAdmin();
+  }
+  async function bulk(op, extra){
+    const picked = S.rows.filter(r => S.sel.has(r.id));
+    if(!picked.length) return;
+    const owe = picked.filter(r => LedgerPay.debt(r) > 0), sum = money(Math.round(owe.reduce((a, r) => a + LedgerPay.debt(r), 0)));
+    const text = op === "trash" ? `Убрать в корзину машин: ${picked.length}?`
+      : op === "settle" ? `Отметить «долгов нет» у ${owe.length} машин на $${sum}? Суммы платежей не записываются.`
+      : `Поставить стадию «${extra.stage}» у ${picked.length} машин?` + (extra.stage === "Закрыта" && owe.length ? `\n\nЗа ${owe.length} из них долг $${sum} — он останется в должниках. Если денег ждать не нужно, сначала нажмите «Долгов нет».` : "");
+    if(!confirm(text)) return;
+    try{
+      const r = await api("/api/ledger", {method: "POST", body: {action: "bulk", op, ids: picked.map(x => x.id), ...extra}});
+      await load();
+      showNotice(`Готово: изменено машин — ${r.changed}`, true);
+    }catch(err){ showNotice(err.message); }
+  }
+  // ── Корзина ──
+  async function openTrash(){
+    const box = $("#lgTrashBody");
+    box.textContent = "Загружаю…";
+    if(!$("#lgTrashDlg").open) $("#lgTrashDlg").showModal();
+    try{
+      const {items} = await api("/api/ledger?trash=1");
+      box.innerHTML = items.length ? `<table>${items.map(r => `<tr data-id="${r.id}"><td>${e(r.title)}<small>${e([r.client, r.vin].filter(Boolean).join(" · "))}</small></td><td><button type="button" data-t="restore">Вернуть</button>${isAdmin() ? ' <button type="button" data-t="forever">Удалить навсегда</button>' : ""}</td></tr>`).join("")}</table>` : '<p class="formHintV1">Корзина пуста.</p>';
+    }catch(err){ box.textContent = err.message; }
+  }
+  // ── Карточка клиента ──
+  function openCard(name){
+    const key = LedgerPay.nameKey(name), cars = S.rows.filter(r => LedgerPay.nameKey(r.client) === key);
+    const uniq = k => [...new Set(cars.map(r => r[k]).filter(Boolean))].join(", ");
+    const total = part => money(Math.round(cars.reduce((a, r) => a + Math.max(0, n(LedgerPay.due(r, part))), 0)));
+    $("#lgCardTitle").textContent = name;
+    $("#lgCardWho").textContent = [uniq("phone"), uniq("telegram")].filter(Boolean).join(" · ") || "телефон не указан";
+    $("#lgCardSum").innerHTML = `<div><span>Машин</span><b>${cars.length}</b></div><div><span>Долг за лот</span><b>$${total("lot") || 0}</b></div><div><span>Долг за дорогу</span><b>$${total("ship") || 0}</b></div>`;
+    $("#lgCardCars").innerHTML = `<table>${cars.map(r => { const d = LedgerPay.debt(r); return `<tr data-id="${r.id}"><td><button type="button">${e(r.title)}</button></td><td>${e(r.stage || "—")}</td><td>${dateRu(r.bought_at)}</td><td class="lgNum${d > 0 ? " lgOwes" : ""}">${d > 0 ? "$" + money(d) : "✓"}</td></tr>`; }).join("")}</table>`;
+    $("#lgCardDlg").showModal();
+  }
+  function bindBulk(){
+    $("#lgBulkStage").innerHTML = '<option value="">Стадия…</option>' + OPTS.stage.map(o => `<option>${o[0]}</option>`).join("");
+    $("#lgBulkStage").addEventListener("change", async ev => { const stage = ev.target.value; if(stage) await bulk("stage", {stage}); ev.target.value = ""; });
+    $("#lgBulkSettle").addEventListener("click", () => bulk("settle", {}));
+    $("#lgBulkTrash").addEventListener("click", () => bulk("trash", {}));
+    $("#lgBulkNone").addEventListener("click", () => { S.sel.clear(); rerender(); });
+    $("#lgTrashBtn").addEventListener("click", openTrash);
+    $("#lgTrashClose").addEventListener("click", () => $("#lgTrashDlg").close());
+    $("#lgTrashBody").addEventListener("click", async ev => {
+      const b = ev.target.closest("[data-t]"); if(!b) return;
+      const id = b.closest("tr").dataset.id;
+      try{
+        if(b.dataset.t === "restore"){ await api("/api/ledger?id=" + id, {method: "POST", body: {action: "restore"}}); await load(); }
+        else{ if(!confirm("Удалить навсегда вместе с платежами? Вернуть будет нельзя.")) return; await api("/api/ledger?id=" + id + "&forever=1", {method: "DELETE"}); }
+        openTrash();
+      }catch(err){ showNotice(err.message); }
+    });
+    $("#lgCardClose").addEventListener("click", () => $("#lgCardDlg").close());
+    $("#lgCardCars").addEventListener("click", ev => {
+      const tr = ev.target.closest("button")?.closest("tr"); if(!tr) return;
+      $("#lgCardDlg").close(); openPay(Number(tr.dataset.id));
+    });
+  }
+
   let bound = false;
   function bind(){
     if(bound) return; bound = true;
     bindAdd();
     bindPay();
     bindBot();
+    bindBulk();
     $("#lgStage").innerHTML = '<option value="">Все стадии</option>' + OPTS.stage.map(o => `<option>${o[0]}</option>`).join("");
-    $("#lgSearch").addEventListener("input", ev => { S.q = ev.target.value; render(); });
-    $("#lgStage").addEventListener("change", ev => { S.stage = ev.target.value; render(); });
+    $("#lgSearch").addEventListener("input", ev => { S.q = ev.target.value; S.sel.clear(); render(); });
+    $("#lgStage").addEventListener("change", ev => { S.stage = ev.target.value; S.sel.clear(); render(); });
     $("#lgCost").addEventListener("change", ev => { S.cost = ev.target.checked; rerender(); });
-    $("#lgWarnBtn").addEventListener("click", () => { S.warn = !S.warn; render(); });
+    $("#lgWarnBtn").addEventListener("click", () => { S.warn = !S.warn; S.sel.clear(); render(); });
     $("#lgCsv").addEventListener("click", exportCsv);
     $("#lgImport").addEventListener("change", ev => { const f = ev.target.files[0]; ev.target.value = ""; if(f) importFile(f); });
     $("#lgTables").addEventListener("click", async ev => {
@@ -475,11 +545,20 @@
       const del = ev.target.closest(".lgDel");
       if(del){
         const id = Number(del.closest("tr").dataset.id), row = S.rows.find(r => r.id === id);
-        if(!confirm(`Удалить «${row.title}»? Это нельзя отменить.`)) return;
-        try{ await api("/api/ledger?id=" + id, {method: "DELETE"}); S.rows = S.rows.filter(r => r.id !== id); rerender(); }
+        if(!confirm(`Убрать «${row.title}» в корзину?`)) return;
+        try{ await api("/api/ledger?id=" + id, {method: "DELETE"}); S.rows = S.rows.filter(r => r.id !== id); S.sel.delete(id); rerender(); showNotice("В корзине — можно вернуть", true); }
         catch(err){ showNotice(err.message); }
         return;
       }
+      if(ev.target.closest(".lgSel")){
+        const id = Number(ev.target.closest("tr").dataset.id);
+        ev.target.checked ? S.sel.add(id) : S.sel.delete(id); paintBulk(); return;
+      }
+      if(ev.target.closest(".lgSelAll")){
+        group.querySelectorAll(".lgSel").forEach(box => { box.checked = ev.target.checked; const id = Number(box.closest("tr").dataset.id); ev.target.checked ? S.sel.add(id) : S.sel.delete(id); });
+        paintBulk(); return;
+      }
+      if(ev.target.closest(".lgCard")){ openCard(S.rows.find(r => r.id === Number(ev.target.closest("tr").dataset.id)).client); return; }
       const due = ev.target.closest("[data-pay]");
       if(due){ openPay(Number(due.parentElement.dataset.id)); return; }
       const td = ev.target.closest("[data-k]");
@@ -491,6 +570,8 @@
     bind();
     const r = await api("/api/ledger");
     S.rows = r.items || [];
+    S.role = r.role || "manager"; S.sel.clear();
+    if(!isAdmin()) S.cost = false;
     render();
   }
   window.loadLedger = load;

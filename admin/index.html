@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=admin-v205">
+  <link rel="stylesheet" href="/admin/admin.css?v=admin-v206">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="512x512">
@@ -20,7 +20,7 @@
         <span>APEX AUTO</span>
         <h1>Вход в админку</h1>
         <p>Пароль проверяется только на сервере. После входа создается защищенная сессия.</p>
-        <input id="adminPassword" type="password" placeholder="Пароль администратора" autocomplete="current-password" required>
+        <input id="adminPassword" type="password" placeholder="Пароль" autocomplete="current-password" required>
         <button type="submit">Войти</button>
         <small id="loginError"></small>
       </form>
@@ -144,11 +144,29 @@
             <button type="button" id="lgFromAuction" class="lgPrimary">+ С аукциона (VIN / лот)</button>
             <span class="lgSpace"></span>
             <button type="button" id="lgBotBtn" class="ghost">🤖 Бот</button>
+            <button type="button" id="lgTrashBtn" class="ghost">🗑 Корзина</button>
             <button type="button" id="lgCsv" class="ghost">Скачать CSV</button>
             <label class="lgFile">Импорт из Monday<input type="file" id="lgImport" accept=".json,application/json" hidden></label>
             <label title="Обычно импорт только добавляет новые строки"><input type="checkbox" id="lgOverwrite"> перезаписывать</label>
           </div>
           <div id="lgTables"></div>
+          <div id="lgBulk" class="lgBulk" hidden>
+            <b id="lgBulkCount"></b>
+            <select id="lgBulkStage"></select>
+            <button type="button" id="lgBulkSettle" class="ghost">Долгов нет</button>
+            <button type="button" id="lgBulkTrash" class="ghost">В корзину</button>
+            <button type="button" id="lgBulkNone" class="ghost">Снять выбор</button>
+          </div>
+          <dialog id="lgTrashDlg" class="lgDlg">
+            <div class="lgDlgHead"><h2>Корзина</h2><button type="button" id="lgTrashClose" aria-label="Закрыть">×</button></div>
+            <div id="lgTrashBody" class="lgPayList"></div>
+          </dialog>
+          <dialog id="lgCardDlg" class="lgDlg">
+            <div class="lgDlgHead"><h2 id="lgCardTitle"></h2><button type="button" id="lgCardClose" aria-label="Закрыть">×</button></div>
+            <p id="lgCardWho" class="lgPayWho"></p>
+            <div id="lgCardSum" class="lgCardSum"></div>
+            <div id="lgCardCars" class="lgPayList"></div>
+          </dialog>
           <dialog id="lgBotDlg" class="lgDlg">
             <div class="lgDlgHead"><h2>Telegram-бот учёта</h2><button type="button" id="lgBotClose" aria-label="Закрыть">×</button></div>
             <div id="lgBotBody"></div>
@@ -532,13 +550,13 @@
     </section>
   </main>
 
-  <script src="/admin/admin.js?v=admin-v200"></script>
+  <script src="/admin/admin.js?v=admin-v201"></script>
   <script src="/admin-badge.js?v=v1" defer></script>
   <script src="/locations.js?v=calc-v401"></script>
   <script src="/calc-core.js?v=core-v37"></script>
   <script src="/admin/ledger-lot.js?v=ll-v2"></script>
-  <script src="/admin/ledger-pay.js?v=lp-v4"></script>
-  <script src="/admin/ledger.js?v=lg-v7"></script>
+  <script src="/admin/ledger-pay.js?v=lp-v5"></script>
+  <script src="/admin/ledger.js?v=lg-v8"></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
   <script src="/admin/portal.js?v=pt-v5"></script>

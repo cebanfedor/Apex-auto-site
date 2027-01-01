@@ -76,7 +76,43 @@ function verifyPassword(password){
   return crypto.timingSafeEqual(a, b);
 }
 
+// ── Менеджер: отдельный пароль и отдельная cookie, доступ только к «Машинам и оплатам».
+// isAuthenticated/requireAdmin менеджера НЕ пропускают — все остальные разделы закрыты по умолчанию.
+const MANAGER_COOKIE = "apex_manager_session";
+const managerPassword = () => {
+  const p = String(process.env.MANAGER_PASSWORD || "");
+  return p.length >= 8 && p !== process.env.ADMIN_PASSWORD ? p : "";
+};
+// пароль входит в подпись: сменили пароль — все менеджерские сессии закрылись
+const managerSign = payload => sign(`manager:${managerPassword()}:${payload}`);
+const cookieTail = () => "Path=/; HttpOnly; SameSite=Lax" + (process.env.VERCEL || process.env.NODE_ENV === "production" ? "; Secure" : "");
+
+function createManagerCookie(){
+  const now = Math.floor(Date.now() / 1000);
+  const payload = `${now}.${now + SESSION_TTL_SECONDS}.${crypto.randomBytes(16).toString("base64url")}`;
+  return `${MANAGER_COOKIE}=${encodeURIComponent(`${payload}.${managerSign(payload)}`)}; ${cookieTail()}; Max-Age=${SESSION_TTL_SECONDS}`;
+}
+const clearManagerCookie = () => `${MANAGER_COOKIE}=; ${cookieTail()}; Max-Age=0`;
+function isManager(request){
+  if(!managerPassword()) return false;
+  const parts = String(parseCookies(request.headers?.cookie || "")[MANAGER_COOKIE] || "").split(".");
+  if(parts.length !== 4) return false;
+  return timingSafeEqualText(parts[3], managerSign(parts.slice(0, 3).join("."))) && Number(parts[1]) > Date.now() / 1000;
+}
+const roleOf = request => isAuthenticated(request) ? "admin" : isManager(request) ? "manager" : null;
+function verifyManagerPassword(password){
+  const p = managerPassword();
+  if(!p) return false;
+  const h = v => crypto.createHmac("sha256", getSecret()).update(String(v || "")).digest();
+  return crypto.timingSafeEqual(h(password), h(p));
+}
+
 module.exports = {
+  createManagerCookie,
+  clearManagerCookie,
+  isManager,
+  roleOf,
+  verifyManagerPassword,
   COOKIE_NAME,
   createSessionCookie,
   clearSessionCookie,

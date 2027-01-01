@@ -100,5 +100,5 @@
     return left <= 10 ? "red" : "orange";
   }
 
-  return {PARTS, METHODS, clientPrice, stageAfterPayments, urgency, lotTotal, transferFee, allowed, makePayment, paidUsd, due, debt};
+  return {PARTS, METHODS, nameKey, clientPrice, stageAfterPayments, urgency, lotTotal, transferFee, allowed, makePayment, paidUsd, due, debt};
 });

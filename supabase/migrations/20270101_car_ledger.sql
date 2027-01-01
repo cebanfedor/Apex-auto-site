@@ -57,3 +57,7 @@ alter table public.car_ledger add column if not exists eta_port       date;
 alter table public.car_ledger add column if not exists eta_checked_at timestamptz;
 alter table public.car_ledger add column if not exists arr_notified   date;
 notify pgrst, 'reload schema';
+
+-- корзина: удалённые строки скрыты, но их можно вернуть
+alter table public.car_ledger add column if not exists deleted_at timestamptz;
+notify pgrst, 'reload schema';
