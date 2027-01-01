@@ -798,3 +798,4 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
 .lgInfo{font-size:13.5px}
 .lgInfo p{margin:6px 0 0;color:#9a5b00}
 @media (max-width:640px){.lgFields{grid-template-columns:1fr 1fr}}
+#lgAddMsg:empty{display:none}
