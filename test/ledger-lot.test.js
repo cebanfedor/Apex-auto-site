@@ -41,10 +41,16 @@ test("без ставки суммы не выдумываются", () => {
 test("канадский лот: ставка CAD → USD, отправка CAD, доплата за перевод 300", () => {
   const loc = CANADA_LOCATIONS[0];
   const lot = {auction: "copart", lot: "1", vin: "C".repeat(17), title: "2022 BMW X3", body: "suv", fuel: "gasoline",
-    location: `${loc.name}, ${loc.province || loc.state || ""}`.toLowerCase(), locationCountry: "ca", stateCode: loc.province || loc.state, currentBid: 10000};
+    location: `${loc.name}, ${loc.province || loc.state || ""}`.toLowerCase(), odometerUnit: "km", stateCode: loc.province || loc.state, currentBid: 10000};
   const d = LL.draft(lot, {...opts, cadUsd: 0.7});
   assert.equal(d.canada, true);
   assert.deepEqual([d.row.ship_from, d.row.bid], ["CAD", 7000]);
   assert.ok(d.row.sea > 0 && d.row.lot_price > 7000);
   assert.equal(require("../admin/ledger-pay").transferFee(d.canada, "", []), 300);
+});
+
+test("Канаду узнаём и по коду провинции строчными, и по километрам без слова Canada", () => {
+  for(const lot of [{location: "london, on"}, {location: "somewhere", odometerUnit: "km"}])
+    assert.equal(LL.draft({auction: "copart", title: "X", currentBid: 100, ...lot}, opts).canada, true);
+  assert.equal(LL.draft({auction: "copart", title: "X", currentBid: 100, location: "los angeles, ca", odometerUnit: "mi"}, opts).canada, false);
 });

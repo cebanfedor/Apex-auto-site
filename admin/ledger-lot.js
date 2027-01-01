@@ -95,7 +95,8 @@
   }
 
   const SHIP_FROM = {savannah:"GA", nj:"NJ", houston:"TX", la:"CA", indianapolis:"IN"};
-  const isCanada = lot => /canada/i.test(lot.location || "") || /,\s*(ON|QC|BC|AB|SK|MB|NS|NB|NF)\s*$/.test(lot.location || "") || lot.countryCode === "ca";
+  // odometerUnit "km" сервер ставит только канадским лотам (валюта CAD / страна / провинция)
+  const isCanada = lot => lot.odometerUnit === "km" || /canada/i.test(lot.location || "") || /,\s*(ON|QC|BC|AB|SK|MB|NS|NB|NL|NF|PE)\s*$/i.test(lot.location || "") || lot.countryCode === "ca";
 
   // Ставка лота в валюте аукциона: продажа этого лота из истории по VIN → финальная из карточки → текущая
   function bidOf(lot, history){
