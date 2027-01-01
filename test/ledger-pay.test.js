@@ -24,7 +24,10 @@ test("фирма — только леи через банк, «сам» — т�
 
 test("старые строки: оплаченный лот и архив не висят долгом; «закрыто» обнуляет", () => {
   assert.equal(P.due({...car, stage: "Оплачена"}, "lot"), 0);
-  assert.equal(P.due({...car, grp: "archive", stage: null}, "ship"), 0);
+  assert.equal(P.due({...car, monday_id: "1", grp: "archive", stage: null}, "ship"), 0);
+  // закрыли уже на сайте или заведена на сайте — неоплаченная дорога не пропадает
+  assert.equal(P.due({...car, monday_id: "1", grp: "archive", stage: "Закрыта", closed_at: "2027-02-01"}, "ship"), 3656);
+  assert.equal(P.due({...car, grp: "archive", stage: "Закрыта"}, "ship"), 3656);
   assert.equal(P.debt({...car, payments: [{part: "lot", settled: true}, {part: "ship", settled: true}]}), 0);
 });
 

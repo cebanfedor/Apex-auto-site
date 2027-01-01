@@ -60,6 +60,11 @@
   const partOf = (r, part) => (Array.isArray(r.payments) ? r.payments : []).filter(p => p.part === part);
   const paidUsd = (r, part) => round(partOf(r, part).reduce((a, p) => a + n(p.usd), 0));
 
+  // Закрытые в Monday до запуска учёта на сайте (01.01.2027): платежи по ним не записывались, долгом не считаем.
+  // Машины, заведённые на сайте или закрытые уже здесь, должны, пока не оплачены.
+  const LAUNCH = "2027-01-01";
+  const history = r => !!r.monday_id && (r.grp === "archive" || r.stage === "Закрыта") && !(String(r.closed_at || "") >= LAUNCH);
+
   // Остаток в $: null — считать нечего, 0 — долга нет, меньше нуля — переплата
   function due(r, part){
     const list = partOf(r, part);
@@ -67,9 +72,9 @@
     const total = part === "lot" ? lotTotal(r) : clientPrice(r);
     if(!list.length){
       // без записанных платежей: лот должен только «Новая» (после «Оплачена» он уже оплачен);
-      // дорога — у всех незакрытых вне архива
+      // дорога — у всех, кроме старого архива из Monday
       if(part === "lot" && r.stage !== "Новая") return 0;
-      if(part === "ship" && (r.grp === "archive" || r.stage === "Закрыта")) return 0;
+      if(part === "ship" && history(r)) return 0;
     }
     if(total === null) return null;
     const rest = round(total - paidUsd(r, part));

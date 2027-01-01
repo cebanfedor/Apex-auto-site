@@ -394,6 +394,10 @@
     f.addEventListener("change", payOptions);
     f.addEventListener("submit", async ev => {
       ev.preventDefault();
+      // защита от лишнего нуля: платёж больше остатка подтверждаем
+      const made = LedgerPay.makePayment(Object.fromEntries(new FormData(f).entries()), payRow().delivery_payer, 0).payment;
+      const left = made && LedgerPay.due(payRow(), made.part);
+      if(made && left !== null && made.usd > left + 1 && !confirm(`Платёж $${money(made.usd)} больше остатка $${money(Math.max(0, left))}. Всё равно внести?`)) return;
       const btn = f.querySelector("[type=submit]"); btn.disabled = true;
       if(await sendPay({action: "pay", payment: Object.fromEntries(new FormData(f).entries())})){ f.elements.amount.value = ""; f.elements.note.value = ""; payOptions(); }
       btn.disabled = false;
