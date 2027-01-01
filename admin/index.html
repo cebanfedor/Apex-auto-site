@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=admin-v215">
+  <link rel="stylesheet" href="/admin/admin.css?v=admin-v216">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="512x512">
@@ -145,6 +145,7 @@
             <button type="button" id="lgFromAuction" class="lgPrimary">+ С аукциона (VIN / лот)</button>
             <span class="lgSpace"></span>
             <button type="button" id="lgBotBtn" class="ghost">🤖 Бот</button>
+            <button type="button" id="lgClientsBtn" class="ghost">👤 Клиенты</button>
             <button type="button" id="lgStatsBtn" class="ghost">📊 Сводка</button>
             <button type="button" id="lgResetBtn" class="ghost" hidden>✕ Сбросить фильтры</button>
             <button type="button" id="lgMgrBtn" class="ghost">👥 Менеджеры</button>
@@ -180,11 +181,23 @@
             <div class="lgDlgHead"><h2>Корзина</h2><button type="button" id="lgTrashClose" aria-label="Закрыть">×</button></div>
             <div id="lgTrashBody" class="lgPayList"></div>
           </dialog>
+          <datalist id="lgNames"></datalist>
+          <dialog id="lgClientsDlg" class="lgDlg">
+            <div class="lgDlgHead"><h2>Клиенты</h2><button type="button" id="lgClientsClose" aria-label="Закрыть">×</button></div>
+            <input id="lgClientSearch" placeholder="Имя или телефон" autocomplete="off">
+            <p id="lgClientCount" class="lgPayWho"></p>
+            <div id="lgClientList" class="lgPayList"></div>
+          </dialog>
           <dialog id="lgCardDlg" class="lgDlg">
             <div class="lgDlgHead"><h2 id="lgCardTitle"></h2><button type="button" id="lgCardClose" aria-label="Закрыть">×</button></div>
             <p id="lgCardWho" class="lgPayWho"></p>
+            <p id="lgCardAlias" class="lgPayWho"></p>
             <div id="lgCardSum" class="lgCardSum"></div>
             <div id="lgCardCars" class="lgPayList"></div>
+            <form id="lgMergeForm" class="lgFind">
+              <input name="other" list="lgNames" placeholder="Это тот же человек, что и… (имя)" autocomplete="off" required>
+              <button type="submit" class="lgPrimary">Объединить</button>
+            </form>
           </dialog>
           <dialog id="lgBotDlg" class="lgDlg">
             <div class="lgDlgHead"><h2>Telegram-бот учёта</h2><button type="button" id="lgBotClose" aria-label="Закрыть">×</button></div>
@@ -576,10 +589,10 @@
   <script src="/locations.js?v=calc-v401"></script>
   <script src="/calc-core.js?v=core-v37"></script>
   <script src="/admin/ledger-lot.js?v=ll-v2"></script>
-  <script src="/admin/ledger-pay.js?v=lp-v6"></script>
+  <script src="/admin/ledger-pay.js?v=lp-v7"></script>
   <script src="/admin/ledger-view.js?v=lv-v1"></script>
-  <script src="/admin/ledger-stats.js?v=ls-v2"></script>
-  <script src="/admin/ledger.js?v=lg-v14"></script>
+  <script src="/admin/ledger-stats.js?v=ls-v3"></script>
+  <script src="/admin/ledger.js?v=lg-v15"></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
   <script src="/admin/portal.js?v=pt-v5"></script>

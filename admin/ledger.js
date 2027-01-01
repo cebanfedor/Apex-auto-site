@@ -265,8 +265,9 @@
         if(v && !labels.includes(v)) labels.push(v);
         return `<label>${label}<select name="${k}">${["", ...labels].map(l => `<option value="${e(l)}"${l === v ? " selected" : ""}>${e(l || "—")}</option>`).join("")}</select></label>`;
       }
-      return `<label${k === "title" ? ' class="wide"' : ""}>${label}<input name="${k}" type="${type === "date" ? "date" : "text"}"${type === "num" ? ' inputmode="decimal"' : ""} value="${e(v)}"></label>`;
+      return `<label${k === "title" ? ' class="wide"' : ""}>${label}<input name="${k}"${k === "client" ? ' list="lgNames" autocomplete="off"' : ""} type="${type === "date" ? "date" : "text"}"${type === "num" ? ' inputmode="decimal"' : ""} value="${e(v)}"></label>`;
     }).join("");
+    fillNames();
     A.warned = ""; $("#lgMissing").textContent = ""; $("#lgSave").textContent = `Добавить в «${(GROUPS.find(g => g[0] === A.grp) || [])[1].split(" ")[0]}»`;
     $("#lgAddForm").hidden = false;
   }
@@ -556,17 +557,65 @@
       box.innerHTML = items.length ? `<table>${items.map(r => `<tr data-id="${r.id}"><td>${e(r.title)}<small>${e([r.client, r.vin].filter(Boolean).join(" · "))}</small></td><td><button type="button" data-t="restore">Вернуть</button>${isAdmin() ? ' <button type="button" data-t="forever">Удалить навсегда</button>' : ""}</td></tr>`).join("")}</table>` : '<p class="formHintV1">Корзина пуста.</p>';
     }catch(err){ box.textContent = err.message; }
   }
-  // ── Карточка клиента ──
+  // ── Клиенты: список, карточка, объединение ──
+  function clientList(){
+    const map = new Map();
+    for(const r of S.rows){
+      const key = LedgerPay.nameKey(r.client); if(!key) continue;
+      const c = map.get(key) || {name: r.client, cars: [], debt: 0, last: ""};
+      c.cars.push(r); c.debt += LedgerPay.debt(r);
+      if(String(r.bought_at || "") > c.last) c.last = String(r.bought_at);
+      map.set(key, c);
+    }
+    return [...map.values()].sort((a, b) => b.cars.length - a.cars.length || a.name.localeCompare(b.name, "ru"));
+  }
+  function paintClients(){
+    const q = LedgerView.norm($("#lgClientSearch").value);
+    const list = clientList().filter(c => !q || LedgerView.norm([c.name, ...c.cars.map(r => `${r.client_orig || ""} ${r.phone || ""}`)].join(" ")).includes(q));
+    $("#lgClientCount").textContent = `Клиентов: ${list.length}`;
+    $("#lgClientList").innerHTML = `<table><tr><th>Клиент</th><th>Машин</th><th>Последняя</th><th>Долг</th></tr>${list.slice(0, 200).map(c => `<tr data-name="${e(c.name)}"><td><button type="button">${e(c.name)}</button></td><td>${c.cars.length}</td><td>${dateRu(c.last)}</td><td class="lgNum${c.debt > 0 ? " lgOwes" : ""}">${c.debt > 0 ? "$" + money(Math.round(c.debt)) : "✓"}</td></tr>`).join("")}</table>`;
+  }
   function openCard(name){
     const key = LedgerPay.nameKey(name), cars = S.rows.filter(r => LedgerPay.nameKey(r.client) === key);
-    const uniq = k => [...new Set(cars.map(r => r[k]).filter(Boolean))].join(", ");
+    const uniq = list => [...new Set(list.filter(Boolean))].join(", ");
     const total = part => money(Math.round(cars.reduce((a, r) => a + Math.max(0, n(LedgerPay.due(r, part))), 0)));
+    const add = k => money(Math.round(cars.reduce((a, r) => a + n(r[k]), 0)));
+    const dates = cars.map(r => r.bought_at).filter(Boolean).sort();
+    const other = uniq(cars.flatMap(r => [r.client, r.client_orig]).filter(x => x !== name));
     $("#lgCardTitle").textContent = name;
-    $("#lgCardWho").textContent = [uniq("phone"), uniq("telegram")].filter(Boolean).join(" · ") || "телефон не указан";
-    $("#lgCardSum").innerHTML = `<div><span>Машин</span><b>${cars.length}</b></div><div><span>Долг за лот</span><b>$${total("lot") || 0}</b></div><div><span>Долг за дорогу</span><b>$${total("ship") || 0}</b></div>`;
+    $("#lgCardWho").textContent = [uniq(cars.map(r => r.phone)), uniq(cars.map(r => r.telegram))].filter(Boolean).join(" · ") || "телефон не указан";
+    $("#lgCardAlias").textContent = other ? "Также записан как: " + other : "";
+    const box = (label, value) => `<div><span>${label}</span><b>${value}</b></div>`;
+    $("#lgCardSum").innerHTML = box("Машин", cars.length) + box("Долг за лот", "$" + (total("lot") || 0)) + box("Долг за дорогу", "$" + (total("ship") || 0)) +
+      box("Сумма лотов", "$" + (add("lot_price") || 0)) + box("Комиссия", "$" + (add("commission") || 0)) + box("Покупал", dates.length ? `${dateRu(dates[0])} – ${dateRu(dates.at(-1))}` : "—");
     $("#lgCardCars").innerHTML = `<table>${cars.map(r => { const d = LedgerPay.debt(r); return `<tr data-id="${r.id}"><td><button type="button">${e(r.title)}</button></td><td>${e(r.stage || "—")}</td><td>${dateRu(r.bought_at)}</td><td class="lgNum${d > 0 ? " lgOwes" : ""}">${d > 0 ? "$" + money(d) : "✓"}</td></tr>`; }).join("")}</table>`;
-    $("#lgCardDlg").showModal();
+    const merge = $("#lgMergeForm");
+    merge.hidden = !isAdmin(); merge.reset(); merge.dataset.name = name;
+    fillNames(name);
+    if(!$("#lgCardDlg").open) $("#lgCardDlg").showModal();
   }
+  // подсказки имён — при объединении и при добавлении машины
+  function fillNames(skip){
+    $("#lgNames").innerHTML = clientList().filter(c => c.name !== skip).map(c => `<option value="${e(c.name)}">`).join("");
+  }
+  function bindClients(){
+    $("#lgClientsBtn").addEventListener("click", () => { $("#lgClientSearch").value = ""; paintClients(); $("#lgClientsDlg").showModal(); });
+    $("#lgClientsClose").addEventListener("click", () => $("#lgClientsDlg").close());
+    $("#lgClientSearch").addEventListener("input", paintClients);
+    $("#lgClientList").addEventListener("click", ev => { const b = ev.target.closest("button"); if(!b) return; $("#lgClientsDlg").close(); openCard(b.closest("tr").dataset.name); });
+    $("#lgMergeForm").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const f = ev.currentTarget, name = f.dataset.name, typed = f.elements.other.value.trim();
+      const other = clientList().find(c => LedgerPay.nameKey(c.name) === LedgerPay.nameKey(typed));
+      if(!other){ showNotice("Такого клиента нет — выберите имя из подсказки"); return; }
+      if(!confirm(`Это один человек? «${other.name}» (машин: ${other.cars.length}) будет записан как «${name}».`)) return;
+      try{
+        await api("/api/ledger", {method: "POST", body: {action: "merge", from: [other.name], to: name}});
+        await load(); openCard(name);
+      }catch(err){ showNotice(err.message); }
+    });
+  }
+
   function bindBulk(){
     $("#lgBulkStage").innerHTML = '<option value="">Стадия…</option>' + OPTS.stage.map(o => `<option>${o[0]}</option>`).join("");
     $("#lgBulkStage").addEventListener("change", async ev => { const stage = ev.target.value; if(stage) await bulk("stage", {stage}); ev.target.value = ""; });
@@ -680,6 +729,7 @@
     bindBulk();
     bindManagers();
     bindView();
+    bindClients();
     $("#lgStage").innerHTML = '<option value="">Все стадии</option>' + OPTS.stage.map(o => `<option>${o[0]}</option>`).join("");
     $("#lgSearch").addEventListener("input", ev => { S.q = ev.target.value; S.sel.clear(); render(); });
     $("#lgStage").addEventListener("change", ev => { S.stage = ev.target.value; S.sel.clear(); render(); });

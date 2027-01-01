@@ -56,3 +56,9 @@ test("цвет долга: лот и прибывающая дорога кра�
   assert.equal(P.urgency({...car, eta_port: "2027-01-08"}, "ship", "2027-01-01"), "red");
   assert.equal(P.urgency({...car, stage: "Оплачена"}, "lot", "2027-01-01"), "");
 });
+
+test("имя клиента: порядок слов и диакритика не важны; после объединения узнаётся прежнее написание", () => {
+  const rows = [{client: "Lazăr Ion", client_orig: "Lazar"}];
+  for(const typed of ["Ion Lazar", "lazar ion", "Lazar"]) assert.equal(P.knownName(rows, typed), "Lazăr Ion", typed);
+  assert.equal(P.knownName(rows, "Ion Susanu"), "Ion Susanu");
+});

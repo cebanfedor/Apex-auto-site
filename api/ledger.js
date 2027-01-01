@@ -5,6 +5,7 @@
 // GET — строки (?trash=1 — корзина); POST — новая строка; POST {action:"import", rows, overwrite}
 // POST ?id= {action:"pay", payment} | {action:"unpay", pid} | {action:"restore"}
 // POST {action:"bulk", ids, op:"stage"|"trash"|"settle", stage}
+// POST {action:"merge", from:[имена], to} — объединить клиентов (админ); прежнее написание остаётся в client_orig
 // PATCH ?id= — правка; DELETE ?id= — в корзину; DELETE ?id=&forever=1 — из корзины насовсем
 const {sendJson, methodNotAllowed, readBody, getQuery} = require("../server/http");
 const managers = require("../server/managers");
@@ -54,6 +55,23 @@ async function payments(id, body, response, who){
   const patch = stage ? ledger.applyStage({stage}, cur.stage, new Date()) : {};
   if(stage === "Новая") patch.car_paid_at = null;
   sendJson(response, 200, {ok: true, stage, item: forRole(role, await supabase.update(TABLE, id, {...patch, payments: list, updated_at: new Date().toISOString()}))});
+}
+
+// Уже знакомого клиента записываем так же, как раньше (менеджер — только среди своих машин)
+async function sameClient(fields, who){
+  if(!fields.client) return;
+  const name = pay.knownName(await allCars({filter: scope(who)}), fields.client);
+  if(name !== fields.client){ fields.client_orig = fields.client; fields.client = name; }
+}
+
+async function merge(body, response){
+  const to = String(body.to || "").trim().slice(0, 300);
+  const keys = new Set((Array.isArray(body.from) ? body.from : []).map(pay.nameKey).filter(Boolean));
+  if(!to || !keys.size){ sendJson(response, 400, {ok: false, error: "Укажите, кого с кем объединить"}); return; }
+  const rows = [...await allCars(), ...await allCars({trash: true})].filter(r => r.client && r.client !== to && keys.has(pay.nameKey(r.client)));
+  for(let i = 0; i < rows.length; i += 10) await Promise.all(rows.slice(i, i + 10).map(r =>
+    supabase.update(TABLE, r.id, {client: to, client_orig: r.client_orig || r.client, updated_at: new Date().toISOString()})));
+  sendJson(response, 200, {ok: true, changed: rows.length});
 }
 
 // Одно действие над отмеченными машинами
@@ -124,6 +142,10 @@ module.exports = async function handler(request, response){
       // менеджеру из действий доступно только добавление платежа и машины
       if(role === "manager" && (body.action === "bulk" || body.action === "restore")){ sendJson(response, 403, {ok: false, error: READ_ONLY}); return; }
       if(body.action === "bulk"){ await bulk(body, response, who); return; }
+      if(body.action === "merge"){
+        if(role !== "admin"){ sendJson(response, 403, {ok: false, error: DENIED}); return; }
+        await merge(body, response); return;
+      }
       if(body.action === "restore"){
         const item = await owned(id, who) ? await supabase.update(TABLE, id, {deleted_at: null, updated_at: new Date().toISOString()}) : null;
         if(!item){ sendJson(response, 404, {ok: false, error: "Строка не найдена"}); return; }
@@ -133,6 +155,7 @@ module.exports = async function handler(request, response){
       const fields = forRole(role, ledger.clean(body));
       if(role === "manager") for(const k of ADMIN_FIELDS) delete fields[k];
       const row = ledger.applyStage({...fields, stage: role === "manager" ? "Новая" : body.stage || "Новая"}, null);
+      await sameClient(row, who);
       // машина менеджера помечается им — админ видит её вместе со всеми
       if(role === "manager"){ row.owner_id = who.id; row.manager = who.name; }
       if(!row.title){ sendJson(response, 400, {ok: false, error: "Укажите название машины"}); return; }
@@ -163,6 +186,8 @@ module.exports = async function handler(request, response){
         changes = Object.keys(patch).filter(k => String(patch[k] ?? "") !== String(cur[k] ?? ""))
           .map(k => ({at, by: who.name, field: k, old: cur[k] ?? null, new: patch[k] ?? null}));
       }
+      // другой человек — подставляем принятое написание; правку написания того же имени не трогаем
+      if(patch.client && pay.nameKey(patch.client) !== pay.nameKey(cur.client)) await sameClient(patch, who);
       if(patch.stage) patch = ledger.applyStage(patch, cur.stage);
       if(changes.length) patch.history = [...(Array.isArray(cur.history) ? cur.history : []), ...changes].slice(-300);
       const item = await supabase.update(TABLE, id, {...patch, updated_at: new Date().toISOString()});

@@ -24,7 +24,8 @@
 
   // Доплата по умолчанию: Канада 300, США 100; клиенту, у которого в прошлой машине из США было меньше (80), — столько же.
   // rows — строки таблицы, свежие первыми
-  const nameKey = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  // один человек при разном регистре, диакритике и порядке слов: «Ion Lazar» = «Lazăr Ion»
+  const nameKey = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().split(/\s+/).filter(Boolean).sort().join(" ");
   function transferFee(canada, client, rows){
     if(canada) return 300;
     const key = nameKey(client);
@@ -105,5 +106,13 @@
   // Из «Новой» стадию ведёт только платёж: иначе «Оплачена» вручную прятала бы долг за лот
   const STAGE_LOCKED = "Стадия сменится на «Оплачена» сама после платежа за лот. Другую стадию из «Новой» ставит администратор";
 
-  return {MANAGER_LOCKED, STAGE_LOCKED, PARTS, METHODS, nameKey, clientPrice, stageAfterPayments, urgency, lotTotal, transferFee, allowed, makePayment, paidUsd, due, debt};
+  // Как уже записан этот клиент: по имени или по прежнему написанию (после объединения)
+  function knownName(rows, typed){
+    const key = nameKey(typed);
+    if(!key) return typed;
+    const hit = rows.find(r => nameKey(r.client) === key) || rows.find(r => r.client && nameKey(r.client_orig) === key);
+    return hit ? hit.client : typed;
+  }
+
+  return {knownName, MANAGER_LOCKED, STAGE_LOCKED, PARTS, METHODS, nameKey, clientPrice, stageAfterPayments, urgency, lotTotal, transferFee, allowed, makePayment, paidUsd, due, debt};
 });

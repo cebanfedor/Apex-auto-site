@@ -81,3 +81,7 @@ notify pgrst, 'reload schema';
 alter table public.crm_managers add column if not exists login text;
 create unique index if not exists crm_managers_login on public.crm_managers (login);
 notify pgrst, 'reload schema';
+
+-- прежнее написание клиента до объединения
+alter table public.car_ledger add column if not exists client_orig text;
+notify pgrst, 'reload schema';
