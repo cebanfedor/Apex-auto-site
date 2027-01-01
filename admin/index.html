@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=admin-v204">
+  <link rel="stylesheet" href="/admin/admin.css?v=admin-v205">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="512x512">
@@ -173,13 +173,14 @@
             </form>
           </dialog>
           <dialog id="lgAddDlg" class="lgDlg">
-            <div class="lgDlgHead"><h2>Машина с аукциона</h2><button type="button" id="lgAddClose" aria-label="Закрыть">×</button></div>
+            <div class="lgDlgHead"><h2>Новая машина</h2><button type="button" id="lgAddClose" aria-label="Закрыть">×</button></div>
             <form id="lgFind" class="lgFind"><input id="lgQuery" placeholder="VIN, номер лота или ссылка Copart" autocomplete="off"><button type="submit" class="lgPrimary">Найти</button></form>
             <p id="lgAddMsg" class="formHintV1"></p>
             <form id="lgAddForm" hidden>
               <div id="lgAddInfo" class="lgInfo"></div>
               <div id="lgFields" class="lgFields"></div>
-              <button type="submit" class="lgPrimary">Добавить в «Новые»</button>
+              <p id="lgMissing" class="lgOwes"></p>
+              <button type="submit" id="lgSave" class="lgPrimary">Добавить в «Новые»</button>
             </form>
           </dialog>
         </section>
@@ -536,8 +537,8 @@
   <script src="/locations.js?v=calc-v401"></script>
   <script src="/calc-core.js?v=core-v37"></script>
   <script src="/admin/ledger-lot.js?v=ll-v2"></script>
-  <script src="/admin/ledger-pay.js?v=lp-v3"></script>
-  <script src="/admin/ledger.js?v=lg-v6"></script>
+  <script src="/admin/ledger-pay.js?v=lp-v4"></script>
+  <script src="/admin/ledger.js?v=lg-v7"></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
   <script src="/admin/portal.js?v=pt-v5"></script>

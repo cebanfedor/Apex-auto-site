@@ -82,5 +82,23 @@
   }
   const debt = r => Math.max(0, n(due(r, "lot"))) + Math.max(0, n(due(r, "ship")));
 
-  return {PARTS, METHODS, clientPrice, lotTotal, transferFee, allowed, makePayment, paidUsd, due, debt};
+  // Стадия после изменения платежей: лот оплачен полностью → «Оплачена»; платёж удалили и лот снова не оплачен → обратно «Новая»
+  const lotCovered = (r, list) => list.some(p => p.part === "lot") && (list.some(p => p.part === "lot" && p.settled) ||
+    (lotTotal(r) !== null && paidUsd({payments: list}, "lot") > lotTotal(r) - 1));
+  function stageAfterPayments(r, list){
+    const was = lotCovered(r, Array.isArray(r.payments) ? r.payments : []), now = lotCovered(r, list);
+    if(!was && now && (r.stage === "Новая" || (!r.stage && r.grp === "new"))) return "Оплачена";
+    if(was && !now && r.stage === "Оплачена") return "Новая";
+    return null;
+  }
+
+  // Насколько горит долг: "red" — лот не оплачен или машина уже у порта/прибыла/закрыта; "orange" — дорога, время есть
+  function urgency(r, part, today){
+    if(!(due(r, part) > 0)) return "";
+    if(part === "lot" || r.stage === "Прибыла" || r.stage === "Закрыта" || r.grp === "archive") return "red";
+    const left = r.eta_port ? (Date.parse(String(r.eta_port).slice(0, 10)) - Date.parse(today)) / 864e5 : NaN;
+    return left <= 10 ? "red" : "orange";
+  }
+
+  return {PARTS, METHODS, clientPrice, stageAfterPayments, urgency, lotTotal, transferFee, allowed, makePayment, paidUsd, due, debt};
 });

@@ -39,3 +39,20 @@ test("доплата за перевод: Канада 300, США 100, пост
   assert.equal(P.transferFee(false, "", rows), 100);
   assert.equal(P.due({...car, extra_pay: 100}, "lot"), 10680);
 });
+
+test("стадия: полная оплата лота → «Оплачена», удаление платежа → обратно", () => {
+  const r = {...car, extra_pay: 100};
+  const part = [{part: "lot", usd: 5000}], full = [...part, {part: "lot", usd: 5680}];
+  assert.equal(P.stageAfterPayments(r, part), null);
+  assert.equal(P.stageAfterPayments({...r, payments: part}, full), "Оплачена");
+  assert.equal(P.stageAfterPayments({...r, stage: "Оплачена", payments: full}, part), "Новая");
+  assert.equal(P.stageAfterPayments({...r, stage: "В пути", payments: full}, part), null);
+  assert.equal(P.stageAfterPayments(r, [{part: "ship", usd: 99999}]), null);
+});
+
+test("цвет долга: лот и прибывающая дорога красным, дальняя дорога оранжевым", () => {
+  assert.equal(P.urgency(car, "lot", "2027-01-01"), "red");
+  assert.equal(P.urgency(car, "ship", "2027-01-01"), "orange");
+  assert.equal(P.urgency({...car, eta_port: "2027-01-08"}, "ship", "2027-01-01"), "red");
+  assert.equal(P.urgency({...car, stage: "Оплачена"}, "lot", "2027-01-01"), "");
+});

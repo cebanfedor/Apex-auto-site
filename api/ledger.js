@@ -22,7 +22,7 @@ async function importRows(body){
 }
 
 async function payments(id, body, response){
-  const cur = id ? (await supabase.list(TABLE, {select: "payments,delivery_payer", id: `eq.${id}`, limit: 1}))[0] : null;
+  const cur = id ? (await supabase.list(TABLE, {select: "*", id: `eq.${id}`, limit: 1}))[0] : null;
   if(!cur){ sendJson(response, 404, {ok: false, error: "Строка не найдена"}); return; }
   let list = Array.isArray(cur.payments) ? cur.payments : [];
   if(body.action === "unpay") list = list.filter(p => String(p.id) !== String(body.pid));
@@ -31,7 +31,10 @@ async function payments(id, body, response){
     if(made.error){ sendJson(response, 400, {ok: false, error: made.error}); return; }
     list = [...list, made.payment].slice(-200);
   }
-  sendJson(response, 200, {ok: true, item: await supabase.update(TABLE, id, {payments: list, updated_at: new Date().toISOString()})});
+  const stage = pay.stageAfterPayments(cur, list);
+  const patch = stage ? ledger.applyStage({stage}, cur.stage, new Date()) : {};
+  if(stage === "Новая") patch.car_paid_at = null;
+  sendJson(response, 200, {ok: true, stage, item: await supabase.update(TABLE, id, {...patch, payments: list, updated_at: new Date().toISOString()})});
 }
 
 module.exports = async function handler(request, response){

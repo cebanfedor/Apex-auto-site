@@ -800,7 +800,12 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
 @media (max-width:640px){.lgFields{grid-template-columns:1fr 1fr}}
 #lgAddMsg:empty{display:none}
 .lgScroll td.lgDue{cursor:pointer;font-weight:700;color:#0d6841}
-.lgScroll td.lgOwes,.lgDlg .lgOwes{color:var(--red)}
+.lgDlg .lgOwes{color:var(--red)}
+.lgScroll td.lgDue.red{background:#e2445c;color:#fff}
+.lgScroll td.lgDue.orange{background:#fdab3d;color:#fff}
+.lgScroll th.lgMark.red{box-shadow:inset 5px 0 0 #e2445c}
+.lgScroll th.lgMark.orange{box-shadow:inset 5px 0 0 #fdab3d}
+.lgDlg input.lgEmpty,.lgDlg select.lgEmpty{border-color:var(--red);background:#fff0f1}
 .lgPayWho{margin:4px 0 12px;color:var(--muted);font-size:13px}
 .lgPayState{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .lgPayState>div{display:grid;gap:4px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}

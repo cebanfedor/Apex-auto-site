@@ -68,14 +68,17 @@
       const o = OPTS[k].find(x => x[0] === v);
       return `<td data-k="${k}" class="lgOpt"${v ? ` style="background:${o ? o[1] : "#a0a0a0"}"` : ""}>${e(v || "")}</td>`;
     }
-    if(type === "due") return `<td class="lgNum lgDue${v > 0 ? " lgOwes" : ""}" data-pay="1" title="Платежи">${v === null || v === undefined ? "" : v === 0 ? "✓" : money(v)}</td>`;
+    if(type === "due") return `<td class="lgNum lgDue ${LedgerPay.urgency(r, k === "_due_lot" ? "lot" : "ship", isoToday())}" data-pay="1" title="Платежи">${v === null || v === undefined ? "" : v === 0 ? "✓" : money(v)}</td>`;
     if(type === "num" || type === "calc") return `<td${type === "num" ? ` data-k="${k}"` : ""} class="lgNum${type === "calc" ? " lgCalc" : ""}${k === "_margin" && v < 0 ? " lgNeg" : ""}">${money(v)}</td>`;
     if(type === "date") return `<td data-k="${k}">${dateRu(v)}</td>`;
     return `<td data-k="${k}" title="${e(v || "")}">${e(v || "")}</td>`;
   }
+  const isoToday = () => new Date().toLocaleDateString("en-CA");
   function rowHtml(r){
     const w = warning(r);
-    return `<tr data-id="${r.id}"${w ? ' class="lgWarn"' : ""}><th data-k="title" title="${e(r.title)}">${w ? `<i title="${e(w)}">!</i>` : ""}<span>${e(r.title)}</span><button type="button" class="lgDel" title="Удалить строку">×</button></th>${cols().map(c => cell(r, c)).join("")}</tr>`;
+    const owes = [LedgerPay.urgency(r, "lot", isoToday()), LedgerPay.urgency(r, "ship", isoToday())];
+    const mark = owes.includes("red") ? "red" : owes.includes("orange") ? "orange" : "";
+    return `<tr data-id="${r.id}"${w ? ' class="lgWarn"' : ""}><th data-k="title"${mark ? ` class="lgMark ${mark}"` : ""} title="${e(r.title)}">${w ? `<i title="${e(w)}">!</i>` : ""}<span>${e(r.title)}</span><button type="button" class="lgDel" title="Удалить строку">×</button></th>${cols().map(c => cell(r, c)).join("")}</tr>`;
   }
   function sumRow(rows){
     return `<tr class="lgSum"><th>Итого: ${rows.length}</th>${cols().map(([k]) => {
@@ -167,18 +170,6 @@
     });
   }
 
-  async function add(g){
-    const title = (prompt("Название машины (год, марка, модель)") || "").trim();
-    if(!title) return;
-    try{
-      const stage = g === "new" ? "Новая" : g === "active" ? "Оплачена" : "Закрыта";
-      const r = await api("/api/ledger", {method: "POST", body: {title, stage, grp: g, bought_at: new Date().toLocaleDateString("en-CA")}});
-      S.rows.unshift(r.item); S.open[g] = true; S.q = ""; S.stage = ""; S.warn = false;
-      $("#lgSearch").value = ""; $("#lgStage").value = "";
-      rerender();
-    }catch(err){ showNotice(err.message); }
-  }
-
   async function importFile(file){
     try{
       const rows = JSON.parse(await file.text());
@@ -234,11 +225,9 @@
     return LedgerLot.draft(A.lot, {calc: window.ApexCalc, locations: window.LOCATIONS || [], canadaLocations: window.CANADA_LOCATIONS || [],
       history: A.history, cadUsd: A.cadUsd, bid, today: new Date().toLocaleDateString("en-CA")});
   }
-  function fillForm(d){
-    const f = $("#lgAddForm");
-    d.row.extra_pay = LedgerPay.transferFee(d.canada, "", S.rows);
+  function drawFields(row){
     $("#lgFields").innerHTML = FORM.map(([k, label, type]) => {
-      const v = d.row[k] ?? "";
+      const v = row[k] ?? "";
       if(type === "opt"){
         const labels = OPTS[k].map(o => o[0]);
         if(v && !labels.includes(v)) labels.push(v);
@@ -246,15 +235,34 @@
       }
       return `<label${k === "title" ? ' class="wide"' : ""}>${label}<input name="${k}" type="${type === "date" ? "date" : "text"}"${type === "num" ? ' inputmode="decimal"' : ""} value="${e(v)}"></label>`;
     }).join("");
+    A.warned = ""; $("#lgMissing").textContent = ""; $("#lgSave").textContent = `Добавить в «${(GROUPS.find(g => g[0] === A.grp) || [])[1].split(" ")[0]}»`;
+    $("#lgAddForm").hidden = false;
+  }
+  function fillForm(d){
+    d.row.extra_pay = LedgerPay.transferFee(d.canada, "", S.rows);
+    drawFields(d.row);
     const dup = S.rows.find(r => d.row.vin && r.vin === d.row.vin);
     const notes = [...d.notes];
     if(dup) notes.unshift(`Этот VIN уже есть в таблице: «${dup.title}»`);
     $("#lgAddInfo").innerHTML = `<b>${e(A.lot.location || "")}</b>${d.place ? " → " + e(d.place) : ""}` + notes.map(x => `<p>⚠ ${e(x)}</p>`).join("");
-    f.hidden = false;
+  }
+
+  // Всё, что должно быть известно при покупке (телеграм и перевозчик часто появляются позже)
+  const NEED = ["title","vin","lot","auction","bought_at","ship_from","port","country","lot_price","extra_pay","sea","land","insurance","commission","delivery_payer","client","phone"];
+  // Первое нажатие при пустых полях только подсвечивает их; второе с теми же пустыми — сохраняет
+  function checkMissing(f){
+    const missing = NEED.filter(k => { const v = f.elements[k].value.trim(); return !v || (k === "vin" && v.length !== 17); });
+    FORM.forEach(([k]) => f.elements[k].classList.toggle("lgEmpty", missing.includes(k)));
+    if(!missing.length || A.warned === missing.join()) return true;
+    A.warned = missing.join();
+    $("#lgMissing").textContent = "Не заполнено: " + missing.map(k => FORM.find(x => x[0] === k)[1] + (k === "vin" && f.elements.vin.value.trim() ? " (должно быть 17 знаков)" : "")).join(", ") + ". Заполните или нажмите ещё раз, чтобы сохранить так.";
+    $("#lgSave").textContent = "Сохранить всё равно";
+    return false;
   }
 
   // Ставку поменяли — пересчитываем всё, что от неё зависит
   function recalc(){
+    if(!A.lot) return;   // ручной ввод: суммы пишутся руками
     const f = $("#lgAddForm"), usd = Number(String(f.elements.bid.value).replace(/[^0-9.]/g, "")) || 0;
     const d = draftNow(draftNow().canada ? Math.round(usd / A.cadUsd) : usd);
     ["auction_fee","lot_price","insurance","commission"].forEach(k => { f.elements[k].value = d.row[k] ?? ""; });
@@ -266,7 +274,7 @@
     try{
       if(!S.rows.length) await load();
       const {lot, other} = await findLot(q);
-      A.lot = lot;
+      A.lot = lot; A.grp = "new";
       const [hist, rates] = await Promise.all([
         lot.vin ? api("/api/auctions?action=vinhist&vins=" + encodeURIComponent(lot.vin)).catch(() => null) : null,
         fetch("/api/content?rates=1").then(r => r.json()).catch(() => null)
@@ -278,6 +286,13 @@
     }catch(err){ msg.textContent = err.message; }
   }
 
+  // «+ Машина» в группе — та же форма без аукциона
+  function openManual(g){
+    openAdd("");
+    A.lot = null; A.grp = g;
+    $("#lgAddInfo").textContent = "Ручной ввод. Если машина есть на аукционе, впишите VIN в поиск сверху — поля заполнятся сами.";
+    drawFields({bought_at: new Date().toLocaleDateString("en-CA"), port: "LT", country: "MD"});
+  }
   function openAdd(q){
     const dlg = $("#lgAddDlg");
     $("#lgAddForm").hidden = true; $("#lgAddMsg").textContent = ""; $("#lgQuery").value = q || "";
@@ -291,15 +306,19 @@
     $("#lgAddClose").addEventListener("click", () => $("#lgAddDlg").close());
     $("#lgAddForm").addEventListener("change", ev => {
       if(ev.target.name === "bid") recalc();
-      if(ev.target.name === "client") ev.currentTarget.elements.extra_pay.value = LedgerPay.transferFee(draftNow().canada, ev.target.value, S.rows);
+      const f = ev.currentTarget;
+      if(ev.target.name === "client" || ev.target.name === "ship_from") f.elements.extra_pay.value = LedgerPay.transferFee(f.elements.ship_from.value === "CAD", f.elements.client.value, S.rows);
     });
     $("#lgAddForm").addEventListener("submit", async ev => {
       ev.preventDefault();
-      const body = {...Object.fromEntries(new FormData(ev.target).entries()), stage: "Новая", grp: "new"};
+      if(!checkMissing(ev.target)) return;
+      const g = A.grp || "new";
+      const body = {...Object.fromEntries(new FormData(ev.target).entries()), stage: g === "new" ? "Новая" : g === "active" ? "Оплачена" : "Закрыта", grp: g};
+      if(!body.title.trim()){ $("#lgMissing").textContent = "Без названия сохранить нельзя."; return; }
       const btn = ev.target.querySelector("[type=submit]"); btn.disabled = true;
       try{
         const r = await api("/api/ledger", {method: "POST", body});
-        S.rows.unshift(r.item); S.open.new = true; S.q = ""; S.stage = ""; S.warn = false;
+        S.rows.unshift(r.item); S.open[g] = true; S.q = ""; S.stage = ""; S.warn = false;
         $("#lgSearch").value = ""; $("#lgStage").value = "";
         $("#lgAddDlg").close(); rerender();
         showNotice(`Добавлено: ${r.item.title}`, true);
@@ -359,6 +378,7 @@
       const r = await api("/api/ledger?id=" + Y.id, {method: "POST", body});
       S.rows[S.rows.findIndex(x => x.id === r.item.id)] = r.item;
       $("#lgPayMsg").textContent = "";
+      if(r.stage){ S.open[r.item.grp] = true; showNotice(`Стадия изменена на «${r.stage}»`, true); }
       paintPay(); rerender();
       return true;
     }catch(err){ $("#lgPayMsg").textContent = err.message; return false; }
@@ -450,7 +470,7 @@
       const group = ev.target.closest(".lgGroup"); if(!group) return;
       const g = group.dataset.g;
       if(ev.target.closest(".lgToggle")){ S.open[g] = !S.open[g]; rerender(); return; }
-      if(ev.target.closest(".lgAdd")){ add(g); return; }
+      if(ev.target.closest(".lgAdd")){ openManual(g); return; }
       if(ev.target.closest(".lgMore")){ S.limit[g] += PAGE * 2; rerender(); return; }
       const del = ev.target.closest(".lgDel");
       if(del){
