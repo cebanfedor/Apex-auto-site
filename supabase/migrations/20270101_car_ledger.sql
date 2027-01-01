@@ -51,3 +51,9 @@ notify pgrst, 'reload schema';
 -- платежи клиента: [{id, at, part: lot|ship, amount, cur, rate, method, usd, note} | {id, at, part, settled:true}]
 alter table public.car_ledger add column if not exists payments jsonb not null default '[]'::jsonb;
 notify pgrst, 'reload schema';
+
+-- бот учёта машин: дата прибытия в Клайпеду (из трекера или вручную) и отметки проверки/уведомления
+alter table public.car_ledger add column if not exists eta_port       date;
+alter table public.car_ledger add column if not exists eta_checked_at timestamptz;
+alter table public.car_ledger add column if not exists arr_notified   date;
+notify pgrst, 'reload schema';

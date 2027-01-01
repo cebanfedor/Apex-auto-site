@@ -5,20 +5,10 @@ const {sendJson, methodNotAllowed, readBody, getQuery} = require("../server/http
 const {requireAdmin} = require("../server/auth");
 const supabase = require("../server/supabase");
 const ledger = require("../server/ledger");
+const {allCars} = require("../server/ledger-db");
 const pay = require("../admin/ledger-pay");
 
 const TABLE = "car_ledger";
-const PAGE = 1000;
-
-async function all(){
-  const out = [];
-  for(let offset = 0; offset < 20000; offset += PAGE){
-    const rows = await supabase.list(TABLE, {select: "*", order: "bought_at.desc.nullslast,id.desc", limit: PAGE, offset});
-    out.push(...(rows || []));
-    if(!rows || rows.length < PAGE) break;
-  }
-  return out;
-}
 
 async function importRows(body){
   const rows = (Array.isArray(body.rows) ? body.rows : []).slice(0, 500).map(ledger.importRow).filter(Boolean);
@@ -49,7 +39,7 @@ module.exports = async function handler(request, response){
   const id = String(getQuery(request).get("id") || "").replace(/\D/g, "");
   try{
     if(request.method === "GET"){
-      sendJson(response, 200, {ok: true, items: await all()});
+      sendJson(response, 200, {ok: true, items: await allCars()});
       return;
     }
     if(request.method === "POST"){

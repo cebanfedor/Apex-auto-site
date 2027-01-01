@@ -34,6 +34,7 @@ function clean(body){
   for(const [k, max] of Object.entries(TEXT)) if(has(k)) out[k] = String(body[k] ?? "").trim().slice(0, max) || null;
   for(const k of NUMS) if(has(k)) out[k] = num(body[k]);
   for(const k of DATES) if(has(k)) out[k] = date(body[k]);
+  if(has("eta_port")) out.eta_port = date(body.eta_port);   // не в DATES: импорт из Monday её не затирает
   if(has("grp") && GROUPS.includes(body.grp)) out.grp = body.grp;
   if(has("title") && !out.title) delete out.title;   // название пустым не бывает
   return out;

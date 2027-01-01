@@ -812,3 +812,6 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
 .lgPayList td{padding:6px 6px;border-bottom:1px solid var(--line)}
 .lgPayList button{border:0;background:none;color:var(--muted);font-size:17px}
 @media (max-width:640px){.lgPayState{grid-template-columns:1fr}}
+.lgDlg button[data-bot]{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 14px;background:#fff}
+.lgDlg button[data-bot].lgPrimary{background:var(--accent)}
+.lgBotLink{font-weight:700;color:var(--accent)}

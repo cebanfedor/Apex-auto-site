@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=admin-v203">
+  <link rel="stylesheet" href="/admin/admin.css?v=admin-v204">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="512x512">
@@ -143,11 +143,16 @@
             <label><input type="checkbox" id="lgCost"> Себестоимость и маржа</label>
             <button type="button" id="lgFromAuction" class="lgPrimary">+ С аукциона (VIN / лот)</button>
             <span class="lgSpace"></span>
+            <button type="button" id="lgBotBtn" class="ghost">🤖 Бот</button>
             <button type="button" id="lgCsv" class="ghost">Скачать CSV</button>
             <label class="lgFile">Импорт из Monday<input type="file" id="lgImport" accept=".json,application/json" hidden></label>
             <label title="Обычно импорт только добавляет новые строки"><input type="checkbox" id="lgOverwrite"> перезаписывать</label>
           </div>
           <div id="lgTables"></div>
+          <dialog id="lgBotDlg" class="lgDlg">
+            <div class="lgDlgHead"><h2>Telegram-бот учёта</h2><button type="button" id="lgBotClose" aria-label="Закрыть">×</button></div>
+            <div id="lgBotBody"></div>
+          </dialog>
           <dialog id="lgPayDlg" class="lgDlg">
             <div class="lgDlgHead"><h2 id="lgPayTitle"></h2><button type="button" id="lgPayClose" aria-label="Закрыть">×</button></div>
             <p id="lgPayWho" class="lgPayWho"></p>
@@ -532,7 +537,7 @@
   <script src="/calc-core.js?v=core-v37"></script>
   <script src="/admin/ledger-lot.js?v=ll-v1"></script>
   <script src="/admin/ledger-pay.js?v=lp-v2"></script>
-  <script src="/admin/ledger.js?v=lg-v4"></script>
+  <script src="/admin/ledger.js?v=lg-v5"></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
   <script src="/admin/portal.js?v=pt-v5"></script>

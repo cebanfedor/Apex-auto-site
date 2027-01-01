@@ -20,7 +20,7 @@
     ["ship_from","Отправка","opt",86], ["port","Порт прихода","opt",86], ["country","Страна доставки","opt",86],
     ["bid","Ставка $","num",86], ["auction_fee","Аукц. сбор $","num",90], ["lot_price","Цена лота $","num",96], ["extra_pay","Доплата за перевод $","num",96], ["paid_at","Дата оплаты","date",104],
     ["delivery_payer","Кто платит доставку","opt",100], ["client","Клиент","text",170], ["phone","Телефон","text",130], ["telegram","Телеграм","text",130],
-    ["carrier","Перевозчик","opt",104], ["sea","Море","num",80], ["land","Суша","num",80], ["insurance","Страховка $","num",90],
+    ["carrier","Перевозчик","opt",104], ["eta_port","Прибытие в Клайпеду","date",110], ["sea","Море","num",80], ["land","Суша","num",80], ["insurance","Страховка $","num",90],
     ["commission","Комиссия $","num",90], ["discount","Скидка $","num",80], ["_price","Цена клиенту $","calc",112], ["price_old","Цена клиенту (старое) $","num",112],
     ["comment","Комментарии","long",220], ["manager","Ответственный","text",130], ["car_paid_at","Дата оплаты машины","date",104], ["closed_at","Дата закрытия","date",104]
   ];
@@ -405,11 +405,36 @@
     });
   }
 
+  // ── Telegram-бот учёта ──
+  async function botDialog(body){
+    const box = $("#lgBotBody");
+    box.textContent = "Проверяю…";
+    if(!$("#lgBotDlg").open) $("#lgBotDlg").showModal();
+    try{
+      const r = await api("/api/crm-bot?admin=1", body ? {method: "POST", body} : {});
+      box.innerHTML = !r.configured
+        ? "<p>Бот ещё не настроен:</p><ol><li>В Telegram откройте @BotFather → /newbot, придумайте имя.</li><li>Токен добавьте в Vercel → Settings → Environment Variables, имя <b>CRM_BOT_TOKEN</b>.</li><li>Сделайте Redeploy и откройте это окно снова.</li></ol>"
+        : `<p>Бот <b>@${e(r.username)}</b>. Подключённых чатов: <b>${r.chats}</b>.</p>` + (body
+          ? `<p><a class="lgBotLink" href="${e(r.link)}" target="_blank" rel="noopener">Открыть бота и нажать Start</a></p><p class="formHintV1">Ссылка личная — не пересылайте: кто по ней зайдёт, увидит долги.</p>`
+          : `<button type="button" class="lgPrimary" data-bot="connect">Подключить мой Telegram</button> <button type="button" data-bot="unbind">Отключить все чаты</button>`);
+    }catch(err){ box.textContent = err.message; }
+  }
+  function bindBot(){
+    $("#lgBotBtn").addEventListener("click", () => botDialog());
+    $("#lgBotClose").addEventListener("click", () => $("#lgBotDlg").close());
+    $("#lgBotBody").addEventListener("click", ev => {
+      const b = ev.target.closest("[data-bot]"); if(!b) return;
+      if(b.dataset.bot === "unbind" && !confirm("Отключить все чаты от бота?")) return;
+      botDialog({action: b.dataset.bot});
+    });
+  }
+
   let bound = false;
   function bind(){
     if(bound) return; bound = true;
     bindAdd();
     bindPay();
+    bindBot();
     $("#lgStage").innerHTML = '<option value="">Все стадии</option>' + OPTS.stage.map(o => `<option>${o[0]}</option>`).join("");
     $("#lgSearch").addEventListener("input", ev => { S.q = ev.target.value; render(); });
     $("#lgStage").addEventListener("change", ev => { S.stage = ev.target.value; render(); });

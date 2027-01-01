@@ -14,6 +14,7 @@ const apiRoutes = {
   "/api/leads":"./api/leads.js",
   "/api/deals":"./api/deals.js",
   "/api/ledger":"./api/ledger.js",
+  "/api/crm-bot":"./api/crm-bot.js",
   "/api/clients":"./api/clients.js",
   "/api/portal":"./api/portal.js",
   "/api/content":"./api/content.js",

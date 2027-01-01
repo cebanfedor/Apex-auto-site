@@ -12,7 +12,8 @@
     "api/pmr-page.js": { "maxDuration": 15 },
     "api/customs-table-page.js": { "maxDuration": 15 },
     "api/faq-page.js": { "maxDuration": 15, "includeFiles": "faq-data.json" },
-    "api/track.js": { "maxDuration": 30 }
+    "api/track.js": { "maxDuration": 30 },
+    "api/crm-bot.js": { "maxDuration": 60 }
   },
   "images": {
     "sizes": [160, 300, 400, 640, 960, 1600],
@@ -42,7 +43,8 @@
     { "path": "/api/cron/count", "schedule": "3-59/10 * * * *" },
     { "path": "/api/cron/bargains", "schedule": "11,41 * * * *" },
     { "path": "/api/cron/dealindex", "schedule": "*/3 * * * *" },
-    { "path": "/api/cron/caarchive", "schedule": "5-59/10 * * * *" }
+    { "path": "/api/cron/caarchive", "schedule": "5-59/10 * * * *" },
+    { "path": "/api/cron/crm", "schedule": "7-59/15 * * * *" }
   ],
   "redirects": [
     { "source": "/portal", "destination": "/manheim", "permanent": false },
@@ -93,6 +95,7 @@
     { "source": "/api/cron/closed", "destination": "/api/auctions?action=syncclosed&source=cron" },
     { "source": "/api/cron/settle", "destination": "/api/auctions?action=syncsettle&source=cron" },
     { "source": "/api/cron/sold", "destination": "/api/auctions?action=syncsold&source=cron" },
+    { "source": "/api/cron/crm", "destination": "/api/crm-bot?cron=1" },
     { "source": "/api/cron/alerts", "destination": "/api/auctions?action=alerttick&source=cron" },
     { "source": "/api/cron/resale", "destination": "/api/auctions?action=resalecheck&source=cron" },
     { "source": "/api/cron/engine", "destination": "/api/auctions?action=enginefill&source=cron" },
