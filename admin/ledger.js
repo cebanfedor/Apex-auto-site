@@ -514,39 +514,6 @@
       showNotice(`Готово: изменено машин — ${r.changed}`, true);
     }catch(err){ showNotice(err.message); }
   }
-  // ── Менеджеры ──
-  async function managersDialog(body){
-    const box = $("#lgMgrList");
-    if(!$("#lgMgrDlg").open){ $("#lgMgrMsg").textContent = ""; $("#lgMgrDlg").showModal(); }
-    try{
-      const {items} = await api("/api/ledger?managers=1", body ? {method: "POST", body} : {});
-      box.innerHTML = items.length ? `<table>${items.map(m => { const cars = S.rows.filter(r => r.owner_id === m.id).length; return `<tr data-id="${m.id}"><td>${e(m.name)}<small>логин: ${e(m.login)} · машин: ${cars}</small></td><td><button type="button" data-m="password">Сменить пароль</button> <button type="button" data-m="remove">Удалить</button></td></tr>`; }).join("")}</table>` : '<p class="formHintV1">Менеджеров пока нет.</p>';
-      $("#lgMgrMsg").textContent = "";
-      return true;
-    }catch(err){ $("#lgMgrMsg").textContent = err.message; return false; }
-  }
-  function bindManagers(){
-    const f = $("#lgMgrForm");
-    $("#lgMgrBtn").addEventListener("click", () => managersDialog());
-    $("#lgMgrClose").addEventListener("click", () => $("#lgMgrDlg").close());
-    f.addEventListener("submit", async ev => {
-      ev.preventDefault();
-      const body = {action: "add", ...Object.fromEntries(new FormData(f).entries())};
-      if(await managersDialog(body)){
-        f.reset();
-        // пароль потом нигде не посмотреть — показываем один раз, чтобы переслать
-        prompt("Скопируйте и отправьте менеджеру:", `${location.origin}/admin/  логин: ${body.login.trim().toLowerCase()}  пароль: ${body.password}`);
-      }
-    });
-    $("#lgMgrList").addEventListener("click", ev => {
-      const b = ev.target.closest("[data-m]"); if(!b) return;
-      const id = Number(b.closest("tr").dataset.id);
-      if(b.dataset.m === "remove"){ if(confirm("Удалить менеджера? Войти он больше не сможет, его машины останутся у вас.")) managersDialog({action: "remove", id}); return; }
-      const password = prompt("Новый пароль (не короче 8 знаков):");
-      if(password) managersDialog({action: "password", id, password});
-    });
-  }
-
   // ── Корзина ──
   async function openTrash(){
     const box = $("#lgTrashBody");
@@ -773,7 +740,7 @@
     bindPay();
     bindBot();
     bindBulk();
-    bindManagers();
+    $("#lgMgrBtn").addEventListener("click", () => $('.tabs [data-view="settings"]').click());
     bindView();
     bindClients();
     bindNav();

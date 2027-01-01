@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=admin-v217">
+  <link rel="stylesheet" href="/admin/admin.css?v=admin-v218">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="512x512">
@@ -47,6 +47,7 @@
           <button data-view="vinhide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z"/><path d="M4 4l16 16"/></svg><span class="navLabelV1">Скрыть VIN</span></button>
           <button data-view="system"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3Z"/><path d="M4 7v5c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12v5c0 1.7 3.6 3 8 3s8-1.3 8-3v-5"/></svg><span class="navLabelV1">Система</span></button>
           <button data-view="content"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6V3Z"/><path d="M15 3v4h4M9 12h6M9 16h6"/></svg><span class="navLabelV1">Контент сайта</span></button>
+          <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span class="navLabelV1">Настройки</span></button>
         </nav>
         <button id="logoutBtn" class="logoutBtn"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span class="navLabelV1">Выйти</span></button>
       </aside>
@@ -164,20 +165,6 @@
             <button type="button" id="lgBulkTrash" class="ghost">В корзину</button>
             <button type="button" id="lgBulkNone" class="ghost">Снять выбор</button>
           </div>
-          <dialog id="lgMgrDlg" class="lgDlg">
-            <div class="lgDlgHead"><h2>Менеджеры</h2><button type="button" id="lgMgrClose" aria-label="Закрыть">×</button></div>
-            <p class="lgPayWho">Менеджер входит на этой же странице своим логином и паролем и видит только машины, которые добавил сам.</p>
-            <div id="lgMgrList" class="lgPayList"></div>
-            <form id="lgMgrForm">
-              <div class="lgFields">
-                <label>Имя<input name="name" required maxlength="60" autocomplete="off"></label>
-                <label>Логин (латиницей)<input name="login" required maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-                <label>Пароль (от 8 знаков)<input name="password" required minlength="8" autocomplete="new-password"></label>
-              </div>
-              <button type="submit" class="lgPrimary">Добавить менеджера</button>
-              <p id="lgMgrMsg" class="lgOwes"></p>
-            </form>
-          </dialog>
           <dialog id="lgTrashDlg" class="lgDlg">
             <div class="lgDlgHead"><h2>Корзина</h2><button type="button" id="lgTrashClose" aria-label="Закрыть">×</button></div>
             <div id="lgTrashBody" class="lgPayList"></div>
@@ -236,6 +223,34 @@
               <button type="submit" id="lgSave" class="lgPrimary">Добавить в «Новые»</button>
             </form>
           </dialog>
+        </section>
+
+        <section id="settingsView" class="view">
+          <form id="setForm" class="setCard">
+            <h2 id="setTitle">Мой вход</h2>
+            <p id="setWho" class="lgPayWho"></p>
+            <label id="setLoginBox">Логин<input name="login" maxlength="30" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+            <label>Новый пароль (от 8 знаков)<input name="password" type="password" minlength="8" autocomplete="new-password"></label>
+            <label>Новый пароль ещё раз<input name="repeat" type="password" autocomplete="new-password"></label>
+            <label>Текущий пароль<input name="current" type="password" required autocomplete="current-password"></label>
+            <button type="submit">Сохранить</button>
+            <p id="setMsg" class="setMsg"></p>
+          </form>
+          <div id="setManagers" class="setCard" hidden>
+            <h2>Менеджеры</h2>
+            <p class="lgPayWho">Менеджер входит на этой же странице своим логином и паролем и видит только машины, которые добавил сам.</p>
+            <div id="lgMgrList" class="lgPayList"></div>
+            <h3 id="lgMgrHead">Новый менеджер</h3>
+            <form id="lgMgrForm">
+              <input type="hidden" name="id">
+              <label>Имя<input name="name" required maxlength="60" autocomplete="off"></label>
+              <label>Логин (латиницей)<input name="login" required maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+              <label id="lgMgrPass">Пароль (от 8 знаков)<input name="password" required minlength="8" autocomplete="new-password"></label>
+              <button type="submit">Добавить менеджера</button>
+              <button type="button" id="lgMgrCancel" class="ghost" hidden>Отмена</button>
+              <p id="lgMgrMsg" class="setMsg"></p>
+            </form>
+          </div>
         </section>
 
         <section id="dealsView" class="view">
@@ -593,7 +608,8 @@
   <script src="/admin/ledger-pay.js?v=lp-v7"></script>
   <script src="/admin/ledger-view.js?v=lv-v1"></script>
   <script src="/admin/ledger-stats.js?v=ls-v3"></script>
-  <script src="/admin/ledger.js?v=lg-v16"></script>
+  <script src="/admin/ledger.js?v=lg-v17"></script>
+  <script src="/admin/settings.js?v=set-v1"></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
   <script src="/admin/portal.js?v=pt-v5"></script>

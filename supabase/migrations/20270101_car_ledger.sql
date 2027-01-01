@@ -85,3 +85,12 @@ notify pgrst, 'reload schema';
 -- прежнее написание клиента до объединения
 alter table public.car_ledger add column if not exists client_orig text;
 notify pgrst, 'reload schema';
+
+-- вход владельца, заданный в «Настройках» (пока строки нет — действует ADMIN_PASSWORD)
+create table if not exists public.crm_owner (
+  id int primary key default 1 check (id = 1),
+  login text not null, salt text not null, pass_hash text not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.crm_owner enable row level security;
+notify pgrst, 'reload schema';

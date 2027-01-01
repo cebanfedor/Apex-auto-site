@@ -820,7 +820,7 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
 .lgDlg button[data-bot]{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 14px;background:#fff}
 .lgDlg button[data-bot].lgPrimary{background:var(--accent)}
 .lgBotLink{font-weight:700;color:var(--accent)}
-.isManager .tabs button[data-view]:not([data-view="ledger"]),.isManager #lgImport,.isManager label:has(#lgImport),.isManager label:has(#lgOverwrite),.isManager label:has(#lgCost),.isManager #lgBotBtn{display:none!important}
+.isManager .tabs button[data-view]:not([data-view="ledger"]):not([data-view="settings"]),.isManager #lgImport,.isManager label:has(#lgImport),.isManager label:has(#lgOverwrite),.isManager label:has(#lgCost),.isManager #lgBotBtn{display:none!important}
 .lgScroll .lgSel,.lgScroll .lgSelAll{width:15px;height:15px;min-height:0;flex:none;margin:0 6px 0 0;vertical-align:middle}
 .lgCard{border:0;background:none;padding:0 4px 0 0;font-size:12px;cursor:pointer}
 .lgBulk{position:sticky;bottom:12px;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(20,24,40,.18)}
@@ -885,3 +885,16 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
 #lgMergeForm[hidden]{display:none}
 .lgDlgHead .lgBack{font-size:13px;font-weight:600;color:var(--accent);border:1px solid var(--line);border-radius:8px;padding:6px 12px;margin-right:12px;white-space:nowrap}
 .lgDlgHead h2{flex:1}
+#settingsView.active{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));align-items:start}
+.setCard{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;background:#fff;padding:18px 20px}
+.setCard[hidden],.setCard [hidden]{display:none}
+.setCard h2,.setCard h3{margin:0;font-size:17px}
+.setCard h3{margin-top:10px;font-size:14px}
+.setCard form{display:grid;gap:10px}
+.setCard label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted)}
+.setCard input{min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:14px;color:var(--text)}
+.setCard button[type=submit]{min-height:40px;border:1px solid var(--accent);border-radius:8px;background:var(--accent);color:#fff;font-weight:700}
+.setCard .ghost{min-height:38px}
+.setMsg{margin:0;color:var(--red);font-size:13px}
+.setMsg.ok{color:#0a8f4f}
+.setCard td small{display:block;color:var(--muted)}

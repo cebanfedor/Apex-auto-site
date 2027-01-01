@@ -57,6 +57,12 @@ async function payments(id, body, response, who){
   sendJson(response, 200, {ok: true, stage, item: forRole(role, await supabase.update(TABLE, id, {...patch, payments: list, updated_at: new Date().toISOString()}))});
 }
 
+async function withCars(list){
+  if(!list.length) return list;
+  const cars = await allCars();
+  return list.map(m => ({...m, cars: cars.filter(r => r.owner_id === m.id).length}));
+}
+
 // Уже знакомого клиента записываем так же, как раньше (менеджер — только среди своих машин)
 async function sameClient(fields, who){
   if(!fields.client) return;
@@ -116,10 +122,12 @@ module.exports = async function handler(request, response){
     if(getQuery(request).get("managers")){
       if(role !== "admin"){ sendJson(response, 403, {ok: false, error: DENIED}); return; }
       if(request.method === "POST"){
-        const {error} = await managers.manage(await readBody(request));
+        const {error, renamed} = await managers.manage(await readBody(request));
         if(error){ sendJson(response, 400, {ok: false, error}); return; }
+        // имя в столбце «Менеджер» у его машин меняется вместе с ним
+        if(renamed) await supabase.rest(`/${TABLE}?owner_id=eq.${renamed.id}`, {method: "PATCH", headers: {prefer: "return=minimal"}, body: JSON.stringify({manager: renamed.name})});
       }
-      sendJson(response, 200, {ok: true, items: await managers.list()});
+      sendJson(response, 200, {ok: true, items: await withCars(await managers.list())});
       return;
     }
     if(request.method === "GET"){

@@ -63,7 +63,26 @@ async function login(request, response){
     response.setHeader("set-cookie", who.role === "admin" ? [createSessionCookie(), managers.clearCookie()] : [managers.createCookie(who.manager), clearSessionCookie()]);
     sendJson(response, 200, {ok:true});
   }catch(error){
-    sendJson(response, 400, {ok:false,error:"Bad request"});
+    sendJson(response, error.status ? 503 : 400, {ok:false,error: error.status ? "База недоступна, попробуйте позже" : "Bad request"});
+  }
+}
+
+// «Настройки»: свой логин и пароль (менеджер — только пароль)
+async function account(request, response){
+  const who = await managers.session(request);
+  if(!who){ sendJson(response, 401, {ok:false,error:"Unauthorized"}); return; }
+  try{
+    if(request.method === "GET"){ sendJson(response, 200, {ok:true, ...await managers.account(who)}); return; }
+    if(request.method !== "POST"){ methodNotAllowed(response, ["GET","POST"]); return; }
+    const ip = loginClientIp(request);
+    if(!checkLoginRate(ip)){ sendJson(response, 429, {ok:false,error:"Слишком много попыток. Подождите несколько минут."}); return; }
+    const done = await managers.changeAccount(who, await readBody(request));
+    if(done.error){ sendJson(response, 400, {ok:false,error:done.error}); return; }
+    loginRateMap.get(ip)?.pop();
+    if(done.manager) response.setHeader("set-cookie", managers.createCookie(done.manager));
+    sendJson(response, 200, {ok:true});
+  }catch(error){
+    sendJson(response, error.status || 500, {ok:false,error:error.message});
   }
 }
 
@@ -119,6 +138,7 @@ module.exports = async function handler(request, response){
   if(action === "login") return login(request, response);
   if(action === "logout") return logout(request, response);
   if(action === "me") return me(request, response);
+  if(action === "account") return account(request, response);
   if(action === "dashboard") return dashboard(request, response);
   sendJson(response, 404, {ok:false,error:"Unknown admin action"});
 };
