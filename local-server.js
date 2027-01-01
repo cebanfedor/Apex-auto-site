@@ -13,6 +13,7 @@ const apiRoutes = {
   "/api/customers":"./api/customers.js",
   "/api/leads":"./api/leads.js",
   "/api/deals":"./api/deals.js",
+  "/api/ledger":"./api/ledger.js",
   "/api/clients":"./api/clients.js",
   "/api/portal":"./api/portal.js",
   "/api/content":"./api/content.js",
