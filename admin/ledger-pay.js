@@ -19,6 +19,19 @@
     return s ? s - n(r.discount) : (filled(r.price_old) ? n(r.price_old) : null);
   }
 
+  // По лоту клиент платит инвойс аукциона: цена лота + «доплата» (банковский перевод на аукцион)
+  const lotTotal = r => filled(r.lot_price) ? n(r.lot_price) + n(r.extra_pay) : null;
+
+  // Доплата по умолчанию: Канада 300, США 100; клиенту, у которого в прошлой машине из США было меньше (80), — столько же.
+  // rows — строки таблицы, свежие первыми
+  const nameKey = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  function transferFee(canada, client, rows){
+    if(canada) return 300;
+    const key = nameKey(client);
+    const last = key && (rows || []).find(r => nameKey(r.client) === key && r.ship_from !== "CAD" && n(r.extra_pay) > 0);
+    return last && n(last.extra_pay) < 100 ? n(last.extra_pay) : 100;
+  }
+
   // Чем можно платить при таком плательщике
   function allowed(payer, part){
     if(payer === "фирма") return {cur: ["MDL"], method: ["bank"]};
@@ -51,7 +64,7 @@
   function due(r, part){
     const list = partOf(r, part);
     if(list.some(p => p.settled)) return 0;
-    const total = part === "lot" ? (filled(r.lot_price) ? n(r.lot_price) : null) : clientPrice(r);
+    const total = part === "lot" ? lotTotal(r) : clientPrice(r);
     if(!list.length){
       // без записанных платежей: лот должен только «Новая» (после «Оплачена» он уже оплачен);
       // дорога — у всех незакрытых вне архива
@@ -64,5 +77,5 @@
   }
   const debt = r => Math.max(0, n(due(r, "lot"))) + Math.max(0, n(due(r, "ship")));
 
-  return {PARTS, METHODS, clientPrice, allowed, makePayment, paidUsd, due, debt};
+  return {PARTS, METHODS, clientPrice, lotTotal, transferFee, allowed, makePayment, paidUsd, due, debt};
 });

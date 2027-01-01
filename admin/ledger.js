@@ -18,7 +18,7 @@
   const MAIN = [
     ["stage","Стадия","opt",104], ["_due_lot","Долг за лот $","due",96], ["_due_ship","Долг за дорогу $","due",96], ["bought_at","Дата покупки","date",104], ["auction","Аукцион","opt",80], ["lot","Номер лота","text",100], ["vin","VIN","text",164],
     ["ship_from","Отправка","opt",86], ["port","Порт прихода","opt",86], ["country","Страна доставки","opt",86],
-    ["bid","Ставка $","num",86], ["auction_fee","Аукц. сбор $","num",90], ["lot_price","Цена лота $","num",96], ["extra_pay","Доплата $","num",86], ["paid_at","Дата оплаты","date",104],
+    ["bid","Ставка $","num",86], ["auction_fee","Аукц. сбор $","num",90], ["lot_price","Цена лота $","num",96], ["extra_pay","Доплата за перевод $","num",96], ["paid_at","Дата оплаты","date",104],
     ["delivery_payer","Кто платит доставку","opt",100], ["client","Клиент","text",170], ["phone","Телефон","text",130], ["telegram","Телеграм","text",130],
     ["carrier","Перевозчик","opt",104], ["sea","Море","num",80], ["land","Суша","num",80], ["insurance","Страховка $","num",90],
     ["commission","Комиссия $","num",90], ["discount","Скидка $","num",80], ["_price","Цена клиенту $","calc",112], ["price_old","Цена клиенту (старое) $","num",112],
@@ -209,7 +209,7 @@
   // ── Добавление машины с аукциона ──
   const FORM = [["title","Название","text"], ["vin","VIN","text"], ["lot","Номер лота","text"], ["auction","Аукцион","opt"], ["bought_at","Дата покупки","date"],
     ["ship_from","Отправка","opt"], ["port","Порт прихода","opt"], ["country","Страна доставки","opt"],
-    ["bid","Ставка $","num"], ["auction_fee","Аукционный сбор $","num"], ["lot_price","Цена лота $ (ставка + сбор)","num"],
+    ["bid","Ставка $","num"], ["auction_fee","Аукционный сбор $","num"], ["lot_price","Цена лота $ (ставка + сбор)","num"], ["extra_pay","Доплата за перевод $","num"],
     ["sea","Море $","num"], ["land","Суша $","num"], ["insurance","Страховка $","num"], ["commission","Комиссия $","num"],
     ["delivery_payer","Кто платит доставку","opt"], ["client","Клиент","text"], ["phone","Телефон","text"], ["telegram","Телеграм","text"], ["carrier","Перевозчик","opt"]];
   const A = {lot: null, history: null, cadUsd: 0.6923};
@@ -236,6 +236,7 @@
   }
   function fillForm(d){
     const f = $("#lgAddForm");
+    d.row.extra_pay = LedgerPay.transferFee(d.canada, "", S.rows);
     $("#lgFields").innerHTML = FORM.map(([k, label, type]) => {
       const v = d.row[k] ?? "";
       if(type === "opt"){
@@ -288,7 +289,10 @@
     $("#lgFromAuction").addEventListener("click", () => openAdd(""));
     $("#lgFind").addEventListener("submit", ev => { ev.preventDefault(); search($("#lgQuery").value); });
     $("#lgAddClose").addEventListener("click", () => $("#lgAddDlg").close());
-    $("#lgAddForm").addEventListener("change", ev => { if(ev.target.name === "bid") recalc(); });
+    $("#lgAddForm").addEventListener("change", ev => {
+      if(ev.target.name === "bid") recalc();
+      if(ev.target.name === "client") ev.currentTarget.elements.extra_pay.value = LedgerPay.transferFee(draftNow().canada, ev.target.value, S.rows);
+    });
     $("#lgAddForm").addEventListener("submit", async ev => {
       ev.preventDefault();
       const body = {...Object.fromEntries(new FormData(ev.target).entries()), stage: "Новая", grp: "new"};
@@ -311,9 +315,9 @@
   function payState(){
     const r = payRow();
     return ["lot","ship"].map(part => {
-      const total = part === "lot" ? r.lot_price : LedgerPay.clientPrice(r), d = LedgerPay.due(r, part);
+      const total = part === "lot" ? LedgerPay.lotTotal(r) : LedgerPay.clientPrice(r), d = LedgerPay.due(r, part);
       const state = d === null ? "сумма не заполнена" : d > 0 ? `<b class="lgOwes">долг $${money(d)}</b>` : d < 0 ? `переплата $${money(-d)}` : "долга нет ✓";
-      return `<div><span>${LedgerPay.PARTS[part]}</span><small>цена $${money(total) || "—"} · внесено $${money(LedgerPay.paidUsd(r, part)) || 0}</small>${state}
+      return `<div><span>${LedgerPay.PARTS[part]}</span><small>${part === "lot" && Number(r.extra_pay) ? "лот + перевод" : "цена"} $${money(total) || "—"} · внесено $${money(LedgerPay.paidUsd(r, part)) || 0}</small>${state}
         ${d > 0 ? `<button type="button" data-settle="${part}">Закрыть без записи суммы</button>` : ""}</div>`;
     }).join("");
   }

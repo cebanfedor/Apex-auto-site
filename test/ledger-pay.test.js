@@ -27,3 +27,12 @@ test("старые строки: оплаченный лот и архив не 
   assert.equal(P.due({...car, grp: "archive", stage: null}, "ship"), 0);
   assert.equal(P.debt({...car, payments: [{part: "lot", settled: true}, {part: "ship", settled: true}]}), 0);
 });
+
+test("доплата за перевод: Канада 300, США 100, постоянному со скидкой — 80; входит в долг за лот", () => {
+  const rows = [{client: "Ion  Popă", ship_from: "GA", extra_pay: 80}, {client: "Б", ship_from: "NY", extra_pay: 600}];
+  assert.equal(P.transferFee(true, "ion popa", rows), 300);
+  assert.equal(P.transferFee(false, "ion popa", rows), 80);
+  assert.equal(P.transferFee(false, "Б", rows), 100);
+  assert.equal(P.transferFee(false, "", rows), 100);
+  assert.equal(P.due({...car, extra_pay: 100}, "lot"), 10680);
+});
