@@ -136,6 +136,7 @@
   }
 
   function edit(td){
+    if(!isAdmin()) return;
     if(td.querySelector(".lgInput")) return;
     const id = Number(td.parentElement.dataset.id), k = td.dataset.k;
     const row = S.rows.find(r => r.id === id); if(!row) return;
@@ -346,7 +347,7 @@
   function payList(){
     const list = payRow().payments || [];
     if(!list.length) return '<p class="formHintV1">Платежей пока нет.</p>';
-    return `<table>${list.map(p => `<tr><td>${dateRu(p.at)}</td><td>${LedgerPay.PARTS[p.part]}</td><td class="lgNum">${p.settled ? "закрыто" : money(p.amount) + " " + p.cur}</td><td>${p.settled ? "" : LedgerPay.METHODS[p.method] + (p.cur === "MDL" ? ` · курс ${p.rate} = $${money(p.usd)}` : "")}</td><td>${e(p.note || "")}</td><td>${isAdmin() ? `<button type="button" data-unpay="${p.id}" title="Удалить платёж">×</button>` : ""}</td></tr>`).join("")}</table>`;
+    return `<table>${list.map(p => `<tr><td>${dateRu(p.at)}</td><td>${LedgerPay.PARTS[p.part]}</td><td class="lgNum">${p.settled ? "закрыто" : money(p.amount) + " " + p.cur}</td><td>${p.settled ? "" : LedgerPay.METHODS[p.method] + (p.cur === "MDL" ? ` · курс ${p.rate} = $${money(p.usd)}` : "")}</td><td>${e([p.note, p.by ? "внёс " + p.by : ""].filter(Boolean).join(" · "))}</td><td>${isAdmin() ? `<button type="button" data-unpay="${p.id}" title="Удалить платёж">×</button>` : ""}</td></tr>`).join("")}</table>`;
   }
   // Валюта и способ — только те, что разрешены для этого плательщика
   function payOptions(){
