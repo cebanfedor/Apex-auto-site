@@ -11,20 +11,24 @@ const auth = require("../server/auth"), managers = require("../server/managers")
 const req = cookie => ({headers: {cookie}});
 
 test("менеджер — не админ; сессия гаснет после смены пароля и удаления", async () => {
-  assert.deepEqual(await managers.manage({action: "add", name: "Ион", password: "first-password"}), {});
-  const m = await managers.byPassword("first-password"), token = managers.createCookie(m).split(";")[0];
+  assert.deepEqual(await managers.manage({action: "add", name: "Ион", login: "Ion", password: "first-password"}), {});
+  assert.equal(await managers.signIn("ion", "wrong-password"), null);
+  assert.equal(await managers.signIn("", "first-password"), null);
+  const m = (await managers.signIn(" ION ", "first-password")).manager, token = managers.createCookie(m).split(";")[0];
   assert.deepEqual(await managers.session(req(token)), {role: "manager", id: 1, name: "Ион"});
   assert.equal(auth.isAuthenticated(req(token)), false);
   assert.equal(auth.isAuthenticated(req(token.replace("apex_manager_session", auth.COOKIE_NAME))), false);
   await managers.manage({action: "password", id: 1, password: "second-password"});
   assert.equal(await managers.session(req(token)), null);
-  const again = managers.createCookie(await managers.byPassword("second-password")).split(";")[0];
+  const again = managers.createCookie((await managers.signIn("ion", "second-password")).manager).split(";")[0];
   await managers.manage({action: "remove", id: 1});
   assert.equal(await managers.session(req(again)), null);
 });
 
-test("пароли: короткий, админский и чужой не принимаются", async () => {
-  await managers.manage({action: "add", name: "А", password: "same-password"});
-  for(const password of ["1234", "owner-password", "same-password"])
-    assert.ok((await managers.manage({action: "add", name: "Б", password})).error, password);
+test("владелец входит без логина или «admin»; занятый логин и короткий пароль не принимаются", async () => {
+  for(const login of ["", "admin", "Admin"]) assert.deepEqual(await managers.signIn(login, "owner-password"), {role: "admin"});
+  assert.equal(await managers.signIn("ion", "owner-password"), null);
+  await managers.manage({action: "add", name: "А", login: "anna", password: "same-password"});
+  for(const [login, password] of [["anna", "good-password"], ["admin", "good-password"], ["я", "good-password"], ["boris", "1234"]])
+    assert.ok((await managers.manage({action: "add", name: "Б", login, password})).error, login);
 });

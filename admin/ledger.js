@@ -494,7 +494,7 @@
     if(!$("#lgMgrDlg").open){ $("#lgMgrMsg").textContent = ""; $("#lgMgrDlg").showModal(); }
     try{
       const {items} = await api("/api/ledger?managers=1", body ? {method: "POST", body} : {});
-      box.innerHTML = items.length ? `<table>${items.map(m => { const cars = S.rows.filter(r => r.owner_id === m.id).length; return `<tr data-id="${m.id}"><td>${e(m.name)}<small>машин: ${cars}</small></td><td><button type="button" data-m="password">Сменить пароль</button> <button type="button" data-m="remove">Удалить</button></td></tr>`; }).join("")}</table>` : '<p class="formHintV1">Менеджеров пока нет.</p>';
+      box.innerHTML = items.length ? `<table>${items.map(m => { const cars = S.rows.filter(r => r.owner_id === m.id).length; return `<tr data-id="${m.id}"><td>${e(m.name)}<small>логин: ${e(m.login)} · машин: ${cars}</small></td><td><button type="button" data-m="password">Сменить пароль</button> <button type="button" data-m="remove">Удалить</button></td></tr>`; }).join("")}</table>` : '<p class="formHintV1">Менеджеров пока нет.</p>';
       $("#lgMgrMsg").textContent = "";
       return true;
     }catch(err){ $("#lgMgrMsg").textContent = err.message; return false; }
@@ -505,7 +505,12 @@
     $("#lgMgrClose").addEventListener("click", () => $("#lgMgrDlg").close());
     f.addEventListener("submit", async ev => {
       ev.preventDefault();
-      if(await managersDialog({action: "add", name: f.elements.name.value, password: f.elements.password.value})) f.reset();
+      const body = {action: "add", ...Object.fromEntries(new FormData(f).entries())};
+      if(await managersDialog(body)){
+        f.reset();
+        // пароль потом нигде не посмотреть — показываем один раз, чтобы переслать
+        prompt("Скопируйте и отправьте менеджеру:", `${location.origin}/admin/  логин: ${body.login.trim().toLowerCase()}  пароль: ${body.password}`);
+      }
     });
     $("#lgMgrList").addEventListener("click", ev => {
       const b = ev.target.closest("[data-m]"); if(!b) return;

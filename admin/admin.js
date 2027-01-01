@@ -1250,7 +1250,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     event.preventDefault();
     $("#loginError").textContent = "";
     try{
-      await api("/api/admin?action=login", {method:"POST", body:{password:$("#adminPassword").value}});
+      await api("/api/admin?action=login", {method:"POST", body:{login:$("#adminLogin").value, password:$("#adminPassword").value}});
       await checkAuth();
     }catch(error){
       $("#loginError").textContent = error.message;

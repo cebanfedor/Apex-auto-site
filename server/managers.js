@@ -1,4 +1,4 @@
-// Менеджеры «Машин и оплат»: у каждого свой пароль (заводит админ), видит только добавленные им машины.
+// Менеджеры «Машин и оплат»: у каждого свой логин и пароль (заводит админ), видит только добавленные им машины.
 // requireAdmin их не пропускает — все остальные разделы админки для них закрыты.
 const crypto = require("node:crypto");
 const auth = require("./auth");
@@ -8,6 +8,9 @@ const TABLE = "crm_managers";
 const COOKIE = "apex_manager_session";
 const TTL = 60 * 60 * 12;
 const MIN = 8;
+// владелец входит с пустым логином, «admin» или ADMIN_LOGIN; пароль — ADMIN_PASSWORD
+const ownerLogins = () => ["", "admin", String(process.env.ADMIN_LOGIN || "").trim().toLowerCase()];
+const norm = login => String(login || "").trim().toLowerCase();
 
 const secret = () => process.env.ADMIN_SESSION_SECRET || process.env.ADMIN_PASSWORD;
 const hash = (password, salt) => crypto.scryptSync(String(password), salt, 32).toString("base64url");
@@ -36,37 +39,44 @@ async function session(request){
   const m = await current(request).catch(() => null);
   return m ? {role: "manager", id: m.id, name: m.name} : null;
 }
-async function byPassword(password){
-  if(!password || String(password).length < MIN) return null;
-  return (await all()).find(m => same(hash(password, m.salt), m.pass_hash)) || null;
+async function find(login, password){
+  if(!norm(login) || String(password || "").length < MIN) return null;
+  const m = (await all()).find(x => x.login === norm(login));
+  return m && same(hash(password, m.salt), m.pass_hash) ? m : null;
+}
+// Вход: {role: "admin"} | {role: "manager", manager} | null
+async function signIn(login, password){
+  if(ownerLogins().includes(norm(login)) && auth.verifyPassword(password)) return {role: "admin"};
+  const manager = await find(login, password).catch(() => null);
+  return manager ? {role: "manager", manager} : null;
 }
 
-// Пароль не должен совпадать с админским и чужим: вход идёт по одному паролю
-async function passwordError(password, ownId){
-  if(String(password || "").length < MIN) return `Пароль — не короче ${MIN} знаков`;
-  const taken = await byPassword(password);
-  if(auth.verifyPassword(password) || (taken && taken.id !== ownId)) return "Этот пароль уже занят, придумайте другой";
+const passwordError = password => String(password || "").length < MIN ? `Пароль — не короче ${MIN} знаков` : null;
+async function loginError(login){
+  if(!/^[a-z0-9._-]{3,30}$/.test(login)) return "Логин — от 3 знаков: латинские буквы, цифры, точка, дефис";
+  if(ownerLogins().includes(login) || (await all()).some(m => m.login === login)) return "Этот логин уже занят";
   return null;
 }
 const secretFields = password => { const salt = crypto.randomBytes(16).toString("base64url"); return {salt, pass_hash: hash(password, salt)}; };
 
-// Управление из админки: {action: "add"|"password"|"remove", id, name, password}
+// Управление из админки: {action: "add"|"password"|"remove", id, name, login, password}
 async function manage(body){
   const id = Number(body.id) || 0;
   if(body.action === "add"){
     const name = String(body.name || "").trim().slice(0, 60);
     if(!name) return {error: "Впишите имя менеджера"};
-    const error = await passwordError(body.password);
+    const login = norm(body.login);
+    const error = await loginError(login) || passwordError(body.password);
     if(error) return {error};
-    await supabase.create(TABLE, {name, ...secretFields(body.password)});
+    await supabase.create(TABLE, {name, login, ...secretFields(body.password)});
   }else if(body.action === "password" && id){
-    const error = await passwordError(body.password, id);
+    const error = passwordError(body.password);
     if(error) return {error};
     await supabase.update(TABLE, id, secretFields(body.password));
   }else if(body.action === "remove" && id) await supabase.remove(TABLE, id);
   else return {error: "Неизвестное действие"};
   return {};
 }
-const list = async () => (await all()).map(m => ({id: m.id, name: m.name}));
+const list = async () => (await all()).map(m => ({id: m.id, name: m.name, login: m.login}));
 
-module.exports = {session, byPassword, createCookie, clearCookie, manage, list};
+module.exports = {session, signIn, createCookie, clearCookie, manage, list};

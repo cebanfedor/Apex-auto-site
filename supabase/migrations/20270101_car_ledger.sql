@@ -77,3 +77,7 @@ notify pgrst, 'reload schema';
 -- правки менеджера: [{at, by, field, old, new}]
 alter table public.car_ledger add column if not exists history jsonb not null default '[]'::jsonb;
 notify pgrst, 'reload schema';
+
+alter table public.crm_managers add column if not exists login text;
+create unique index if not exists crm_managers_login on public.crm_managers (login);
+notify pgrst, 'reload schema';

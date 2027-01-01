@@ -3,14 +3,14 @@ const {
   createSessionCookie,
   clearSessionCookie,
   isAuthenticated,
-  requireAdmin,
-  verifyPassword
+  requireAdmin
 } = require("../server/auth");
 const managers = require("../server/managers");
 const supabase = require("../server/supabase");
 
 // Rate-limit по IP на попытки логина (брутфорс одного пароля-секрета). In-memory
-// per-instance, как в других роутах. 5 попыток / 10 минут. P3-3.
+// per-instance, как в других роутах. 5 НЕУДАЧНЫХ попыток / 10 минут (успешные не считаем: из одного
+// офиса входят несколько человек). P3-3.
 const loginRateMap = new Map();
 function loginClientIp(request){
   const xf = String(request.headers?.["x-forwarded-for"] || "").split(",")[0].trim();
@@ -20,7 +20,7 @@ function checkLoginRate(ip){
   const now = Date.now(), WINDOW = 10 * 60e3, MAX = 5;
   const hits = (loginRateMap.get(ip) || []).filter(t => now - t < WINDOW);
   if(hits.length >= MAX){ loginRateMap.set(ip, hits); return false; }
-  hits.push(now);
+  hits.push(now);   // место занимаем сразу, чтобы залп параллельных запросов не обошёл лимит
   loginRateMap.set(ip, hits);
   if(loginRateMap.size > 5000) loginRateMap.clear();
   return true;
@@ -52,15 +52,15 @@ async function login(request, response){
 
   try{
     const body = await readBody(request);
-    const admin = verifyPassword(body.password);
-    const manager = admin ? null : await managers.byPassword(body.password).catch(() => null);
-    if(!admin && !manager){
+    const who = await managers.signIn(body.login, body.password);
+    if(!who){
       await new Promise(r => setTimeout(r, 1500));
-      sendJson(response, 401, {ok:false,error:"Неверный пароль"});
+      sendJson(response, 401, {ok:false,error:"Неверный логин или пароль"});
       return;
     }
     // одна роль за раз: чужая cookie гасится
-    response.setHeader("set-cookie", admin ? [createSessionCookie(), managers.clearCookie()] : [managers.createCookie(manager), clearSessionCookie()]);
+    loginRateMap.get(loginClientIp(request))?.pop();
+    response.setHeader("set-cookie", who.role === "admin" ? [createSessionCookie(), managers.clearCookie()] : [managers.createCookie(who.manager), clearSessionCookie()]);
     sendJson(response, 200, {ok:true});
   }catch(error){
     sendJson(response, 400, {ok:false,error:"Bad request"});

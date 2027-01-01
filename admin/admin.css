@@ -842,3 +842,4 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
 .isManager .lgMgrOnly{display:block}
 .lgEdited{border:0;background:none;padding:0;color:var(--accent);cursor:pointer}
 .lgPayList h3{margin:14px 0 4px;font-size:14px}
+#adminLogin{margin-bottom:10px}

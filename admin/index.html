@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=admin-v211">
+  <link rel="stylesheet" href="/admin/admin.css?v=admin-v212">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="512x512">
@@ -20,6 +20,7 @@
         <span>APEX AUTO</span>
         <h1>Вход в админку</h1>
         <p>Пароль проверяется только на сервере. После входа создается защищенная сессия.</p>
+        <input id="adminLogin" type="text" placeholder="Логин" autocomplete="username" autocapitalize="none" spellcheck="false">
         <input id="adminPassword" type="password" placeholder="Пароль" autocomplete="current-password" required>
         <button type="submit">Войти</button>
         <small id="loginError"></small>
@@ -160,11 +161,12 @@
           </div>
           <dialog id="lgMgrDlg" class="lgDlg">
             <div class="lgDlgHead"><h2>Менеджеры</h2><button type="button" id="lgMgrClose" aria-label="Закрыть">×</button></div>
-            <p class="lgPayWho">Менеджер входит на этой же странице своим паролем и видит только машины, которые добавил сам.</p>
+            <p class="lgPayWho">Менеджер входит на этой же странице своим логином и паролем и видит только машины, которые добавил сам.</p>
             <div id="lgMgrList" class="lgPayList"></div>
             <form id="lgMgrForm">
               <div class="lgFields">
                 <label>Имя<input name="name" required maxlength="60" autocomplete="off"></label>
+                <label>Логин (латиницей)<input name="login" required maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
                 <label>Пароль (от 8 знаков)<input name="password" required minlength="8" autocomplete="new-password"></label>
               </div>
               <button type="submit" class="lgPrimary">Добавить менеджера</button>
@@ -566,13 +568,13 @@
     </section>
   </main>
 
-  <script src="/admin/admin.js?v=admin-v201"></script>
+  <script src="/admin/admin.js?v=admin-v202"></script>
   <script src="/admin-badge.js?v=v1" defer></script>
   <script src="/locations.js?v=calc-v401"></script>
   <script src="/calc-core.js?v=core-v37"></script>
   <script src="/admin/ledger-lot.js?v=ll-v2"></script>
   <script src="/admin/ledger-pay.js?v=lp-v6"></script>
-  <script src="/admin/ledger.js?v=lg-v11"></script>
+  <script src="/admin/ledger.js?v=lg-v12"></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
   <script src="/admin/portal.js?v=pt-v5"></script>
