@@ -835,3 +835,5 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
 .lgScroll th input[type=checkbox]{width:15px;height:15px;min-height:0;padding:0;border:0;accent-color:var(--accent)}
 .lgBulk button{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 14px;background:#fff;color:var(--text);font-size:13px}
 .lgScroll tbody th .lgSel{float:left;margin:1px 7px 0 0}
+.isManager #lgMgrBtn{display:none!important}
+#lgMgrList button{border:0;background:none;padding:0 0 0 10px;color:var(--accent);font-size:13px}

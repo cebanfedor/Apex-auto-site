@@ -4,12 +4,9 @@ const {
   clearSessionCookie,
   isAuthenticated,
   requireAdmin,
-  verifyPassword,
-  createManagerCookie,
-  clearManagerCookie,
-  roleOf,
-  verifyManagerPassword
+  verifyPassword
 } = require("../server/auth");
+const managers = require("../server/managers");
 const supabase = require("../server/supabase");
 
 // Rate-limit по IP на попытки логина (брутфорс одного пароля-секрета). In-memory
@@ -56,13 +53,14 @@ async function login(request, response){
   try{
     const body = await readBody(request);
     const admin = verifyPassword(body.password);
-    if(!admin && !verifyManagerPassword(body.password)){
+    const manager = admin ? null : await managers.byPassword(body.password).catch(() => null);
+    if(!admin && !manager){
       await new Promise(r => setTimeout(r, 1500));
       sendJson(response, 401, {ok:false,error:"Неверный пароль"});
       return;
     }
     // одна роль за раз: чужая cookie гасится
-    response.setHeader("set-cookie", admin ? [createSessionCookie(), clearManagerCookie()] : [createManagerCookie(), clearSessionCookie()]);
+    response.setHeader("set-cookie", admin ? [createSessionCookie(), managers.clearCookie()] : [managers.createCookie(manager), clearSessionCookie()]);
     sendJson(response, 200, {ok:true});
   }catch(error){
     sendJson(response, 400, {ok:false,error:"Bad request"});
@@ -74,17 +72,17 @@ function logout(request, response){
     methodNotAllowed(response, ["POST"]);
     return;
   }
-  response.setHeader("set-cookie", [clearSessionCookie(), clearManagerCookie()]);
+  response.setHeader("set-cookie", [clearSessionCookie(), managers.clearCookie()]);
   sendJson(response, 200, {ok:true});
 }
 
-function me(request, response){
+async function me(request, response){
   if(request.method !== "GET"){
     methodNotAllowed(response, ["GET"]);
     return;
   }
-  const role = roleOf(request);
-  sendJson(response, 200, {ok:true, authenticated: !!role, role});
+  const who = await managers.session(request);
+  sendJson(response, 200, {ok:true, authenticated: !!who, role: who?.role || null});
 }
 
 async function dashboard(request, response){

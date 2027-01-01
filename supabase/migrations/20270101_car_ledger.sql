@@ -61,3 +61,15 @@ notify pgrst, 'reload schema';
 -- корзина: удалённые строки скрыты, но их можно вернуть
 alter table public.car_ledger add column if not exists deleted_at timestamptz;
 notify pgrst, 'reload schema';
+
+-- менеджеры: свой пароль у каждого; видят только свои машины (owner_id)
+create table if not exists public.crm_managers (
+  id         bigint generated always as identity primary key,
+  name       text not null,
+  salt       text not null,
+  pass_hash  text not null,
+  created_at timestamptz not null default now()
+);
+alter table public.crm_managers enable row level security;
+alter table public.car_ledger add column if not exists owner_id bigint;
+notify pgrst, 'reload schema';

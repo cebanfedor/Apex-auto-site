@@ -1,11 +1,12 @@
-// Админ-API «Машины и оплаты». Админ — всё; менеджер — без себестоимости, без импорта, без списания долгов
-// и без удаления платежей и машин навсегда.
+// Админ-API «Машины и оплаты». Админ — всё. Менеджер — только машины, которые добавил сам (owner_id);
+// без себестоимости, импорта, списания долгов и удаления платежей и машин навсегда.
+// GET/POST ?managers=1 — список менеджеров и управление ими (только админ)
 // GET — строки (?trash=1 — корзина); POST — новая строка; POST {action:"import", rows, overwrite}
 // POST ?id= {action:"pay", payment} | {action:"unpay", pid} | {action:"restore"}
 // POST {action:"bulk", ids, op:"stage"|"trash"|"settle", stage}
 // PATCH ?id= — правка; DELETE ?id= — в корзину; DELETE ?id=&forever=1 — из корзины насовсем
 const {sendJson, methodNotAllowed, readBody, getQuery} = require("../server/http");
-const {roleOf} = require("../server/auth");
+const managers = require("../server/managers");
 const supabase = require("../server/supabase");
 const ledger = require("../server/ledger");
 const {allCars} = require("../server/ledger-db");
@@ -16,6 +17,10 @@ const STAGES = ["Новая","Оплачена","В пути","Прибыла","
 // менеджеру себестоимость не отдаём и не принимаем от него
 const forRole = (role, row) => role === "admin" || !row ? row : Object.fromEntries(Object.entries(row).filter(([k]) => !k.startsWith("cost_")));
 const DENIED = "Это может только администратор";
+// чужие машины для менеджера не существуют: фильтр добавляется к каждому чтению
+const scope = who => who.role === "admin" ? {} : {owner_id: `eq.${who.id}`};
+const owned = async (id, who) => id ? (await supabase.list(TABLE, {select: "*", id: `eq.${id}`, ...scope(who), limit: 1}))[0] || null : null;
+const NOT_FOUND = "Строка не найдена";
 
 async function importRows(body){
   const rows = (Array.isArray(body.rows) ? body.rows : []).slice(0, 500).map(ledger.importRow).filter(Boolean);
@@ -28,10 +33,11 @@ async function importRows(body){
   return (saved || []).length;
 }
 
-async function payments(id, body, response, role){
+async function payments(id, body, response, who){
+  const role = who.role;
   if(role !== "admin" && (body.action === "unpay" || body.payment?.settled)){ sendJson(response, 403, {ok: false, error: DENIED}); return; }
-  const cur = id ? (await supabase.list(TABLE, {select: "*", id: `eq.${id}`, limit: 1}))[0] : null;
-  if(!cur){ sendJson(response, 404, {ok: false, error: "Строка не найдена"}); return; }
+  const cur = await owned(id, who);
+  if(!cur){ sendJson(response, 404, {ok: false, error: NOT_FOUND}); return; }
   let list = Array.isArray(cur.payments) ? cur.payments : [];
   if(body.action === "unpay") list = list.filter(p => String(p.id) !== String(body.pid));
   else{
@@ -46,12 +52,13 @@ async function payments(id, body, response, role){
 }
 
 // Одно действие над отмеченными машинами
-async function bulk(body, response, role){
+async function bulk(body, response, who){
+  const role = who.role;
   const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).map(Number).filter(Number.isInteger))].slice(0, 500);
   if(!ids.length){ sendJson(response, 400, {ok: false, error: "Ничего не выбрано"}); return; }
   if(body.op === "settle" && role !== "admin"){ sendJson(response, 403, {ok: false, error: DENIED}); return; }
   if(body.op === "stage" && !STAGES.includes(body.stage)){ sendJson(response, 400, {ok: false, error: "Выберите стадию"}); return; }
-  const rows = await supabase.list(TABLE, {select: "*", id: `in.(${ids.join(",")})`, deleted_at: "is.null", limit: 500});
+  const rows = await supabase.list(TABLE, {select: "*", id: `in.(${ids.join(",")})`, deleted_at: "is.null", ...scope(who), limit: 500});
   const now = new Date().toISOString();
   const patchMany = (list, patch) => list.length ? supabase.rest(`/${TABLE}?id=in.(${list.map(r => r.id).join(",")})`,
     {method: "PATCH", headers: {prefer: "return=minimal"}, body: JSON.stringify({...patch, updated_at: now})}) : null;
@@ -78,12 +85,22 @@ async function bulk(body, response, role){
 }
 
 module.exports = async function handler(request, response){
-  const role = roleOf(request);
-  if(!role){ sendJson(response, 401, {ok: false, error: "Unauthorized"}); return; }
   const id = String(getQuery(request).get("id") || "").replace(/\D/g, "");
   try{
+    const who = await managers.session(request);
+    if(!who){ sendJson(response, 401, {ok: false, error: "Unauthorized"}); return; }
+    const role = who.role;
+    if(getQuery(request).get("managers")){
+      if(role !== "admin"){ sendJson(response, 403, {ok: false, error: DENIED}); return; }
+      if(request.method === "POST"){
+        const {error} = await managers.manage(await readBody(request));
+        if(error){ sendJson(response, 400, {ok: false, error}); return; }
+      }
+      sendJson(response, 200, {ok: true, items: await managers.list()});
+      return;
+    }
     if(request.method === "GET"){
-      const items = await allCars({trash: getQuery(request).get("trash") === "1"});
+      const items = await allCars({trash: getQuery(request).get("trash") === "1", filter: scope(who)});
       sendJson(response, 200, {ok: true, role, items: items.map(r => forRole(role, r))});
       return;
     }
@@ -95,23 +112,26 @@ module.exports = async function handler(request, response){
         return;
       }
       if(body.action === "pay" || body.action === "unpay"){
-        await payments(id, body, response, role);
+        await payments(id, body, response, who);
         return;
       }
-      if(body.action === "bulk"){ await bulk(body, response, role); return; }
+      if(body.action === "bulk"){ await bulk(body, response, who); return; }
       if(body.action === "restore"){
-        const item = id ? await supabase.update(TABLE, id, {deleted_at: null, updated_at: new Date().toISOString()}) : null;
+        const item = await owned(id, who) ? await supabase.update(TABLE, id, {deleted_at: null, updated_at: new Date().toISOString()}) : null;
         if(!item){ sendJson(response, 404, {ok: false, error: "Строка не найдена"}); return; }
         sendJson(response, 200, {ok: true, item: forRole(role, item)});
         return;
       }
       const row = ledger.applyStage({...forRole(role, ledger.clean(body)), stage: body.stage || "Новая"}, null);
+      // машина менеджера помечается им — админ видит её вместе со всеми
+      if(role === "manager"){ row.owner_id = who.id; row.manager = who.name; }
       if(!row.title){ sendJson(response, 400, {ok: false, error: "Укажите название машины"}); return; }
       sendJson(response, 200, {ok: true, item: forRole(role, await supabase.create(TABLE, row))});
       return;
     }
     if(request.method === "PATCH" || request.method === "DELETE"){
       if(!id){ sendJson(response, 400, {ok: false, error: "Missing id"}); return; }
+      if(!await owned(id, who)){ sendJson(response, 404, {ok: false, error: NOT_FOUND}); return; }
       if(request.method === "DELETE"){
         if(getQuery(request).get("forever") === "1"){
           if(role !== "admin"){ sendJson(response, 403, {ok: false, error: DENIED}); return; }
@@ -122,6 +142,7 @@ module.exports = async function handler(request, response){
         return;
       }
       let patch = forRole(role, ledger.clean(await readBody(request)));
+      if(role === "manager") delete patch.manager;
       if(patch.stage){
         const cur = await supabase.list(TABLE, {select: "stage", id: `eq.${id}`, limit: 1});
         patch = ledger.applyStage(patch, cur && cur[0] && cur[0].stage);

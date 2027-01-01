@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=admin-v208">
+  <link rel="stylesheet" href="/admin/admin.css?v=admin-v209">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="512x512">
@@ -144,6 +144,7 @@
             <button type="button" id="lgFromAuction" class="lgPrimary">+ С аукциона (VIN / лот)</button>
             <span class="lgSpace"></span>
             <button type="button" id="lgBotBtn" class="ghost">🤖 Бот</button>
+            <button type="button" id="lgMgrBtn" class="ghost">👥 Менеджеры</button>
             <button type="button" id="lgTrashBtn" class="ghost">🗑 Корзина</button>
             <button type="button" id="lgCsv" class="ghost">Скачать CSV</button>
             <label class="lgFile">Импорт из Monday<input type="file" id="lgImport" accept=".json,application/json" hidden></label>
@@ -157,6 +158,19 @@
             <button type="button" id="lgBulkTrash" class="ghost">В корзину</button>
             <button type="button" id="lgBulkNone" class="ghost">Снять выбор</button>
           </div>
+          <dialog id="lgMgrDlg" class="lgDlg">
+            <div class="lgDlgHead"><h2>Менеджеры</h2><button type="button" id="lgMgrClose" aria-label="Закрыть">×</button></div>
+            <p class="lgPayWho">Менеджер входит на этой же странице своим паролем и видит только машины, которые добавил сам.</p>
+            <div id="lgMgrList" class="lgPayList"></div>
+            <form id="lgMgrForm">
+              <div class="lgFields">
+                <label>Имя<input name="name" required maxlength="60" autocomplete="off"></label>
+                <label>Пароль (от 8 знаков)<input name="password" required minlength="8" autocomplete="new-password"></label>
+              </div>
+              <button type="submit" class="lgPrimary">Добавить менеджера</button>
+              <p id="lgMgrMsg" class="lgOwes"></p>
+            </form>
+          </dialog>
           <dialog id="lgTrashDlg" class="lgDlg">
             <div class="lgDlgHead"><h2>Корзина</h2><button type="button" id="lgTrashClose" aria-label="Закрыть">×</button></div>
             <div id="lgTrashBody" class="lgPayList"></div>
@@ -556,7 +570,7 @@
   <script src="/calc-core.js?v=core-v37"></script>
   <script src="/admin/ledger-lot.js?v=ll-v2"></script>
   <script src="/admin/ledger-pay.js?v=lp-v5"></script>
-  <script src="/admin/ledger.js?v=lg-v8"></script>
+  <script src="/admin/ledger.js?v=lg-v9"></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
   <script src="/admin/portal.js?v=pt-v5"></script>
