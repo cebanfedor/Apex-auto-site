@@ -31,7 +31,7 @@
   ];
   const SUMS = ["_due_lot","_due_ship","bid","auction_fee","lot_price","extra_pay","sea","land","insurance","commission","discount","_price","price_old","cost_usa","cost_eur","cost_extra","cost_sea_client","cost_land_client","_costs","_margin"];
   const PAGE = 100;
-  const S = {rows: [], role: "manager", sel: new Set(), q: "", stage: "", cost: false, warn: false, debtors: false, open: {new: true, active: true, archive: false}, limit: {new: PAGE, active: PAGE, archive: PAGE}};
+  const S = {rows: [], role: "manager", sel: new Set(), filters: {}, sort: null, stats: false, period: "all", q: "", stage: "", cost: false, warn: false, debtors: false, open: {new: true, active: true, archive: false}, limit: {new: PAGE, active: PAGE, archive: PAGE}};
 
   const n = v => (v === null || v === undefined || v === "") ? 0 : Number(v) || 0;
   const filled = v => v !== null && v !== undefined && v !== "";
@@ -57,10 +57,30 @@
   }
   const cols = () => S.cost ? MAIN.concat(COST) : MAIN;
 
+  const colDef = k => k === "title" ? ["title","Название","text"] : MAIN.concat(COST).find(c => c[0] === k);
+  const dateKeys = () => MAIN.concat(COST).filter(c => c[2] === "date").map(c => c[0]);
+  const colFiltered = () => Object.values(S.filters).some(Boolean);
   function filtered(){
-    const q = S.q.trim().toLowerCase();
-    return S.rows.filter(r => (!S.stage || r.stage === S.stage) && (!S.warn || warning(r)) && (!S.debtors || LedgerPay.debt(r) > 0) &&
-      (!q || [r.title, r.vin, r.lot, r.client, r.phone, r.telegram, r.comment, r.carrier].some(x => String(x || "").toLowerCase().includes(q))));
+    const keys = dateKeys(), active = Object.entries(S.filters).filter(([k, f]) => f && colDef(k));
+    let list = S.rows.filter(r => (!S.stage || r.stage === S.stage) && (!S.warn || warning(r)) && (!S.debtors || LedgerPay.debt(r) > 0) &&
+      LedgerView.search(r, S.q, keys) && active.every(([k, f]) => LedgerView.match(val(r, k), colDef(k)[2], f)));
+    if(S.sort) list = LedgerView.sort(list, r => val(r, S.sort.k), colDef(S.sort.k)[2], S.sort.dir);
+    return list;
+  }
+
+  // Строка фильтров под заголовками
+  function filterCell([k, label, type]){
+    const f = S.filters[k] || "";
+    const option = (v, text) => `<option value="${e(v)}"${v === f ? " selected" : ""}>${e(text)}</option>`;
+    if(type === "opt") return `<select data-f="${k}" aria-label="Фильтр: ${e(label)}">${option("", "все")}${OPTS[k].map(o => option(o[0], o[0])).join("")}${option("=", "пусто")}</select>`;
+    if(type === "due") return `<select data-f="${k}" aria-label="Фильтр: ${e(label)}">${option("", "все")}${option("debt", "есть долг")}${option("none", "нет долга")}</select>`;
+    const hint = type === "num" || type === "calc" ? ">1000" : type === "date" ? ".12.26" : "искать";
+    return `<input data-f="${k}" value="${e(f)}" placeholder="${hint}" aria-label="Фильтр: ${e(label)}">`;
+  }
+  function headHtml(){
+    const arrow = k => S.sort && S.sort.k === k ? (S.sort.dir > 0 ? " ▲" : " ▼") : "";
+    return `<tr><th><input type="checkbox" class="lgSelAll" aria-label="Выбрать все в группе"> <span data-sort="title">Название${arrow("title")}</span></th>${cols().map(c => `<td data-sort="${c[0]}" title="Сортировать">${c[1]}${arrow(c[0])}</td>`).join("")}</tr>
+      <tr class="lgFilters"><th>${filterCell(colDef("title"))}</th>${cols().map(c => `<td>${filterCell(c)}</td>`).join("")}</tr>`;
   }
 
   function cell(r, [k, , type]){
@@ -92,8 +112,12 @@
 
   function render(){
     const box = $("#lgTables"); if(!box) return;
-    const rows = filtered(), searching = !!(S.q.trim() || S.stage || S.warn || S.debtors);
+    const rows = filtered(), searching = !!(S.q.trim() || S.stage || S.warn || S.debtors || colFiltered());
     const width = 260 + cols().reduce((a, c) => a + c[3], 0);
+    $("#lgResetBtn").hidden = !(S.q || S.stage || S.warn || S.debtors || S.sort || colFiltered());
+    $("#lgStatsBtn").textContent = S.stats ? "← К таблице" : "📊 Сводка";
+    $("#lgStats").hidden = !S.stats; box.hidden = S.stats;
+    if(S.stats) paintStats();
     const warns = S.rows.filter(warning).length;
     $("#lgWarnBtn").textContent = `⚠ Требуют внимания: ${warns}`;
     $("#lgWarnBtn").classList.toggle("on", S.warn);
@@ -104,12 +128,13 @@
     paintBulk();
     box.innerHTML = GROUPS.map(([g, name, color]) => {
       const list = rows.filter(r => (r.grp || "archive") === g);
-      const open = searching ? list.length > 0 : S.open[g];
+      // с фильтром по столбцу открытую группу не прячем даже пустой — иначе фильтр не поправить
+      const open = searching ? list.length > 0 || (colFiltered() && S.open[g]) : S.open[g];
       const shown = list.slice(0, S.limit[g]);
       return `<section class="lgGroup" data-g="${g}" style="--lg:${color}">
         <header><button type="button" class="lgToggle">${open ? "▾" : "▸"} ${name}</button><span>${list.length}</span><button type="button" class="lgAdd">+ Машина</button></header>
         ${open ? `<div class="lgScroll"><table style="width:${width}px"><colgroup><col style="width:260px">${cols().map(c => `<col style="width:${c[3]}px">`).join("")}</colgroup>
-          <thead><tr><th><input type="checkbox" class="lgSelAll" aria-label="Выбрать все в группе"> Название</th>${cols().map(c => `<td>${c[1]}</td>`).join("")}</tr></thead>
+          <thead>${headHtml()}</thead>
           <tbody>${shown.map(rowHtml).join("")}${sumRow(list)}</tbody></table></div>
           ${list.length > shown.length ? `<button type="button" class="lgMore ghost">Показать ещё (${list.length - shown.length})</button>` : ""}` : ""}
       </section>`;
@@ -566,6 +591,86 @@
     });
   }
 
+  // ── Фильтры, сортировка, сброс ──
+  let filterTimer = 0;
+  function applyFilter(el){
+    const g = el.closest(".lgGroup").dataset.g, k = el.dataset.f, at = el.selectionStart;
+    S.filters[k] = el.value; S.open[g] = true; S.sel.clear();
+    rerender();
+    const next = $(`.lgGroup[data-g="${g}"] [data-f="${k}"]`);
+    if(next){ next.focus({preventScroll: true}); if(next.setSelectionRange && at !== null && at !== undefined) next.setSelectionRange(at, at); }
+  }
+  function resetView(){
+    S.q = ""; S.stage = ""; S.warn = false; S.debtors = false; S.sort = null; S.filters = {}; S.sel.clear();
+    $("#lgSearch").value = ""; $("#lgStage").value = "";
+    render();
+  }
+  function bindView(){
+    $("#lgResetBtn").addEventListener("click", resetView);
+    $("#lgTables").addEventListener("input", ev => {
+      const el = ev.target.closest("input[data-f]"); if(!el) return;
+      clearTimeout(filterTimer); filterTimer = setTimeout(() => { if(el.isConnected) applyFilter(el); }, 300);
+    });
+    $("#lgTables").addEventListener("change", ev => { const el = ev.target.closest("select[data-f]"); if(el) applyFilter(el); });
+    $("#lgStatsBtn").addEventListener("click", () => { S.stats = !S.stats; render(); });
+    $("#lgStats").addEventListener("change", ev => { if(ev.target.id === "lgPeriod"){ S.period = ev.target.value; paintStats(); } });
+    $("#lgStats").addEventListener("click", ev => {
+      const bar = ev.target.closest("[data-find]"); if(!bar) return;
+      S.stats = false; resetView(); S.q = bar.dataset.find; $("#lgSearch").value = S.q; render();
+    });
+  }
+
+  // ── Сводка ──
+  const MONTHS = ["янв","фев","мар","апр","май","июн","июл","авг","сен","окт","ноя","дек"];
+  const PERIODS = [["all","за всё время"], ["year","этот год"], ["prev","прошлый год"], ["12m","последние 12 месяцев"], ["90d","последние 90 дней"]];
+  const usd = v => "$" + money(Math.round(v));
+  // Полосы одного цвета: подпись, столбик, число; по клику — эти машины в таблице
+  function bars(title, list, opts = {}){
+    if(!list.length) return "";
+    const max = Math.max(...list.map(x => opts.bySum ? x.sum : x.count), 1);
+    return `<section class="lgPanel"><h3>${title}</h3>${list.map(x => {
+      const value = opts.bySum ? x.sum : x.count, tip = `${x.label}: ${x.count} маш.${x.sum ? ", " + usd(x.sum) : ""}`;
+      return `<div class="lgStat"${opts.find ? ` data-find="${e(x.label)}"` : ""} title="${e(tip)}"><span>${e(x.label)}</span><i><b style="width:${Math.max(value / max * 100, value ? 1.5 : 0)}%"></b></i><em>${opts.bySum ? usd(x.sum) : money(x.count)}</em></div>`;
+    }).join("")}</section>`;
+  }
+  function paintStats(){
+    const today = new Date().toLocaleDateString("en-CA"), s = LedgerStats.summary(S.rows, S.period, today);
+    const tile = (label, value, note) => `<div class="lgTile"><span>${label}</span><b>${value}</b>${note ? `<small>${note}</small>` : ""}</div>`;
+    const maxM = Math.max(...s.months.map(m => m.count), 1), best = s.months.reduce((a, m) => m.count > (a?.count || 0) ? m : a, null);
+    const name = m => `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(2, 4)}`;
+    const facts = [
+      s.makes[0] && `Чаще всего берут <b>${e(s.makes[0].label)}</b>: ${s.makes[0].count} из ${s.count} (${Math.round(s.makes[0].count / s.count * 100)}%).`,
+      s.models[0] && `Самая популярная модель: <b>${e(s.models[0].label)}</b>, ${s.models[0].count} шт.`,
+      best && `Самый сильный месяц: <b>${name(best.month)}</b>, ${best.count} маш.`,
+      s.clients && `Повторные клиенты: <b>${s.repeat}</b> из ${s.clients} (${Math.round(s.repeat / s.clients * 100)}%) брали больше одной машины.`
+    ].filter(Boolean);
+    $("#lgStats").innerHTML = `
+      <div class="lgStatsHead"><select id="lgPeriod" aria-label="Период">${PERIODS.map(([v, t]) => `<option value="${v}"${v === S.period ? " selected" : ""}>${t}</option>`).join("")}</select>
+        <span>по дате покупки · долги всегда на сегодня · клик по марке, модели или клиенту покажет эти машины</span></div>
+      <div class="lgTiles">
+        ${tile("Куплено машин", money(s.count) || 0, "")}
+        ${tile("Сумма по лотам", usd(s.sum), `цена указана у ${s.priced}`)}
+        ${tile("Средняя цена лота", usd(s.avg), `медиана ${usd(s.median)}`)}
+        ${tile("Клиентов", money(s.clients) || 0, `повторных ${s.repeat}`)}
+        ${tile("Комиссия", usd(s.commission), `указана у ${s.commissioned}`)}
+        ${tile("Долг сейчас", usd(s.debtLot + s.debtShip), `лот ${usd(s.debtLot)} · дорога ${usd(s.debtShip)}`)}
+      </div>
+      ${facts.length ? `<ul class="lgFacts">${facts.map(f => `<li>${f}</li>`).join("")}</ul>` : ""}
+      <section class="lgPanel"><h3>Покупки по месяцам, машин</h3>
+        <div class="lgColumns">${s.months.map(m => `<div title="${name(m.month)}: ${m.count} маш., ${usd(m.sum)}"><em>${m.count || ""}</em><b style="height:${m.count / maxM * 120}px"></b><span>${MONTHS[Number(m.month.slice(5)) - 1]}<br>${m.month.slice(2, 4)}</span></div>`).join("") || '<p class="formHintV1">Нет покупок за этот период.</p>'}</div></section>
+      <section class="lgPanel"><h3>По годам</h3><table class="lgYears"><tr><th>Год</th><th>Машин</th><th>Сумма лотов</th><th>Средний лот</th><th>Клиентов</th><th>Комиссия</th></tr>
+        ${s.years.map(y => `<tr><td>${y.year}</td><td>${y.count}</td><td>${usd(y.sum)}</td><td>${usd(y.avg)}</td><td>${y.clients}</td><td>${usd(y.commission)}</td></tr>`).join("")}</table></section>
+      <div class="lgPanels">
+        ${bars("Марки", s.makes, {find: true})}${bars("Модели", s.models, {find: true})}
+        ${bars("Цена лота", s.prices)}${bars("Год выпуска", s.carYears)}
+        ${bars("Лучшие клиенты, машин", s.topClients, {find: true})}${bars("Кто должен сейчас, $", s.debtors, {bySum: true, find: true})}
+        ${bars("Откуда отправка", s.shipFrom)}${bars("Аукцион", s.auctions)}
+        ${bars("Перевозчик", s.carriers)}${bars("Кто платит доставку", s.payers)}
+        ${bars("Страна доставки", s.countries)}${bars("Незакрытые по стадиям", s.stages)}
+        ${bars("Ответственный", s.managers)}
+      </div>`;
+  }
+
   let bound = false;
   function bind(){
     if(bound) return; bound = true;
@@ -574,6 +679,7 @@
     bindBot();
     bindBulk();
     bindManagers();
+    bindView();
     $("#lgStage").innerHTML = '<option value="">Все стадии</option>' + OPTS.stage.map(o => `<option>${o[0]}</option>`).join("");
     $("#lgSearch").addEventListener("input", ev => { S.q = ev.target.value; S.sel.clear(); render(); });
     $("#lgStage").addEventListener("change", ev => { S.stage = ev.target.value; S.sel.clear(); render(); });
@@ -605,6 +711,12 @@
       }
       if(ev.target.closest(".lgCard")){ openCard(S.rows.find(r => r.id === Number(ev.target.closest("tr").dataset.id)).client); return; }
       if(ev.target.closest(".lgEdited")){ openPay(Number(ev.target.closest("tr").dataset.id)); return; }
+      const head = ev.target.closest("[data-sort]");
+      if(head){
+        const k = head.dataset.sort;   // по возрастанию → по убыванию → как было
+        S.sort = !S.sort || S.sort.k !== k ? {k, dir: 1} : S.sort.dir > 0 ? {k, dir: -1} : null;
+        rerender(); return;
+      }
       const due = ev.target.closest("[data-pay]");
       if(due){ openPay(Number(due.parentElement.dataset.id)); return; }
       const td = ev.target.closest("[data-k]");
@@ -617,7 +729,7 @@
     const r = await api("/api/ledger");
     S.rows = r.items || [];
     S.role = r.role || "manager"; S.sel.clear();
-    if(!isAdmin()) S.cost = false;
+    if(!isAdmin()){ S.cost = false; S.stats = false; }
     render();
   }
   window.loadLedger = load;

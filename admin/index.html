@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=admin-v212">
+  <link rel="stylesheet" href="/admin/admin.css?v=admin-v215">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="512x512">
@@ -136,7 +136,7 @@
 
         <section id="ledgerView" class="view">
           <div class="lgBar">
-            <input id="lgSearch" class="search" placeholder="Поиск: машина, VIN, лот, клиент, телефон">
+            <input id="lgSearch" class="search" placeholder="Поиск по всему: машина, VIN, клиент, телефон, комментарий, дата">
             <select id="lgStage"></select>
             <button type="button" id="lgDebtBtn" class="ghost">Должники</button>
             <button type="button" id="lgOldBtn" class="ghost" hidden>Закрыть старые долги…</button>
@@ -145,12 +145,15 @@
             <button type="button" id="lgFromAuction" class="lgPrimary">+ С аукциона (VIN / лот)</button>
             <span class="lgSpace"></span>
             <button type="button" id="lgBotBtn" class="ghost">🤖 Бот</button>
+            <button type="button" id="lgStatsBtn" class="ghost">📊 Сводка</button>
+            <button type="button" id="lgResetBtn" class="ghost" hidden>✕ Сбросить фильтры</button>
             <button type="button" id="lgMgrBtn" class="ghost">👥 Менеджеры</button>
             <button type="button" id="lgTrashBtn" class="ghost">🗑 Корзина</button>
             <button type="button" id="lgCsv" class="ghost">Скачать CSV</button>
             <label class="lgFile">Импорт из Monday<input type="file" id="lgImport" accept=".json,application/json" hidden></label>
             <label title="Обычно импорт только добавляет новые строки"><input type="checkbox" id="lgOverwrite"> перезаписывать</label>
           </div>
+          <div id="lgStats" hidden></div>
           <div id="lgTables"></div>
           <div id="lgBulk" class="lgBulk" hidden>
             <b id="lgBulkCount"></b>
@@ -574,7 +577,9 @@
   <script src="/calc-core.js?v=core-v37"></script>
   <script src="/admin/ledger-lot.js?v=ll-v2"></script>
   <script src="/admin/ledger-pay.js?v=lp-v6"></script>
-  <script src="/admin/ledger.js?v=lg-v12"></script>
+  <script src="/admin/ledger-view.js?v=lv-v1"></script>
+  <script src="/admin/ledger-stats.js?v=ls-v2"></script>
+  <script src="/admin/ledger.js?v=lg-v14"></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
   <script src="/admin/portal.js?v=pt-v5"></script>
