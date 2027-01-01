@@ -1,9 +1,11 @@
 // Админ-API «Машины и оплаты». Только для админа.
+// POST ?id= {action:"pay", payment} | {action:"unpay", pid} — платежи клиента.
 // GET — все строки; POST — новая строка; POST {action:"import", rows, overwrite}; PATCH ?id= — правка; DELETE ?id=
 const {sendJson, methodNotAllowed, readBody, getQuery} = require("../server/http");
 const {requireAdmin} = require("../server/auth");
 const supabase = require("../server/supabase");
 const ledger = require("../server/ledger");
+const pay = require("../admin/ledger-pay");
 
 const TABLE = "car_ledger";
 const PAGE = 1000;
@@ -29,6 +31,19 @@ async function importRows(body){
   return (saved || []).length;
 }
 
+async function payments(id, body, response){
+  const cur = id ? (await supabase.list(TABLE, {select: "payments,delivery_payer", id: `eq.${id}`, limit: 1}))[0] : null;
+  if(!cur){ sendJson(response, 404, {ok: false, error: "Строка не найдена"}); return; }
+  let list = Array.isArray(cur.payments) ? cur.payments : [];
+  if(body.action === "unpay") list = list.filter(p => String(p.id) !== String(body.pid));
+  else{
+    const made = pay.makePayment(body.payment, cur.delivery_payer, Date.now());
+    if(made.error){ sendJson(response, 400, {ok: false, error: made.error}); return; }
+    list = [...list, made.payment].slice(-200);
+  }
+  sendJson(response, 200, {ok: true, item: await supabase.update(TABLE, id, {payments: list, updated_at: new Date().toISOString()})});
+}
+
 module.exports = async function handler(request, response){
   if(!requireAdmin(request, response)) return;
   const id = String(getQuery(request).get("id") || "").replace(/\D/g, "");
@@ -41,6 +56,10 @@ module.exports = async function handler(request, response){
       const body = await readBody(request);
       if(body.action === "import"){
         sendJson(response, 200, {ok: true, saved: await importRows(body)});
+        return;
+      }
+      if(body.action === "pay" || body.action === "unpay"){
+        await payments(id, body, response);
         return;
       }
       const row = ledger.applyStage({...ledger.clean(body), stage: body.stage || "Новая"}, null);

@@ -16,7 +16,7 @@
   const GROUPS = [["new","Новые — не оплачены","#df2f4a"], ["active","Активные","#579bfc"], ["archive","Архив","#9aa0b8"]];
   // [поле, заголовок, тип, ширина]
   const MAIN = [
-    ["stage","Стадия","opt",104], ["bought_at","Дата покупки","date",104], ["auction","Аукцион","opt",80], ["lot","Номер лота","text",100], ["vin","VIN","text",164],
+    ["stage","Стадия","opt",104], ["_due_lot","Долг за лот $","due",96], ["_due_ship","Долг за дорогу $","due",96], ["bought_at","Дата покупки","date",104], ["auction","Аукцион","opt",80], ["lot","Номер лота","text",100], ["vin","VIN","text",164],
     ["ship_from","Отправка","opt",86], ["port","Порт прихода","opt",86], ["country","Страна доставки","opt",86],
     ["bid","Ставка $","num",86], ["auction_fee","Аукц. сбор $","num",90], ["lot_price","Цена лота $","num",96], ["extra_pay","Доплата $","num",86], ["paid_at","Дата оплаты","date",104],
     ["delivery_payer","Кто платит доставку","opt",100], ["client","Клиент","text",170], ["phone","Телефон","text",130], ["telegram","Телеграм","text",130],
@@ -29,15 +29,17 @@
     ["cost_sea_client","Море клиенту $","num",96], ["cost_land_client","Суша клиенту $","num",96],
     ["_costs","Расходы всего $","calc",104], ["_margin","Маржа $","calc",96], ["cost_comment","Комментарий (себес)","long",200]
   ];
-  const SUMS = ["bid","auction_fee","lot_price","extra_pay","sea","land","insurance","commission","discount","_price","price_old","cost_usa","cost_eur","cost_extra","cost_sea_client","cost_land_client","_costs","_margin"];
+  const SUMS = ["_due_lot","_due_ship","bid","auction_fee","lot_price","extra_pay","sea","land","insurance","commission","discount","_price","price_old","cost_usa","cost_eur","cost_extra","cost_sea_client","cost_land_client","_costs","_margin"];
   const PAGE = 100;
-  const S = {rows: [], q: "", stage: "", cost: false, warn: false, open: {new: true, active: true, archive: false}, limit: {new: PAGE, active: PAGE, archive: PAGE}};
+  const S = {rows: [], q: "", stage: "", cost: false, warn: false, debtors: false, open: {new: true, active: true, archive: false}, limit: {new: PAGE, active: PAGE, archive: PAGE}};
 
   const n = v => (v === null || v === undefined || v === "") ? 0 : Number(v) || 0;
   const filled = v => v !== null && v !== undefined && v !== "";
   // Формулы Monday
   const CALC = {
-    _price: r => { const s = n(r.sea) + n(r.land) + n(r.insurance) + n(r.commission); return s ? s - n(r.discount) : (filled(r.price_old) ? n(r.price_old) : null); },
+    _price: r => LedgerPay.clientPrice(r),
+    _due_lot: r => LedgerPay.due(r, "lot"),
+    _due_ship: r => LedgerPay.due(r, "ship"),
     _costs: r => [r.cost_usa, r.cost_eur, r.cost_extra].some(filled) ? n(r.cost_usa) + n(r.cost_eur) + n(r.cost_extra) : null,
     _margin: r => [r.cost_usa, r.cost_eur, r.cost_extra, r.cost_sea_client, r.cost_land_client].some(filled) ? n(r.cost_sea_client) + n(r.cost_land_client) - n(r.cost_usa) - n(r.cost_eur) - n(r.cost_extra) : null
   };
@@ -56,7 +58,7 @@
 
   function filtered(){
     const q = S.q.trim().toLowerCase();
-    return S.rows.filter(r => (!S.stage || r.stage === S.stage) && (!S.warn || warning(r)) &&
+    return S.rows.filter(r => (!S.stage || r.stage === S.stage) && (!S.warn || warning(r)) && (!S.debtors || LedgerPay.debt(r) > 0) &&
       (!q || [r.title, r.vin, r.lot, r.client, r.phone, r.telegram, r.comment, r.carrier].some(x => String(x || "").toLowerCase().includes(q))));
   }
 
@@ -66,6 +68,7 @@
       const o = OPTS[k].find(x => x[0] === v);
       return `<td data-k="${k}" class="lgOpt"${v ? ` style="background:${o ? o[1] : "#a0a0a0"}"` : ""}>${e(v || "")}</td>`;
     }
+    if(type === "due") return `<td class="lgNum lgDue${v > 0 ? " lgOwes" : ""}" data-pay="1" title="Платежи">${v === null || v === undefined ? "" : v === 0 ? "✓" : money(v)}</td>`;
     if(type === "num" || type === "calc") return `<td${type === "num" ? ` data-k="${k}"` : ""} class="lgNum${type === "calc" ? " lgCalc" : ""}${k === "_margin" && v < 0 ? " lgNeg" : ""}">${money(v)}</td>`;
     if(type === "date") return `<td data-k="${k}">${dateRu(v)}</td>`;
     return `<td data-k="${k}" title="${e(v || "")}">${e(v || "")}</td>`;
@@ -77,18 +80,22 @@
   function sumRow(rows){
     return `<tr class="lgSum"><th>Итого: ${rows.length}</th>${cols().map(([k]) => {
       if(!SUMS.includes(k)) return "<td></td>";
-      const total = rows.reduce((a, r) => a + n(val(r, k)), 0);
+      const total = rows.reduce((a, r) => a + (k.startsWith("_due") ? Math.max(0, n(val(r, k))) : n(val(r, k))), 0);
       return `<td class="lgNum">${total ? money(Math.round(total * 100) / 100) : ""}</td>`;
     }).join("")}</tr>`;
   }
 
   function render(){
     const box = $("#lgTables"); if(!box) return;
-    const rows = filtered(), searching = !!(S.q.trim() || S.stage || S.warn);
+    const rows = filtered(), searching = !!(S.q.trim() || S.stage || S.warn || S.debtors);
     const width = 260 + cols().reduce((a, c) => a + c[3], 0);
     const warns = S.rows.filter(warning).length;
     $("#lgWarnBtn").textContent = `⚠ Требуют внимания: ${warns}`;
     $("#lgWarnBtn").classList.toggle("on", S.warn);
+    const owing = S.rows.filter(r => LedgerPay.debt(r) > 0);
+    $("#lgDebtBtn").textContent = `Должники: ${owing.length} · $${money(Math.round(owing.reduce((a, r) => a + LedgerPay.debt(r), 0)))}`;
+    $("#lgDebtBtn").classList.toggle("on", S.debtors);
+    $("#lgOldBtn").hidden = !S.debtors || !owing.length;
     box.innerHTML = GROUPS.map(([g, name, color]) => {
       const list = rows.filter(r => (r.grp || "archive") === g);
       const open = searching ? list.length > 0 : S.open[g];
@@ -297,10 +304,108 @@
     });
   }
 
+  // ── Платежи по машине ──
+  const Y = {id: 0, usdMdl: 0};
+  const payRow = () => S.rows.find(r => r.id === Y.id);
+
+  function payState(){
+    const r = payRow();
+    return ["lot","ship"].map(part => {
+      const total = part === "lot" ? r.lot_price : LedgerPay.clientPrice(r), d = LedgerPay.due(r, part);
+      const state = d === null ? "сумма не заполнена" : d > 0 ? `<b class="lgOwes">долг $${money(d)}</b>` : d < 0 ? `переплата $${money(-d)}` : "долга нет ✓";
+      return `<div><span>${LedgerPay.PARTS[part]}</span><small>цена $${money(total) || "—"} · внесено $${money(LedgerPay.paidUsd(r, part)) || 0}</small>${state}
+        ${d > 0 ? `<button type="button" data-settle="${part}">Закрыть без записи суммы</button>` : ""}</div>`;
+    }).join("");
+  }
+  function payList(){
+    const list = payRow().payments || [];
+    if(!list.length) return '<p class="formHintV1">Платежей пока нет.</p>';
+    return `<table>${list.map(p => `<tr><td>${dateRu(p.at)}</td><td>${LedgerPay.PARTS[p.part]}</td><td class="lgNum">${p.settled ? "закрыто" : money(p.amount) + " " + p.cur}</td><td>${p.settled ? "" : LedgerPay.METHODS[p.method] + (p.cur === "MDL" ? ` · курс ${p.rate} = $${money(p.usd)}` : "")}</td><td>${e(p.note || "")}</td><td><button type="button" data-unpay="${p.id}" title="Удалить платёж">×</button></td></tr>`).join("")}</table>`;
+  }
+  // Валюта и способ — только те, что разрешены для этого плательщика
+  function payOptions(){
+    const f = $("#lgPayForm"), r = payRow(), ok = LedgerPay.allowed(r.delivery_payer, f.elements.part.value);
+    const fill = (el, values, label) => { const keep = el.value; el.innerHTML = values.map(v => `<option value="${v}">${label(v)}</option>`).join(""); if(values.includes(keep)) el.value = keep; };
+    fill(f.elements.cur, ok.cur, v => v);
+    fill(f.elements.method, ok.method, v => LedgerPay.METHODS[v]);
+    const mdl = f.elements.cur.value === "MDL";
+    $("#lgRateBox").hidden = !mdl;
+    if(mdl && !f.elements.rate.value && Y.usdMdl) f.elements.rate.value = Y.usdMdl.toFixed(2);
+    const d = LedgerPay.due(r, f.elements.part.value), rate = mdl ? Number(f.elements.rate.value) : 1;
+    f.elements.amount.placeholder = d > 0 && rate > 0 ? `остаток ${money(Math.round(d * rate))}` : "";
+  }
+  function paintPay(){
+    const r = payRow();
+    $("#lgPayTitle").textContent = r.title;
+    $("#lgPayWho").textContent = [r.client, r.delivery_payer ? "платит: " + r.delivery_payer : "плательщик не указан"].filter(Boolean).join(" · ");
+    $("#lgPayState").innerHTML = payState();
+    $("#lgPayList").innerHTML = payList();
+    payOptions();
+  }
+  async function openPay(id){
+    Y.id = id;
+    const f = $("#lgPayForm"); f.reset(); $("#lgPayMsg").textContent = "";
+    f.elements.at.value = new Date().toLocaleDateString("en-CA");
+    f.elements.part.value = LedgerPay.due(payRow(), "lot") > 0 ? "lot" : "ship";
+    paintPay(); $("#lgPayDlg").showModal();
+    try{ const r = await fetch("/api/content?rates=1").then(x => x.json()); Y.usdMdl = Number(r.usdMdl) || 0; payOptions(); }catch(_){}
+  }
+  async function sendPay(body){
+    try{
+      const r = await api("/api/ledger?id=" + Y.id, {method: "POST", body});
+      S.rows[S.rows.findIndex(x => x.id === r.item.id)] = r.item;
+      $("#lgPayMsg").textContent = "";
+      paintPay(); rerender();
+      return true;
+    }catch(err){ $("#lgPayMsg").textContent = err.message; return false; }
+  }
+  // Старые долги по машинам, где платежи раньше не записывали: закрыть разом всё купленное до даты
+  async function closeOld(){
+    const s = (prompt("Закрыть долги по всем машинам, купленным ДО даты (ДД.ММ.ГГГГ):") || "").trim();
+    const m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+    if(!m){ if(s) showNotice("Дата нужна в виде 01.11.2026"); return; }
+    const before = `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+    const jobs = [];
+    for(const r of S.rows) if(r.bought_at && r.bought_at < before) for(const part of ["lot","ship"]) if(LedgerPay.due(r, part) > 0) jobs.push({id: r.id, part, sum: LedgerPay.due(r, part)});
+    if(!jobs.length){ showNotice("До этой даты долгов нет", true); return; }
+    const cars = new Set(jobs.map(j => j.id)).size;
+    if(!confirm(`Отметить «долга нет» у ${cars} машин на $${money(Math.round(jobs.reduce((a, j) => a + j.sum, 0)))}? Суммы платежей не записываются.`)) return;
+    const at = new Date().toLocaleDateString("en-CA");
+    let done = 0;
+    try{
+      for(const j of jobs){
+        const r = await api("/api/ledger?id=" + j.id, {method: "POST", body: {action: "pay", payment: {part: j.part, at, settled: true, note: "закрыто разом"}}});
+        S.rows[S.rows.findIndex(x => x.id === j.id)] = r.item;
+        if(++done % 20 === 0) showNotice(`Закрываю: ${done} из ${jobs.length}…`, true);
+      }
+      showNotice(`Готово: закрыто у ${cars} машин`, true);
+    }catch(err){ showNotice(`Остановилось на ${done} из ${jobs.length}: ${err.message}`); }
+    rerender();
+  }
+  function bindPay(){
+    $("#lgOldBtn").addEventListener("click", closeOld);
+    const f = $("#lgPayForm");
+    $("#lgDebtBtn").addEventListener("click", () => { S.debtors = !S.debtors; render(); });
+    $("#lgPayClose").addEventListener("click", () => $("#lgPayDlg").close());
+    f.addEventListener("change", payOptions);
+    f.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const btn = f.querySelector("[type=submit]"); btn.disabled = true;
+      if(await sendPay({action: "pay", payment: Object.fromEntries(new FormData(f).entries())})){ f.elements.amount.value = ""; f.elements.note.value = ""; payOptions(); }
+      btn.disabled = false;
+    });
+    $("#lgPayDlg").addEventListener("click", ev => {
+      const settle = ev.target.closest("[data-settle]"), un = ev.target.closest("[data-unpay]");
+      if(settle && confirm("Отметить, что долга нет (без записи суммы)?")) sendPay({action: "pay", payment: {part: settle.dataset.settle, at: new Date().toLocaleDateString("en-CA"), settled: true}});
+      if(un && confirm("Удалить этот платёж?")) sendPay({action: "unpay", pid: un.dataset.unpay});
+    });
+  }
+
   let bound = false;
   function bind(){
     if(bound) return; bound = true;
     bindAdd();
+    bindPay();
     $("#lgStage").innerHTML = '<option value="">Все стадии</option>' + OPTS.stage.map(o => `<option>${o[0]}</option>`).join("");
     $("#lgSearch").addEventListener("input", ev => { S.q = ev.target.value; render(); });
     $("#lgStage").addEventListener("change", ev => { S.stage = ev.target.value; render(); });
@@ -322,6 +427,8 @@
         catch(err){ showNotice(err.message); }
         return;
       }
+      const due = ev.target.closest("[data-pay]");
+      if(due){ openPay(Number(due.parentElement.dataset.id)); return; }
       const td = ev.target.closest("[data-k]");
       if(td) edit(td);
     });

@@ -47,3 +47,7 @@ alter table public.car_ledger add column if not exists auction     text;
 alter table public.car_ledger add column if not exists bid         numeric;
 alter table public.car_ledger add column if not exists auction_fee numeric;
 notify pgrst, 'reload schema';
+
+-- платежи клиента: [{id, at, part: lot|ship, amount, cur, rate, method, usd, note} | {id, at, part, settled:true}]
+alter table public.car_ledger add column if not exists payments jsonb not null default '[]'::jsonb;
+notify pgrst, 'reload schema';

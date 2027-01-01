@@ -799,3 +799,16 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
 .lgInfo p{margin:6px 0 0;color:#9a5b00}
 @media (max-width:640px){.lgFields{grid-template-columns:1fr 1fr}}
 #lgAddMsg:empty{display:none}
+.lgScroll td.lgDue{cursor:pointer;font-weight:700;color:#0d6841}
+.lgScroll td.lgOwes,.lgDlg .lgOwes{color:var(--red)}
+.lgPayWho{margin:4px 0 12px;color:var(--muted);font-size:13px}
+.lgPayState{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lgPayState>div{display:grid;gap:4px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.lgPayState span{font-weight:700}
+.lgPayState small{color:var(--muted)}
+.lgPayState button{justify-self:start;border:0;background:none;padding:0;color:var(--accent);font-size:12px}
+.lgPayList{margin-top:12px;overflow-x:auto}
+.lgPayList table{width:100%;border-collapse:collapse;font-size:13px}
+.lgPayList td{padding:6px 6px;border-bottom:1px solid var(--line)}
+.lgPayList button{border:0;background:none;color:var(--muted);font-size:17px}
+@media (max-width:640px){.lgPayState{grid-template-columns:1fr}}
