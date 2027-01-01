@@ -1,6 +1,6 @@
 const supabase = require("./supabase");
 const {sendJson, methodNotAllowed, readBody, getQuery} = require("./http");
-const {requireAdmin} = require("./auth");
+const managers = require("./managers");
 
 function cleanPayload(body, allowedFields){
   const payload = {};
@@ -40,9 +40,9 @@ function listParams(request, options = {}){
   return params;
 }
 
-function createCrudHandler({table, allowedFields, select = "*", order = "created_at.desc", searchFields = [], filters = [], fallbackList = null}){
+function createCrudHandler({table, allowedFields, select = "*", order = "created_at.desc", searchFields = [], filters = [], fallbackList = null, page, read}){
   return async function handler(request, response){
-    if(!requireAdmin(request, response)) return;
+    if(!await managers.gate(request, response, page, read)) return;
 
     try{
       if(request.method === "GET"){
@@ -72,9 +72,9 @@ function createCrudHandler({table, allowedFields, select = "*", order = "created
   };
 }
 
-function createItemHandler({table, allowedFields, detach = []}){
+function createItemHandler({table, allowedFields, detach = [], page}){
   return async function handler(request, response){
-    if(!requireAdmin(request, response)) return;
+    if(!await managers.gate(request, response, page)) return;
     const id = getQuery(request).get("id");
     if(!id){
       sendJson(response, 400, {ok:false,error:"Missing id"});

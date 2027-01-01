@@ -7143,7 +7143,8 @@ const handlerInner = async function handler(request, response){
   ]);
   if(ADMIN_ONLY_ACTIONS.has(action)){
     const {isAuthenticated} = require("../server/auth");
-    if(!isAuthenticated(request)){ sendJson(response, 401, {ok:false, error:"Нет доступа"}); return; }
+    if(action === "migstatus" || action === "auctionweek"){ if(!await require("../server/managers").gate(request, response, "system")) return; }
+    else if(!isAuthenticated(request)){ sendJson(response, 401, {ok:false, error:"Нет доступа"}); return; }
   }
 
   // Лёгкий счётчик для плашки админа (admin-badge.js, шапка админки): сколько запросов к auctionsapi за квотные сутки. Без запросов к БД —
@@ -7259,8 +7260,7 @@ const handlerInner = async function handler(request, response){
   if(action === "lead") return handleLead(request, response);
   // 13.12.2026: скрыть / вернуть / полностью удалить данные по VIN (админка → «Скрыть VIN»). GET — список, POST {vin, mode:"hide"|"show"|"purge", note}.
   if(action === "vinhide"){
-    const {requireAdmin} = require("../server/auth");
-    if(!requireAdmin(request, response)) return;
+    if(!await require("../server/managers").gate(request, response, "vinhide")) return;
     const VH = require("../server/vin-hidden");
     const noStore = {"cache-control":"no-store"};
     try{
@@ -7273,6 +7273,7 @@ const handlerInner = async function handler(request, response){
       const body = await readBody(request);
       const vin = VH.clean(body.vin);
       const mode = String(body.mode || "hide");
+      if(mode === "purge" && !require("../server/auth").isAuthenticated(request)){ sendJson(response, 403, {ok:false, error:"Удалить окончательно может только администратор"}, noStore); return; }
       if(!VH.isVin(vin)){ sendJson(response, 400, {ok:false, error:"Некорректный VIN (17 символов, без I, O, Q)"}, noStore); return; }
       const map = {...VH.currentMap()};
       const out = {ok:true, vin, mode};

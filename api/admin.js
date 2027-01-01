@@ -2,8 +2,7 @@ const {readBody, sendJson, methodNotAllowed, getQuery} = require("../server/http
 const {
   createSessionCookie,
   clearSessionCookie,
-  isAuthenticated,
-  requireAdmin
+  isAuthenticated
 } = require("../server/auth");
 const managers = require("../server/managers");
 const supabase = require("../server/supabase");
@@ -101,11 +100,11 @@ async function me(request, response){
     return;
   }
   const who = await managers.session(request);
-  sendJson(response, 200, {ok:true, authenticated: !!who, role: who?.role || null});
+  sendJson(response, 200, {ok:true, authenticated: !!who, role: who?.role || null, pages: who?.pages || []});
 }
 
 async function dashboard(request, response){
-  if(!requireAdmin(request, response)) return;
+  if(!await managers.gate(request, response, "dashboard")) return;
   if(request.method !== "GET"){
     methodNotAllowed(response, ["GET"]);
     return;

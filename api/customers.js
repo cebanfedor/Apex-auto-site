@@ -2,6 +2,7 @@ const {createCrudHandler, createItemHandler} = require("../server/crud");
 const {getQuery} = require("../server/http");
 
 const options = {
+  page:"customers", read:["leads","deals"],
   table:"customers",
   order:"created_at.desc",
   searchFields:["name","phone","telegram","whatsapp","email","source","status"],

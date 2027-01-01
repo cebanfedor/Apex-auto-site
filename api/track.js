@@ -97,7 +97,8 @@ module.exports = async function handler(request, response){
 
   // ---- сводка для админки ----
   if(request.method === "GET"){
-    if(!isAuthenticated(request)){ sendJson(response, 401, {ok:false, error:"Нет доступа"}); return; }
+    const need = query.get("view") === "dash" ? "dashboard" : query.get("view") === "digest" ? [] : "analytics";   // [] — дайджест шлёт только админ
+    if(!await require("../server/managers").gate(request, response, need)) return;
     const days = Math.max(1, Math.min(90, Number(query.get("days")) || 7));
     const view = query.get("view");
     if(view === "demand"){

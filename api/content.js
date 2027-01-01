@@ -1,5 +1,4 @@
 const {sendJson, methodNotAllowed, readBody} = require("../server/http");
-const {requireAdmin} = require("../server/auth");
 const supabase = require("../server/supabase");
 const {fetchT} = require("../server/fetchx");
 const {fetchCadUsdRate} = require("../server/cad-rate");
@@ -143,7 +142,7 @@ module.exports = async function handler(request, response){
     return require("../server/calc-handler")(request, response);
   }
 
-  if(request.method !== "GET" && !requireAdmin(request, response)) return;
+  if(request.method !== "GET" && !await require("../server/managers").gate(request, response, "content")) return;
 
   try{
     if(request.method === "GET"){

@@ -92,7 +92,8 @@ module.exports = async function handler(request, response){
   try{
     // ----- админские действия -----
     if(action.startsWith("admin_")){
-      if(!isAuthenticated(request)) return J(response, 401, {ok: false, error: "Unauthorized"});
+      if(!await require("../server/managers").gate(request, response, "portal")) return;
+      if((action === "admin_delete" || action === "admin_reset") && !isAuthenticated(request)) return J(response, 403, {ok: false, error: "Это может только администратор"});
       if(action === "admin_users"){
         const users = await sb(`/portal_users?status=neq.none&select=id,email,name,phone,birth_date,status,notes,reg_ip,created_at,approved_at,last_login_at,login_count,email_verified_at,terms_version,terms_accepted_at,chat_id&order=created_at.desc&limit=1000`);
         const noReq = await supabase.count("portal_users", {status: "eq.none"}).catch(() => 0);

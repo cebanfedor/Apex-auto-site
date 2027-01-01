@@ -820,7 +820,7 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
 .lgDlg button[data-bot]{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 14px;background:#fff}
 .lgDlg button[data-bot].lgPrimary{background:var(--accent)}
 .lgBotLink{font-weight:700;color:var(--accent)}
-.isManager .tabs button[data-view]:not([data-view="ledger"]):not([data-view="settings"]),.isManager #lgImport,.isManager label:has(#lgImport),.isManager label:has(#lgOverwrite),.isManager label:has(#lgCost),.isManager #lgBotBtn{display:none!important}
+.isManager .tabs button[data-view]:not(.allowed):not([data-view="ledger"]):not([data-view="settings"]),.isManager #lgImport,.isManager label:has(#lgImport),.isManager label:has(#lgOverwrite),.isManager label:has(#lgCost),.isManager #lgBotBtn{display:none!important}
 .lgScroll .lgSel,.lgScroll .lgSelAll{width:15px;height:15px;min-height:0;flex:none;margin:0 6px 0 0;vertical-align:middle}
 .lgCard{border:0;background:none;padding:0 4px 0 0;font-size:12px;cursor:pointer}
 .lgBulk{position:sticky;bottom:12px;z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;box-shadow:0 8px 24px rgba(20,24,40,.18)}
@@ -898,3 +898,9 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
 .setMsg{margin:0;color:var(--red);font-size:13px}
 .setMsg.ok{color:#0a8f4f}
 .setCard td small{display:block;color:var(--muted)}
+.setPages{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:0}
+.setPages legend{font-size:12px;font-weight:700;color:var(--muted);padding:0 4px}
+.setCard .setPages label{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:600;color:var(--text)}
+.setCard .setPages input{width:16px;height:16px;min-height:0;accent-color:var(--accent)}
+.setPages p{grid-column:1/-1;margin:4px 0 0;font-size:12px;color:var(--muted)}
+#lgMgrList td button{white-space:nowrap}

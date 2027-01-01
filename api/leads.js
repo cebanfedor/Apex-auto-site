@@ -9,6 +9,7 @@ const supabase = require("../server/supabase");
 
 const options = {
   table:"leads",
+  page:"leads",
   select:"*,customers(name,phone,telegram),vehicles(make,model,year,lot,vin)",
   fallbackList: async params => supabase.list("leads", {...params, select:"*"}),
   order:"created_at.desc",

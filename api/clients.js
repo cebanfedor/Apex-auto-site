@@ -1,7 +1,6 @@
 // Админ-API «Клиенты кабинета»: кто на сайте, карточка клиента (что смотрел / искал / избранное / сделки / заявки),
 // подборки менеджера клиенту, заметки. Только для админа. Данные — таблицы cab_* и alert_meta (см. server/clients.js).
 const {sendJson, methodNotAllowed, readBody, getQuery} = require("../server/http");
-const {requireAdmin} = require("../server/auth");
 const supabase = require("../server/supabase");
 const cl = require("../server/clients");
 const deals = require("../server/deals");
@@ -199,7 +198,7 @@ async function sendPicks(request, chat, refs, note){
 }
 
 module.exports = async function handler(request, response){
-  if(!requireAdmin(request, response)) return;
+  if(!await require("../server/managers").gate(request, response, "cabclients", ["deals","customers"])) return;
   response.setHeader("cache-control", "no-store");
   try{
     const query = getQuery(request);
@@ -235,6 +234,7 @@ module.exports = async function handler(request, response){
       const body = await readBody(request);
       const action = String(body.action || "");
       if(action === "prefs"){
+        if(!require("../server/auth").isAuthenticated(request)){ sendJson(response, 403, {ok: false, error: "Настройки уведомлений меняет администратор"}); return; }
         const prefs = Object.assign({}, await cl.mgrPrefs(sb), {online: body.online !== false, hot: body.hot !== false, react: body.react !== false, msg: body.msg !== false});
         await cl.metaSet(sb, "mgr_prefs", prefs);
         sendJson(response, 200, {ok: true, prefs});

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=admin-v218">
+  <link rel="stylesheet" href="/admin/admin.css?v=admin-v219">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="512x512">
@@ -238,7 +238,7 @@
           </form>
           <div id="setManagers" class="setCard" hidden>
             <h2>Менеджеры</h2>
-            <p class="lgPayWho">Менеджер входит на этой же странице своим логином и паролем и видит только машины, которые добавил сам.</p>
+            <p class="lgPayWho">Менеджер входит на этой же странице своим логином и паролем. В «Машинах и оплатах» видит только машины, которые добавил сам.</p>
             <div id="lgMgrList" class="lgPayList"></div>
             <h3 id="lgMgrHead">Новый менеджер</h3>
             <form id="lgMgrForm">
@@ -246,6 +246,7 @@
               <label>Имя<input name="name" required maxlength="60" autocomplete="off"></label>
               <label>Логин (латиницей)<input name="login" required maxlength="30" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
               <label id="lgMgrPass">Пароль (от 8 знаков)<input name="password" required minlength="8" autocomplete="new-password"></label>
+              <fieldset id="lgMgrPages" class="setPages"><legend>Какие разделы видит</legend></fieldset>
               <button type="submit">Добавить менеджера</button>
               <button type="button" id="lgMgrCancel" class="ghost" hidden>Отмена</button>
               <p id="lgMgrMsg" class="setMsg"></p>
@@ -600,7 +601,7 @@
     </section>
   </main>
 
-  <script src="/admin/admin.js?v=admin-v202"></script>
+  <script src="/admin/admin.js?v=admin-v203"></script>
   <script src="/admin-badge.js?v=v1" defer></script>
   <script src="/locations.js?v=calc-v401"></script>
   <script src="/calc-core.js?v=core-v37"></script>
@@ -609,7 +610,7 @@
   <script src="/admin/ledger-view.js?v=lv-v1"></script>
   <script src="/admin/ledger-stats.js?v=ls-v3"></script>
   <script src="/admin/ledger.js?v=lg-v17"></script>
-  <script src="/admin/settings.js?v=set-v1"></script>
+  <script src="/admin/settings.js?v=set-v2"></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
   <script src="/admin/portal.js?v=pt-v5"></script>

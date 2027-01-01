@@ -1,7 +1,6 @@
 // Админ-API «Сделки» (личный кабинет клиента). Только для админа. При смене этапа (или с флагом notify)
 // клиенту в Telegram уходит сообщение — если он подтвердил номер телефона в боте.
 const {sendJson, methodNotAllowed, readBody, getQuery} = require("../server/http");
-const {requireAdmin} = require("../server/auth");
 const supabase = require("../server/supabase");
 const deals = require("../server/deals");
 const {selfOrigin} = require("../server/origin");
@@ -112,7 +111,7 @@ const chatForKey = key => deals.chatForKey(supabase, key);
 const chatForDeal = row => deals.chatForDeal(supabase, row);
 
 module.exports = async function handler(request, response){
-  if(!requireAdmin(request, response)) return;
+  if(!await require("../server/managers").gate(request, response, "deals")) return;
   response.setHeader("cache-control", "no-store");
   try{
     const id = String(getQuery(request).get("id") || "").replace(/[^0-9]/g, "");

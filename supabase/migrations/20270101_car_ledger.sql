@@ -94,3 +94,7 @@ create table if not exists public.crm_owner (
 );
 alter table public.crm_owner enable row level security;
 notify pgrst, 'reload schema';
+
+-- какие разделы админки открыты менеджеру
+alter table public.crm_managers add column if not exists pages jsonb not null default '[]'::jsonb;
+notify pgrst, 'reload schema';

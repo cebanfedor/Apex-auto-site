@@ -1,6 +1,5 @@
 // Админ-API закрытой таблицы оценки (ориентир ставки). ВСЕ методы — только для админа.
 const {sendJson, methodNotAllowed, readBody, getQuery} = require("../server/http");
-const {requireAdmin} = require("../server/auth");
 const supabase = require("../server/supabase");
 const {resetGuideCache} = require("../server/price-guide");
 
@@ -21,7 +20,7 @@ function cleanRow(r){
 }
 
 module.exports = async function handler(request, response){
-  if(!requireAdmin(request, response)) return;
+  if(!await require("../server/managers").gate(request, response, "guide")) return;
   response.setHeader("cache-control", "no-store");
   try{
     if(request.method === "GET"){
@@ -30,6 +29,7 @@ module.exports = async function handler(request, response){
       return;
     }
     if(request.method === "PUT"){
+      if(!require("../server/auth").isAuthenticated(request)){ sendJson(response, 403, {ok:false, error:"Заменить всю таблицу может только администратор"}); return; }
       // Полная замена таблицы (импорт из Google Sheets): сначала валидируем всё, потом пишем.
       const body = await readBody(request);
       const rows = (Array.isArray(body && body.items) ? body.items : []).map(cleanRow).filter(Boolean);

@@ -1,5 +1,4 @@
 const {sendJson, methodNotAllowed} = require("../server/http");
-const {requireAdmin} = require("../server/auth");
 
 const MAX_UPLOAD_BYTES = 8 * 1024 * 1024; // 8MB
 
@@ -45,7 +44,7 @@ async function putSupabase(name, buffer, contentType){
 }
 
 module.exports = async function handler(request, response){
-  if(!requireAdmin(request, response)) return;
+  if(!await require("../server/managers").gate(request, response, ["vehicles","content"])) return;
   if(request.method !== "POST"){
     methodNotAllowed(response, ["POST"]);
     return;

@@ -17,7 +17,7 @@ test("менеджер — не админ; сессия гаснет после
   assert.equal(await managers.signIn("ion", "wrong-password"), null);
   assert.equal(await managers.signIn("", "first-password"), null);
   const m = (await managers.signIn(" ION ", "first-password")).manager, token = managers.createCookie(m).split(";")[0];
-  assert.deepEqual(await managers.session(req(token)), {role: "manager", id: 1, name: "Ион"});
+  assert.deepEqual(await managers.session(req(token)), {role: "manager", id: 1, name: "Ион", pages: []});
   assert.equal(auth.isAuthenticated(req(token)), false);
   assert.equal(auth.isAuthenticated(req(token.replace("apex_manager_session", auth.COOKIE_NAME))), false);
   await managers.manage({action: "password", id: 1, password: "second-password"});
@@ -51,4 +51,21 @@ test("Настройки: владелец меняет логин и парол
   assert.equal(done.manager.login, "vasya");
   assert.deepEqual((await managers.manage({action: "update", id, name: "Василий", login: "vasile"})).renamed, {id, name: "Василий"});
   assert.equal((await managers.signIn("vasile", "password-456")).role, "manager");
+});
+
+test("доступ к разделам: только отмеченные, чтение соседних — без правки, удалять нельзя", async () => {
+  await managers.manage({action: "add", name: "Г", login: "gate", password: "password-123", pages: ["leads", "нет-такой"]});
+  const m = rows.at(-1);
+  assert.deepEqual(m.pages, ["leads"]);
+  const cookie = managers.createCookie(m).split(";")[0];
+  const ask = async (method, page, read) => { let code = 200; const res = {status(c){ code = c; return res; }, setHeader(){}, json(){}};
+    return (await managers.gate({method, headers: {cookie}}, res, page, read)) ? 200 : code; };
+  assert.equal(await ask("GET", "leads"), 200);
+  assert.equal(await ask("PATCH", "leads"), 200);
+  assert.equal(await ask("DELETE", "leads"), 403);
+  assert.equal(await ask("GET", "deals"), 403);
+  assert.equal(await ask("GET", "customers", "leads"), 200);
+  assert.equal(await ask("POST", "customers", "leads"), 403);
+  await managers.manage({action: "update", id: m.id, name: "Г", login: "gate", pages: []});
+  assert.equal(await ask("GET", "leads"), 403);
 });

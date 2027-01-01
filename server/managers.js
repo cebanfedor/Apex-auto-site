@@ -1,11 +1,16 @@
 // Менеджеры «Машин и оплат»: у каждого свой логин и пароль (заводит админ), видит только добавленные им машины.
-// requireAdmin их не пропускает — все остальные разделы админки для них закрыты.
+// Остальные разделы открыты менеджеру только те, что владелец отметил в «Настройках» (crm_managers.pages, проверка — gate);
+// удалять там менеджер не может.
 const crypto = require("node:crypto");
 const auth = require("./auth");
 const supabase = require("./supabase");
+const {sendJson} = require("./http");
 
 const TABLE = "crm_managers";
 const COOKIE = "apex_manager_session";
+// разделы админки, которые можно открыть менеджеру («Машины и оплаты» и «Настройки» есть всегда)
+const PAGES = ["dashboard","vehicles","customers","cabclients","portal","deals","leads","analytics","guide","vinhide","system","content"];
+const pagesOf = list => PAGES.filter(p => Array.isArray(list) && list.includes(p));
 const TTL = 60 * 60 * 12;
 const MIN = 8;
 // Владелец: пока в «Настройках» ничего не меняли — пустой логин, «admin» или ADMIN_LOGIN и пароль ADMIN_PASSWORD.
@@ -35,13 +40,24 @@ async function current(request){
   const parts = found ? found[1].split(".") : [];
   if(parts.length !== 5 || !/^\d+$/.test(parts[0]) || !(Number(parts[2]) > Date.now() / 1000)) return null;
   const m = (await supabase.list(TABLE, {select: "*", id: `eq.${parts[0]}`, limit: 1}))[0];
-  return m && same(parts[4], sign(m, parts.slice(0, 4).join("."))) ? {id: m.id, name: m.name} : null;
+  return m && same(parts[4], sign(m, parts.slice(0, 4).join("."))) ? {id: m.id, name: m.name, pages: pagesOf(m.pages)} : null;
 }
 // Кто пришёл: админ, конкретный менеджер или никто
 async function session(request){
   if(auth.isAuthenticated(request)) return {role: "admin"};
   const m = await current(request).catch(() => null);
-  return m ? {role: "manager", id: m.id, name: m.name} : null;
+  return m ? {role: "manager", ...m} : null;
+}
+// Сторож разделов: админу можно всё; менеджеру — если открыт раздел page (или read, но только чтение). Удалять менеджеру нельзя.
+async function gate(request, response, page, read){
+  if(auth.isAuthenticated(request)) return true;
+  const m = await current(request).catch(() => null);
+  if(!m){ sendJson(response, 401, {ok: false, error: "Unauthorized"}); return false; }
+  const has = list => [].concat(list || []).some(p => m.pages.includes(p));
+  if(request.method === "DELETE"){ sendJson(response, 403, {ok: false, error: "Удалять может только администратор"}); return false; }
+  if(has(page) || (request.method === "GET" && has(read))) return true;
+  sendJson(response, 403, {ok: false, error: "Нет доступа к этому разделу"});
+  return false;
 }
 async function find(login, password){
   if(!norm(login) || String(password || "").length < MIN) return null;
@@ -76,13 +92,13 @@ async function manage(body){
     const login = norm(body.login);
     const error = await loginError(login) || passwordError(body.password);
     if(error) return {error};
-    await supabase.create(TABLE, {name, login, ...secretFields(body.password)});
+    await supabase.create(TABLE, {name, login, pages: pagesOf(body.pages), ...secretFields(body.password)});
   }else if(body.action === "update" && id){
     const name = String(body.name || "").trim().slice(0, 60), login = norm(body.login);
     if(!name) return {error: "Впишите имя менеджера"};
     const error = await loginError(login, id);
     if(error) return {error};
-    await supabase.update(TABLE, id, {name, login});
+    await supabase.update(TABLE, id, {name, login, ...(body.pages ? {pages: pagesOf(body.pages)} : {})});
     return {renamed: {id, name}};
   }else if(body.action === "password" && id){
     const error = passwordError(body.password);
@@ -92,7 +108,7 @@ async function manage(body){
   else return {error: "Неизвестное действие"};
   return {};
 }
-const list = async () => (await all()).map(m => ({id: m.id, name: m.name, login: m.login}));
+const list = async () => (await all()).map(m => ({id: m.id, name: m.name, login: m.login, pages: pagesOf(m.pages)}));
 
 // ── Свои данные («Настройки») ──
 async function account(who){
@@ -122,4 +138,4 @@ async function changeAccount(who, body){
   return {};
 }
 
-module.exports = {session, signIn, createCookie, clearCookie, manage, list, account, changeAccount};
+module.exports = {PAGES, gate, session, signIn, createCookie, clearCookie, manage, list, account, changeAccount};

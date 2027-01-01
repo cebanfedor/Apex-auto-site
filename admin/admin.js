@@ -655,7 +655,7 @@ async function refresh(){
   if(state.view === "leads"){
     await Promise.all([loadCustomers(), loadVehicles()]);
     await loadLeads();
-    loadLeadTgBind();
+    if(state.role !== "manager") loadLeadTgBind();
     loadLeadsAll();
   }
   if(state.view === "content") await loadContent();
@@ -1210,6 +1210,7 @@ async function checkAuth(){
   // менеджеру — только «Машины и оплаты» (сервер и так не отдаст остальное)
   state.role = data.role || null;
   document.body.classList.toggle("isManager", state.role === "manager");
+  $$(".tabs button[data-view]").forEach(b => b.classList.toggle("allowed", (data.pages || []).includes(b.dataset.view)));
   if(state.role === "manager") $('.tabs [data-view="ledger"]').click();
   try{ if(data.role === "admin") localStorage.setItem("apexAdminV1", "1"); else localStorage.removeItem("apexAdminV1"); }catch(_){}
   if(data.authenticated){
