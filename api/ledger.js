@@ -1,6 +1,6 @@
 // Админ-API «Машины и оплаты». Админ — всё. Менеджер — только машины, которые добавил сам (owner_id);
-// без себестоимости. Он может только ДОБАВЛЯТЬ (машину и платёж): менять, удалять, восстанавливать,
-// списывать долги и импортировать может лишь админ.
+// без себестоимости. Он добавляет машины и платежи и ПРАВИТ свои машины (каждая правка пишется в history);
+// удалять, восстанавливать, списывать долги и импортировать может лишь админ.
 // GET/POST ?managers=1 — список менеджеров и управление ими (только админ)
 // GET — строки (?trash=1 — корзина); POST — новая строка; POST {action:"import", rows, overwrite}
 // POST ?id= {action:"pay", payment} | {action:"unpay", pid} | {action:"restore"}
@@ -22,7 +22,7 @@ const DENIED = "Это может только администратор";
 const scope = who => who.role === "admin" ? {} : {owner_id: `eq.${who.id}`};
 const owned = async (id, who) => id ? (await supabase.list(TABLE, {select: "*", id: `eq.${id}`, ...scope(who), limit: 1}))[0] || null : null;
 const NOT_FOUND = "Строка не найдена";
-const READ_ONLY = "Изменить или удалить запись может только администратор";
+const READ_ONLY = "Удалить или списать может только администратор";
 // эти поля при добавлении машины менеджер не задаёт: иначе долг можно было бы спрятать «закрытой» стадией или скидкой
 const ADMIN_FIELDS = ["stage","grp","car_paid_at","closed_at","paid_at","discount","price_old","eta_port","manager"];
 
@@ -141,8 +141,9 @@ module.exports = async function handler(request, response){
     }
     if(request.method === "PATCH" || request.method === "DELETE"){
       if(!id){ sendJson(response, 400, {ok: false, error: "Missing id"}); return; }
-      if(role === "manager"){ sendJson(response, 403, {ok: false, error: READ_ONLY}); return; }
-      if(!await owned(id, who)){ sendJson(response, 404, {ok: false, error: NOT_FOUND}); return; }
+      if(role === "manager" && request.method === "DELETE"){ sendJson(response, 403, {ok: false, error: READ_ONLY}); return; }
+      const cur = await owned(id, who);
+      if(!cur){ sendJson(response, 404, {ok: false, error: NOT_FOUND}); return; }
       if(request.method === "DELETE"){
         if(getQuery(request).get("forever") === "1"){
           if(role !== "admin"){ sendJson(response, 403, {ok: false, error: DENIED}); return; }
@@ -152,11 +153,18 @@ module.exports = async function handler(request, response){
         sendJson(response, 200, {ok: true});
         return;
       }
-      let patch = ledger.clean(await readBody(request));
-      if(patch.stage){
-        const cur = await supabase.list(TABLE, {select: "stage", id: `eq.${id}`, limit: 1});
-        patch = ledger.applyStage(patch, cur && cur[0] && cur[0].stage);
+      let patch = forRole(role, ledger.clean(await readBody(request)));
+      let changes = [];
+      if(role === "manager"){
+        for(const k of pay.MANAGER_LOCKED) delete patch[k];
+        if(patch.stage !== undefined && patch.stage !== cur.stage && cur.stage === "Новая"){ sendJson(response, 400, {ok: false, error: pay.STAGE_LOCKED}); return; }
+        if(patch.title === null || patch.title === "") delete patch.title;
+        const at = new Date().toISOString();
+        changes = Object.keys(patch).filter(k => String(patch[k] ?? "") !== String(cur[k] ?? ""))
+          .map(k => ({at, by: who.name, field: k, old: cur[k] ?? null, new: patch[k] ?? null}));
       }
+      if(patch.stage) patch = ledger.applyStage(patch, cur.stage);
+      if(changes.length) patch.history = [...(Array.isArray(cur.history) ? cur.history : []), ...changes].slice(-300);
       const item = await supabase.update(TABLE, id, {...patch, updated_at: new Date().toISOString()});
       if(!item){ sendJson(response, 404, {ok: false, error: "Строка не найдена"}); return; }
       sendJson(response, 200, {ok: true, item: forRole(role, item)});

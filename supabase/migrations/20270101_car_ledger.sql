@@ -73,3 +73,7 @@ create table if not exists public.crm_managers (
 alter table public.crm_managers enable row level security;
 alter table public.car_ledger add column if not exists owner_id bigint;
 notify pgrst, 'reload schema';
+
+-- правки менеджера: [{at, by, field, old, new}]
+alter table public.car_ledger add column if not exists history jsonb not null default '[]'::jsonb;
+notify pgrst, 'reload schema';

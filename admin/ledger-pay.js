@@ -100,5 +100,10 @@
     return left <= 10 ? "red" : "orange";
   }
 
-  return {PARTS, METHODS, nameKey, clientPrice, stageAfterPayments, urgency, lotTotal, transferFee, allowed, makePayment, paidUsd, due, debt};
+  // Что менеджер не правит даже в своих машинах (деньги «мимо платежей» и служебные даты)
+  const MANAGER_LOCKED = ["discount","price_old","paid_at","car_paid_at","closed_at","manager","grp"];
+  // Из «Новой» стадию ведёт только платёж: иначе «Оплачена» вручную прятала бы долг за лот
+  const STAGE_LOCKED = "Стадия сменится на «Оплачена» сама после платежа за лот. Другую стадию из «Новой» ставит администратор";
+
+  return {MANAGER_LOCKED, STAGE_LOCKED, PARTS, METHODS, nameKey, clientPrice, stageAfterPayments, urgency, lotTotal, transferFee, allowed, makePayment, paidUsd, due, debt};
 });

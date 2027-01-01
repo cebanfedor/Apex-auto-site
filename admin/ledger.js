@@ -80,7 +80,7 @@
     const w = warning(r);
     const owes = [LedgerPay.urgency(r, "lot", isoToday()), LedgerPay.urgency(r, "ship", isoToday())];
     const mark = owes.includes("red") ? "red" : owes.includes("orange") ? "orange" : "";
-    return `<tr data-id="${r.id}"${w ? ' class="lgWarn"' : ""}><th data-k="title"${mark ? ` class="lgMark ${mark}"` : ""} title="${e(r.title)}"><input type="checkbox" class="lgSel" aria-label="Выбрать"${S.sel.has(r.id) ? " checked" : ""}>${w ? `<i title="${e(w)}">!</i>` : ""}<span>${e(r.title)}</span><button type="button" class="lgDel" title="В корзину">×</button></th>${cols().map(c => cell(r, c)).join("")}</tr>`;
+    return `<tr data-id="${r.id}"${w ? ' class="lgWarn"' : ""}><th data-k="title"${mark ? ` class="lgMark ${mark}"` : ""} title="${e(r.title)}"><input type="checkbox" class="lgSel" aria-label="Выбрать"${S.sel.has(r.id) ? " checked" : ""}>${w ? `<i title="${e(w)}">!</i>` : ""}<span>${isAdmin() && (r.history || []).length ? `<button type="button" class="lgEdited" title="Есть правки менеджера">✎</button> ` : ""}${e(r.title)}</span><button type="button" class="lgDel" title="В корзину">×</button></th>${cols().map(c => cell(r, c)).join("")}</tr>`;
   }
   function sumRow(rows){
     return `<tr class="lgSum"><th>Итого: ${rows.length}</th>${cols().map(([k]) => {
@@ -136,10 +136,13 @@
   }
 
   function edit(td){
-    if(!isAdmin()) return;
     if(td.querySelector(".lgInput")) return;
     const id = Number(td.parentElement.dataset.id), k = td.dataset.k;
     const row = S.rows.find(r => r.id === id); if(!row) return;
+    if(!isAdmin()){
+      if(LedgerPay.MANAGER_LOCKED.includes(k)){ showNotice("Это поле меняет только администратор"); return; }
+      if(k === "stage" && row.stage === "Новая"){ showNotice(LedgerPay.STAGE_LOCKED); return; }
+    }
     const type = k === "title" ? "text" : MAIN.concat(COST).find(c => c[0] === k)[2];
     const old = row[k] ?? "";
     let input;
@@ -361,8 +364,15 @@
     const d = LedgerPay.due(r, f.elements.part.value), rate = mdl ? Number(f.elements.rate.value) : 1;
     f.elements.amount.placeholder = d > 0 && rate > 0 ? `остаток ${money(Math.round(d * rate))}` : "";
   }
+  function historyList(r){
+    const list = isAdmin() ? (r.history || []).slice().reverse() : [];
+    if(!list.length) return "";
+    const label = k => (MAIN.find(c => c[0] === k) || [k, k === "title" ? "Название" : k])[1];
+    return `<h3>Правки менеджера</h3><table>${list.map(h => `<tr><td>${dateRu(h.at)}</td><td>${e(h.by)}</td><td>${e(label(h.field))}</td><td>${e(h.old ?? "—")} → <b>${e(h.new ?? "—")}</b></td></tr>`).join("")}</table>`;
+  }
   function paintPay(){
     const r = payRow();
+    $("#lgPayHistory").innerHTML = historyList(r);
     $("#lgPayTitle").textContent = r.title;
     $("#lgPayWho").textContent = [r.client, r.delivery_payer ? "платит: " + r.delivery_payer : "плательщик не указан"].filter(Boolean).join(" · ");
     $("#lgPayState").innerHTML = payState();
@@ -589,6 +599,7 @@
         paintBulk(); return;
       }
       if(ev.target.closest(".lgCard")){ openCard(S.rows.find(r => r.id === Number(ev.target.closest("tr").dataset.id)).client); return; }
+      if(ev.target.closest(".lgEdited")){ openPay(Number(ev.target.closest("tr").dataset.id)); return; }
       const due = ev.target.closest("[data-pay]");
       if(due){ openPay(Number(due.parentElement.dataset.id)); return; }
       const td = ev.target.closest("[data-k]");

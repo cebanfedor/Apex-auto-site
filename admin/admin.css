@@ -838,6 +838,7 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
 .isManager #lgMgrBtn{display:none!important}
 #lgMgrList button{border:0;background:none;padding:0 0 0 10px;color:var(--accent);font-size:13px}
 .isManager .lgDel,.isManager .lgSel,.isManager .lgSelAll,.isManager #lgTrashBtn,.isManager .lgGroup:not([data-g="new"]) .lgAdd{display:none!important}
-.isManager .lgScroll [data-k]{cursor:default}
 .lgMgrOnly{display:none;color:var(--muted);font-size:12.5px}
 .isManager .lgMgrOnly{display:block}
+.lgEdited{border:0;background:none;padding:0;color:var(--accent);cursor:pointer}
+.lgPayList h3{margin:14px 0 4px;font-size:14px}
