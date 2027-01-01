@@ -5,6 +5,7 @@
   const e = escapeHtml;
   const C = (label, color) => [label, color];
   const OPTS = {
+    auction: [C("copart","#1d4ed8"), C("iaai","#b91c1c"), C("manheim","#0f766e")],
     stage: [C("Новая","#df2f4a"), C("Оплачена","#00c875"), C("В пути","#007eb5"), C("Прибыла","#ffcb00"), C("Закрыта","#037f4c")],
     ship_from: [C("NJ","#fdab3d"), C("GA","#66ccff"), C("VA","#579bfc"), C("TX","#ff6d3b"), C("IN","#cd9282"), C("CA","#9cd326"), C("CAD","#df2f4a"), C("WA","#9d99b9"), C("IT","#5559df"), C("EU","#216edf"), C("NY","#a0a0a0"), C("KOR","#9d50dd"), C("LA","#cab641"), C("ON","#ffcb00")],
     port: [C("RO","#ff8f8f"), C("LT","#74afcc"), C("GE","#bb3354"), C("DE","#ff007f"), C("NL","#66ccff"), C("OD","#333333"), C("MD","#df2f4a"), C("ALB","#fdab3d")],
@@ -15,9 +16,9 @@
   const GROUPS = [["new","Новые — не оплачены","#df2f4a"], ["active","Активные","#579bfc"], ["archive","Архив","#9aa0b8"]];
   // [поле, заголовок, тип, ширина]
   const MAIN = [
-    ["stage","Стадия","opt",104], ["bought_at","Дата покупки","date",104], ["lot","Номер лота","text",100], ["vin","VIN","text",164],
+    ["stage","Стадия","opt",104], ["bought_at","Дата покупки","date",104], ["auction","Аукцион","opt",80], ["lot","Номер лота","text",100], ["vin","VIN","text",164],
     ["ship_from","Отправка","opt",86], ["port","Порт прихода","opt",86], ["country","Страна доставки","opt",86],
-    ["lot_price","Цена лота $","num",96], ["extra_pay","Доплата $","num",86], ["paid_at","Дата оплаты","date",104],
+    ["bid","Ставка $","num",86], ["auction_fee","Аукц. сбор $","num",90], ["lot_price","Цена лота $","num",96], ["extra_pay","Доплата $","num",86], ["paid_at","Дата оплаты","date",104],
     ["delivery_payer","Кто платит доставку","opt",100], ["client","Клиент","text",170], ["phone","Телефон","text",130], ["telegram","Телеграм","text",130],
     ["carrier","Перевозчик","opt",104], ["sea","Море","num",80], ["land","Суша","num",80], ["insurance","Страховка $","num",90],
     ["commission","Комиссия $","num",90], ["discount","Скидка $","num",80], ["_price","Цена клиенту $","calc",112], ["price_old","Цена клиенту (старое) $","num",112],
@@ -28,7 +29,7 @@
     ["cost_sea_client","Море клиенту $","num",96], ["cost_land_client","Суша клиенту $","num",96],
     ["_costs","Расходы всего $","calc",104], ["_margin","Маржа $","calc",96], ["cost_comment","Комментарий (себес)","long",200]
   ];
-  const SUMS = ["lot_price","extra_pay","sea","land","insurance","commission","discount","_price","price_old","cost_usa","cost_eur","cost_extra","cost_sea_client","cost_land_client","_costs","_margin"];
+  const SUMS = ["bid","auction_fee","lot_price","extra_pay","sea","land","insurance","commission","discount","_price","price_old","cost_usa","cost_eur","cost_extra","cost_sea_client","cost_land_client","_costs","_margin"];
   const PAGE = 100;
   const S = {rows: [], q: "", stage: "", cost: false, warn: false, open: {new: true, active: true, archive: false}, limit: {new: PAGE, active: PAGE, archive: PAGE}};
 
@@ -198,9 +199,108 @@
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 
+  // ── Добавление машины с аукциона ──
+  const FORM = [["title","Название","text"], ["vin","VIN","text"], ["lot","Номер лота","text"], ["auction","Аукцион","opt"], ["bought_at","Дата покупки","date"],
+    ["ship_from","Отправка","opt"], ["port","Порт прихода","opt"], ["country","Страна доставки","opt"],
+    ["bid","Ставка $","num"], ["auction_fee","Аукционный сбор $","num"], ["lot_price","Цена лота $ (ставка + сбор)","num"],
+    ["sea","Море $","num"], ["land","Суша $","num"], ["insurance","Страховка $","num"], ["commission","Комиссия $","num"],
+    ["delivery_payer","Кто платит доставку","opt"], ["client","Клиент","text"], ["phone","Телефон","text"], ["telegram","Телеграм","text"], ["carrier","Перевозчик","opt"]];
+  const A = {lot: null, history: null, cadUsd: 0.6923};
+
+  async function findLot(q){
+    const s = q.trim();
+    const link = s.match(/(copart|iaai)[^\s]*?(?:lot|VehicleDetail)\/(\d{6,10})/i);
+    const vin = s.toUpperCase().replace(/\s/g, "");
+    const tries = /^[A-HJ-NPR-Z0-9]{17}$/.test(vin) ? ["action=vin&vin=" + vin]
+      : link && link[1].toLowerCase() === "copart" ? ["action=detail&auction=copart&lot=" + link[2]]
+      : /^\d{6,10}$/.test(s) ? ["action=detail&auction=copart&lot=" + s, "action=detail&auction=iaai&lot=" + s] : null;
+    if(!tries) throw new Error("Впишите VIN (17 знаков), номер лота или ссылку на лот Copart");
+    const found = [];
+    for(const t of tries){ try{ const r = await api("/api/auctions?" + t); if(r.lot) found.push(r.lot); }catch(_){} }
+    if(!found.length) throw new Error("Лот не найден");
+    // один номер может быть и у Copart, и у IAAI — берём самый свежий, о втором предупреждаем
+    found.sort((a, b) => String(b.auctionDate || "").localeCompare(String(a.auctionDate || "")));
+    return {lot: found[0], other: found[1] || null};
+  }
+
+  function draftNow(bid){
+    return LedgerLot.draft(A.lot, {calc: window.ApexCalc, locations: window.LOCATIONS || [], canadaLocations: window.CANADA_LOCATIONS || [],
+      history: A.history, cadUsd: A.cadUsd, bid, today: new Date().toLocaleDateString("en-CA")});
+  }
+  function fillForm(d){
+    const f = $("#lgAddForm");
+    $("#lgFields").innerHTML = FORM.map(([k, label, type]) => {
+      const v = d.row[k] ?? "";
+      if(type === "opt"){
+        const labels = OPTS[k].map(o => o[0]);
+        if(v && !labels.includes(v)) labels.push(v);
+        return `<label>${label}<select name="${k}">${["", ...labels].map(l => `<option value="${e(l)}"${l === v ? " selected" : ""}>${e(l || "—")}</option>`).join("")}</select></label>`;
+      }
+      return `<label${k === "title" ? ' class="wide"' : ""}>${label}<input name="${k}" type="${type === "date" ? "date" : "text"}"${type === "num" ? ' inputmode="decimal"' : ""} value="${e(v)}"></label>`;
+    }).join("");
+    const dup = S.rows.find(r => d.row.vin && r.vin === d.row.vin);
+    const notes = [...d.notes];
+    if(dup) notes.unshift(`Этот VIN уже есть в таблице: «${dup.title}»`);
+    $("#lgAddInfo").innerHTML = `<b>${e(A.lot.location || "")}</b>${d.place ? " → " + e(d.place) : ""}` + notes.map(x => `<p>⚠ ${e(x)}</p>`).join("");
+    f.hidden = false;
+  }
+
+  // Ставку поменяли — пересчитываем всё, что от неё зависит
+  function recalc(){
+    const f = $("#lgAddForm"), usd = Number(String(f.elements.bid.value).replace(/[^0-9.]/g, "")) || 0;
+    const d = draftNow(draftNow().canada ? Math.round(usd / A.cadUsd) : usd);
+    ["auction_fee","lot_price","insurance","commission"].forEach(k => { f.elements[k].value = d.row[k] ?? ""; });
+  }
+
+  async function search(q){
+    const msg = $("#lgAddMsg");
+    $("#lgAddForm").hidden = true; msg.textContent = "Ищу лот…";
+    try{
+      if(!S.rows.length) await load();
+      const {lot, other} = await findLot(q);
+      A.lot = lot;
+      const [hist, rates] = await Promise.all([
+        lot.vin ? api("/api/auctions?action=vinhist&vins=" + encodeURIComponent(lot.vin)).catch(() => null) : null,
+        fetch("/api/content?rates=1").then(r => r.json()).catch(() => null)
+      ]);
+      A.history = hist && hist.items ? hist.items[lot.vin] : null;
+      if(rates && Number(rates.cadUsd) > 0) A.cadUsd = Number(rates.cadUsd);
+      msg.textContent = other ? `Номер есть на двух аукционах — взят ${lot.auction}. Если нужен другой, вставьте VIN.` : "";
+      fillForm(draftNow());
+    }catch(err){ msg.textContent = err.message; }
+  }
+
+  function openAdd(q){
+    const dlg = $("#lgAddDlg");
+    $("#lgAddForm").hidden = true; $("#lgAddMsg").textContent = ""; $("#lgQuery").value = q || "";
+    if(!dlg.open) dlg.showModal();
+    if(q) search(q); else $("#lgQuery").focus();
+  }
+
+  function bindAdd(){
+    $("#lgFromAuction").addEventListener("click", () => openAdd(""));
+    $("#lgFind").addEventListener("submit", ev => { ev.preventDefault(); search($("#lgQuery").value); });
+    $("#lgAddClose").addEventListener("click", () => $("#lgAddDlg").close());
+    $("#lgAddForm").addEventListener("change", ev => { if(ev.target.name === "bid") recalc(); });
+    $("#lgAddForm").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const body = {...Object.fromEntries(new FormData(ev.target).entries()), stage: "Новая", grp: "new"};
+      const btn = ev.target.querySelector("[type=submit]"); btn.disabled = true;
+      try{
+        const r = await api("/api/ledger", {method: "POST", body});
+        S.rows.unshift(r.item); S.open.new = true; S.q = ""; S.stage = ""; S.warn = false;
+        $("#lgSearch").value = ""; $("#lgStage").value = "";
+        $("#lgAddDlg").close(); rerender();
+        showNotice(`Добавлено: ${r.item.title}`, true);
+      }catch(err){ $("#lgAddMsg").textContent = "Не сохранено: " + err.message; }
+      btn.disabled = false;
+    });
+  }
+
   let bound = false;
   function bind(){
     if(bound) return; bound = true;
+    bindAdd();
     $("#lgStage").innerHTML = '<option value="">Все стадии</option>' + OPTS.stage.map(o => `<option>${o[0]}</option>`).join("");
     $("#lgSearch").addEventListener("input", ev => { S.q = ev.target.value; render(); });
     $("#lgStage").addEventListener("change", ev => { S.stage = ev.target.value; render(); });
@@ -234,4 +334,18 @@
     render();
   }
   window.loadLedger = load;
+
+  // Кнопка «В учёт» на странице лота открывает /admin/?add=VIN — после входа сразу показываем форму
+  const addQ = new URLSearchParams(location.search).get("add");
+  if(addQ){
+    const app = $("#appScreen");
+    const go = () => {
+      if(app.hidden) return false;
+      history.replaceState(null, "", location.pathname);
+      const tab = $('.tabs [data-view="ledger"]'); if(tab) tab.click();
+      bind(); openAdd(addQ);
+      return true;
+    };
+    if(!go()){ const o = new MutationObserver(() => { if(go()) o.disconnect(); }); o.observe(app, {attributes: true, attributeFilter: ["hidden"]}); }
+  }
 })();

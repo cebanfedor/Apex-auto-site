@@ -5504,6 +5504,7 @@ function alertable(lot){
               <h1>${escapeHtml(title)}</h1>
               <button type="button" class="dShareBtnV1" data-share-page>${dbIco("ext")}<span>Поделиться</span></button>
               <button type="button" class="dShareBtnV1 tgPostBtnV1" data-tg-post="${escapeHtml(lot.id)}" hidden title="${escapeHtml(L("Опубликовать в Telegram-канал"))}">📣<span>В Telegram</span></button>
+              <a class="dShareBtnV1 tgPostBtnV1" href="/admin/?add=${encodeURIComponent(lot.vin || lot.lot || "")}" target="_blank" rel="noopener" hidden title="Добавить в «Машины и оплаты»">➕<span>В учёт</span></a>
               <button type="button" class="dShareBtnV1 pickBtnV1" data-pick-lot="${escapeHtml(lot.id)}" hidden title="Отправить лот в личный кабинет клиента">🎯<span>Клиенту</span></button>
             </div>
             <p class="dSpecLine">${dbIco("engine")}<span>${escapeHtml(specLine || "—")}</span>${lot.vin ? copyChip(lot.vin, "Скопировать VIN", "dSpecVin", "vin") : ""}${(() => {

@@ -1,8 +1,8 @@
 // «Машины и оплаты» — учёт машин и платежей (перенос досок Monday). Чистая логика, без сети.
 // Таблица car_ledger — supabase/migrations/20270101_car_ledger.sql.
-const TEXT = {title: 160, lot: 40, vin: 40, ship_from: 20, port: 20, country: 20, delivery_payer: 30, client: 120, phone: 60,
+const TEXT = {auction: 20, title: 160, lot: 40, vin: 40, ship_from: 20, port: 20, country: 20, delivery_payer: 30, client: 120, phone: 60,
   telegram: 80, carrier: 30, comment: 2000, stage: 30, manager: 120, cost_comment: 2000};
-const NUMS = ["lot_price", "extra_pay", "sea", "land", "insurance", "commission", "discount", "price_old",
+const NUMS = ["bid", "auction_fee", "lot_price", "extra_pay", "sea", "land", "insurance", "commission", "discount", "price_old",
   "cost_usa", "cost_eur", "cost_extra", "cost_sea_client", "cost_land_client"];
 const DATES = ["bought_at", "paid_at", "car_paid_at", "closed_at"];
 const GROUPS = ["new", "active", "archive"];

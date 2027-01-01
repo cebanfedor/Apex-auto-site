@@ -42,4 +42,8 @@ create table if not exists public.car_ledger (
 );
 create index if not exists idx_car_ledger_grp on public.car_ledger (grp, bought_at desc);
 alter table public.car_ledger enable row level security;   -- политик нет: только сервисный ключ
+-- добавление машины с аукциона (ставка и сбор отдельно)
+alter table public.car_ledger add column if not exists auction     text;
+alter table public.car_ledger add column if not exists bid         numeric;
+alter table public.car_ledger add column if not exists auction_fee numeric;
 notify pgrst, 'reload schema';

@@ -782,3 +782,19 @@ ol.dhTopList li>b small{display:block;color:var(--muted);font:500 11px var(--fon
 .lgInput,.lgScroll td select,.lgScroll td textarea,.lgScroll td input,.lgScroll th input{width:100%;min-height:28px;padding:2px 4px;border:2px solid var(--accent);border-radius:6px;background:#fff;color:var(--text);font-size:13px}
 .lgMore{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px 14px}
 @media (max-width:640px){.lgScroll col:first-child{width:150px!important}.lgScroll{max-height:70vh}}
+.lgBar button.lgPrimary,.lgDlg .lgPrimary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.lgDlg{width:min(760px,94vw);max-height:90vh;border:1px solid var(--line);border-radius:16px;padding:20px 22px;color:var(--text)}
+.lgDlg::backdrop{background:rgba(19,22,41,.45)}
+.lgDlgHead{display:flex;justify-content:space-between;align-items:center}
+.lgDlgHead h2{margin:0;font-size:19px}
+.lgDlgHead button{border:0;background:none;font-size:24px;color:var(--muted)}
+.lgFind{display:flex;gap:8px;margin-top:12px}
+.lgFind input{flex:1;min-width:0}
+.lgDlg input,.lgDlg select{min-height:38px;border:1px solid var(--line);border-radius:8px;padding:0 10px;width:100%;background:#fff}
+.lgDlg button[type=submit]{min-height:40px;border:1px solid var(--accent);border-radius:8px;padding:0 18px}
+.lgFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.lgFields label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted);align-content:end}
+.lgFields label.wide{grid-column:1 / -1}
+.lgInfo{font-size:13.5px}
+.lgInfo p{margin:6px 0 0;color:#9a5b00}
+@media (max-width:640px){.lgFields{grid-template-columns:1fr 1fr}}
