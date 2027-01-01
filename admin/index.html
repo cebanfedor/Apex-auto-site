@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/admin/admin.css?v=admin-v216">
+  <link rel="stylesheet" href="/admin/admin.css?v=admin-v217">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" href="/favicon-96.png" sizes="96x96">
   <link rel="icon" type="image/png" href="/favicon.png" sizes="512x512">
@@ -136,6 +136,7 @@
 
         <section id="ledgerView" class="view">
           <div class="lgBar">
+            <button type="button" id="lgBackBtn" class="ghost" hidden>← Назад</button>
             <input id="lgSearch" class="search" placeholder="Поиск по всему: машина, VIN, клиент, телефон, комментарий, дата">
             <select id="lgStage"></select>
             <button type="button" id="lgDebtBtn" class="ghost">Должники</button>
@@ -183,13 +184,13 @@
           </dialog>
           <datalist id="lgNames"></datalist>
           <dialog id="lgClientsDlg" class="lgDlg">
-            <div class="lgDlgHead"><h2>Клиенты</h2><button type="button" id="lgClientsClose" aria-label="Закрыть">×</button></div>
+            <div class="lgDlgHead"><button type="button" class="lgBack">← Назад</button><h2>Клиенты</h2><button type="button" id="lgClientsClose" aria-label="Закрыть">×</button></div>
             <input id="lgClientSearch" placeholder="Имя или телефон" autocomplete="off">
             <p id="lgClientCount" class="lgPayWho"></p>
             <div id="lgClientList" class="lgPayList"></div>
           </dialog>
           <dialog id="lgCardDlg" class="lgDlg">
-            <div class="lgDlgHead"><h2 id="lgCardTitle"></h2><button type="button" id="lgCardClose" aria-label="Закрыть">×</button></div>
+            <div class="lgDlgHead"><button type="button" class="lgBack">← Назад</button><h2 id="lgCardTitle"></h2><button type="button" id="lgCardClose" aria-label="Закрыть">×</button></div>
             <p id="lgCardWho" class="lgPayWho"></p>
             <p id="lgCardAlias" class="lgPayWho"></p>
             <div id="lgCardSum" class="lgCardSum"></div>
@@ -204,7 +205,7 @@
             <div id="lgBotBody"></div>
           </dialog>
           <dialog id="lgPayDlg" class="lgDlg">
-            <div class="lgDlgHead"><h2 id="lgPayTitle"></h2><button type="button" id="lgPayClose" aria-label="Закрыть">×</button></div>
+            <div class="lgDlgHead"><button type="button" class="lgBack">← Назад</button><h2 id="lgPayTitle"></h2><button type="button" id="lgPayClose" aria-label="Закрыть">×</button></div>
             <p id="lgPayWho" class="lgPayWho"></p>
             <div id="lgPayState" class="lgPayState"></div>
             <div id="lgPayList" class="lgPayList"></div>
@@ -592,7 +593,7 @@
   <script src="/admin/ledger-pay.js?v=lp-v7"></script>
   <script src="/admin/ledger-view.js?v=lv-v1"></script>
   <script src="/admin/ledger-stats.js?v=ls-v3"></script>
-  <script src="/admin/ledger.js?v=lg-v15"></script>
+  <script src="/admin/ledger.js?v=lg-v16"></script>
   <script src="/admin/clients.js?v=cc-v11"></script>
   <script src="/admin/vinhide.js?v=vh-v1"></script>
   <script src="/admin/portal.js?v=pt-v5"></script>

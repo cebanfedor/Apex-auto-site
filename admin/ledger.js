@@ -450,7 +450,7 @@
     $("#lgOldBtn").addEventListener("click", closeOld);
     const f = $("#lgPayForm");
     $("#lgDebtBtn").addEventListener("click", () => { S.debtors = !S.debtors; S.sel.clear(); render(); });
-    $("#lgPayClose").addEventListener("click", () => $("#lgPayDlg").close());
+    $("#lgPayClose").addEventListener("click", closeAll);
     f.addEventListener("change", payOptions);
     f.addEventListener("submit", async ev => {
       ev.preventDefault();
@@ -557,6 +557,52 @@
       box.innerHTML = items.length ? `<table>${items.map(r => `<tr data-id="${r.id}"><td>${e(r.title)}<small>${e([r.client, r.vin].filter(Boolean).join(" · "))}</small></td><td><button type="button" data-t="restore">Вернуть</button>${isAdmin() ? ' <button type="button" data-t="forever">Удалить навсегда</button>' : ""}</td></tr>`).join("")}</table>` : '<p class="formHintV1">Корзина пуста.</p>';
     }catch(err){ box.textContent = err.message; }
   }
+  // ── Переходы с возвратом: таблица → сводка / клиенты → клиент → машина ──
+  // Каждый переход пишется и в историю браузера, поэтому «Назад» и свайп на Mac работают так же, как кнопка
+  const DIALOGS = {clients: "#lgClientsDlg", card: "#lgCardDlg", car: "#lgPayDlg"};
+  const NAV = {stack: [], page: null};
+  function go(screen){
+    const top = NAV.stack.at(-1);
+    if(top && DIALOGS[top.t]) top.scroll = $(DIALOGS[top.t]).scrollTop;
+    NAV.stack.push(screen);
+    history.pushState({lg: NAV.stack.length}, "");
+    showNav();
+  }
+  const back = () => history.back();
+  const closeAll = () => { if(NAV.stack.length) history.go(-NAV.stack.length); };
+  function showNav(){
+    const top = NAV.stack.at(-1), page = NAV.stack.findLast(x => !DIALOGS[x.t]) || null;
+    for(const [t, id] of Object.entries(DIALOGS)) if(top?.t !== t && $(id).open) $(id).close();
+    if(page !== NAV.page){
+      const was = NAV.page; NAV.page = page;
+      S.stats = page?.t === "stats";
+      if(page?.t === "find" || was?.t === "find"){
+        resetView();
+        if(page?.t === "find"){ S.q = page.q; $("#lgSearch").value = page.q; }
+      }
+      render();
+    }
+    $("#lgBackBtn").hidden = !page;
+    if(!top || !DIALOGS[top.t]) return;
+    if(top.t === "clients"){ paintClients(); if(!$("#lgClientsDlg").open) $("#lgClientsDlg").showModal(); }
+    else if(top.t === "card") openCard(top.name);
+    else openPay(top.id);
+    $(DIALOGS[top.t]).scrollTop = top.scroll || 0;
+  }
+  function bindNav(){
+    window.addEventListener("popstate", ev => {
+      const depth = Math.min(ev.state?.lg || 0, NAV.stack.length);
+      if(depth === NAV.stack.length) return;
+      NAV.stack.length = depth; showNav();
+    });
+    $("#lgBackBtn").addEventListener("click", back);
+    for(const id of Object.values(DIALOGS)){
+      const dlg = $(id);
+      dlg.querySelector(".lgBack").addEventListener("click", back);
+      dlg.addEventListener("cancel", ev => { ev.preventDefault(); back(); });   // Esc — на шаг назад
+    }
+  }
+
   // ── Клиенты: список, карточка, объединение ──
   function clientList(){
     const map = new Map();
@@ -599,10 +645,10 @@
     $("#lgNames").innerHTML = clientList().filter(c => c.name !== skip).map(c => `<option value="${e(c.name)}">`).join("");
   }
   function bindClients(){
-    $("#lgClientsBtn").addEventListener("click", () => { $("#lgClientSearch").value = ""; paintClients(); $("#lgClientsDlg").showModal(); });
-    $("#lgClientsClose").addEventListener("click", () => $("#lgClientsDlg").close());
+    $("#lgClientsBtn").addEventListener("click", () => { $("#lgClientSearch").value = ""; go({t: "clients"}); });
+    $("#lgClientsClose").addEventListener("click", closeAll);
     $("#lgClientSearch").addEventListener("input", paintClients);
-    $("#lgClientList").addEventListener("click", ev => { const b = ev.target.closest("button"); if(!b) return; $("#lgClientsDlg").close(); openCard(b.closest("tr").dataset.name); });
+    $("#lgClientList").addEventListener("click", ev => { const b = ev.target.closest("button"); if(b) go({t: "card", name: b.closest("tr").dataset.name}); });
     $("#lgMergeForm").addEventListener("submit", async ev => {
       ev.preventDefault();
       const f = ev.currentTarget, name = f.dataset.name, typed = f.elements.other.value.trim();
@@ -633,10 +679,10 @@
         openTrash();
       }catch(err){ showNotice(err.message); }
     });
-    $("#lgCardClose").addEventListener("click", () => $("#lgCardDlg").close());
+    $("#lgCardClose").addEventListener("click", closeAll);
     $("#lgCardCars").addEventListener("click", ev => {
       const tr = ev.target.closest("button")?.closest("tr"); if(!tr) return;
-      $("#lgCardDlg").close(); openPay(Number(tr.dataset.id));
+      go({t: "car", id: Number(tr.dataset.id)});
     });
   }
 
@@ -661,11 +707,11 @@
       clearTimeout(filterTimer); filterTimer = setTimeout(() => { if(el.isConnected) applyFilter(el); }, 300);
     });
     $("#lgTables").addEventListener("change", ev => { const el = ev.target.closest("select[data-f]"); if(el) applyFilter(el); });
-    $("#lgStatsBtn").addEventListener("click", () => { S.stats = !S.stats; render(); });
+    $("#lgStatsBtn").addEventListener("click", () => { S.stats ? back() : go({t: "stats"}); });
     $("#lgStats").addEventListener("change", ev => { if(ev.target.id === "lgPeriod"){ S.period = ev.target.value; paintStats(); } });
     $("#lgStats").addEventListener("click", ev => {
       const bar = ev.target.closest("[data-find]"); if(!bar) return;
-      S.stats = false; resetView(); S.q = bar.dataset.find; $("#lgSearch").value = S.q; render();
+      go({t: "find", q: bar.dataset.find});
     });
   }
 
@@ -730,6 +776,7 @@
     bindManagers();
     bindView();
     bindClients();
+    bindNav();
     $("#lgStage").innerHTML = '<option value="">Все стадии</option>' + OPTS.stage.map(o => `<option>${o[0]}</option>`).join("");
     $("#lgSearch").addEventListener("input", ev => { S.q = ev.target.value; S.sel.clear(); render(); });
     $("#lgStage").addEventListener("change", ev => { S.stage = ev.target.value; S.sel.clear(); render(); });
@@ -759,8 +806,8 @@
         group.querySelectorAll(".lgSel").forEach(box => { box.checked = ev.target.checked; const id = Number(box.closest("tr").dataset.id); ev.target.checked ? S.sel.add(id) : S.sel.delete(id); });
         paintBulk(); return;
       }
-      if(ev.target.closest(".lgCard")){ openCard(S.rows.find(r => r.id === Number(ev.target.closest("tr").dataset.id)).client); return; }
-      if(ev.target.closest(".lgEdited")){ openPay(Number(ev.target.closest("tr").dataset.id)); return; }
+      if(ev.target.closest(".lgCard")){ go({t: "card", name: S.rows.find(r => r.id === Number(ev.target.closest("tr").dataset.id)).client}); return; }
+      if(ev.target.closest(".lgEdited")){ go({t: "car", id: Number(ev.target.closest("tr").dataset.id)}); return; }
       const head = ev.target.closest("[data-sort]");
       if(head){
         const k = head.dataset.sort;   // по возрастанию → по убыванию → как было
@@ -768,7 +815,7 @@
         rerender(); return;
       }
       const due = ev.target.closest("[data-pay]");
-      if(due){ openPay(Number(due.parentElement.dataset.id)); return; }
+      if(due){ go({t: "car", id: Number(due.parentElement.dataset.id)}); return; }
       const td = ev.target.closest("[data-k]");
       if(td) edit(td);
     });
